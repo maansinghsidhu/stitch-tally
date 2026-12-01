@@ -20,7 +20,10 @@ appId: io.appfactory.stitchtally
 - hideKeyboard
 - tapOn:
     id: "btn_confirm_linked_counter"
-- assertVisible: "Edge Ribbing"
+- scrollUntilVisible:
+    element: "Edge Ribbing"
+    direction: DOWN
+    timeout: 15000
 - tapOn:
     id: "nav_tools"
 - extendedWaitUntil:
