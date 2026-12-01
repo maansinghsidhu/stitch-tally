@@ -1,0 +1,44 @@
+appId: io.appfactory.stitchtally
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "StitchTally"
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: "btn_add_linked_counter"
+    direction: DOWN
+- tapOn:
+    id: "btn_add_linked_counter"
+- extendedWaitUntil:
+    visible: "Add Repeat / Shaping Counter"
+    timeout: 10000
+- tapOn:
+    id: "input_counter_name"
+- inputText: "Edge Ribbing"
+- hideKeyboard
+- tapOn:
+    id: "btn_confirm_linked_counter"
+- scrollUntilVisible:
+    element: "Edge Ribbing"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: "nav_tools"
+- extendedWaitUntil:
+    visible: "Atelier Calculators"
+    timeout: 10000
+- assertVisible:
+    id: "spacing_instruction_result"
+- tapOn:
+    id: "chip_mode_increase"
+- assertVisible:
+    id: "spacing_instruction_result"
+- takeScreenshot: "02-spacing-calc"
+- tapOn:
+    id: "tools_tab_1"
+- extendedWaitUntil:
+    visible: "Gauge Swatch Calculator"
+    timeout: 10000
+- takeScreenshot: "03-gauge-sizes"

@@ -1,6 +1,7 @@
 package io.appfactory.stitchtally.ui.screens.settings
 
 import android.app.Activity
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -172,12 +174,15 @@ private fun AppearanceCard(state: AtelierSettingsUiState, onAction: (SettingsPre
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Appearance", style = MaterialTheme.typography.titleLarge)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 ThemePreference.entries.forEach { theme ->
                     FilterChip(
                         selected = state.preferences.themePreference == theme,
                         onClick = { onAction(SettingsPreferenceAction.SetTheme(theme)) },
-                        label = { Text(theme.label, maxLines = 1) },
+                        label = { Text(theme.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         modifier = Modifier.testTag("chip_theme_${theme.name.lowercase()}"),
                     )
                 }

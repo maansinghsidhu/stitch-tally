@@ -82,6 +82,7 @@ object StitchSpacingCalculator {
 
     private fun validateInputs(currentStitches: Int, changeCount: Int, mode: ShapingMode): String? = when {
         currentStitches <= 0 -> "Enter at least 1 starting stitch."
+        currentStitches > MAX_STITCH_INPUT -> "Keep starting stitches at or below $MAX_STITCH_INPUT."
         changeCount <= 0 -> "Enter at least 1 stitch to change."
         mode == ShapingMode.DECREASE && changeCount * 2 > currentStitches ->
             "Cannot decrease $changeCount stitches from $currentStitches (max ${currentStitches / 2})."
@@ -204,5 +205,6 @@ object StitchSpacingCalculator {
 
     fun calculateDeltaAbs(start: Int, end: Int): Int = abs(end - start)
 
+    private const val MAX_STITCH_INPUT = 10_000
     private const val MAX_VISUAL_SLOTS = 48
 }

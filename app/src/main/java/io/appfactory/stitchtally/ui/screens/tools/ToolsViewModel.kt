@@ -89,9 +89,23 @@ class ToolsViewModel(
             entitlementRepository.tier,
             preferencesRepository.preferences,
         ) { form, tier, prefs ->
+            val gauge =
+                GaugeAndNeedleCalculator.calculateGauge(
+                    GaugeCalculationInput(
+                        swatchStitches = form.gaugeSwatchSts.toDoubleOrNull() ?: 0.0,
+                        swatchRows = form.gaugeSwatchRows.toDoubleOrNull() ?: 0.0,
+                        swatchWidth = form.gaugeSwatchW.toDoubleOrNull() ?: 0.0,
+                        swatchHeight = form.gaugeSwatchH.toDoubleOrNull() ?: 0.0,
+                        targetWidth = form.gaugeTargetW.toDoubleOrNull() ?: 0.0,
+                        targetLength = form.gaugeTargetL.toDoubleOrNull() ?: 0.0,
+                        patternStitchesPer10Cm = form.gaugePatternSts.toDoubleOrNull(),
+                        unit = prefs.preferredUnit,
+                    ),
+                )
             form.copy(
                 tier = tier,
                 unit = prefs.preferredUnit,
+                gaugeResult = gauge,
                 aiEngineSummary = aiAdvisorRepository.engineSummary,
             )
         }.stateIn(

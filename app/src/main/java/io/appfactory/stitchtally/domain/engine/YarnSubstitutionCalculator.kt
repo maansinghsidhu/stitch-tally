@@ -48,23 +48,27 @@ object YarnSubstitutionCalculator {
             )
         }
 
-        val totalPatternMeters = ceil(input.patternMetersPerSkein * input.patternSkeinsRequired).toInt()
+        val totalPatternMeters = ceil(input.patternMetersPerSkein * input.patternSkeinsRequired).toLong()
         val gristRatio = input.subMetersPer100g.toDouble() / input.patternMetersPer100g.toDouble()
         val gristPercent = gristRatio * 100.0
 
-        val adjustedMeters =
+        val adjustedMetersLong =
             if (input.includeSafetyBuffer) {
-                ((totalPatternMeters * SAFETY_BUFFER_PERCENT) + 99) / 100
+                ((totalPatternMeters * SAFETY_BUFFER_PERCENT) + 99L) / 100L
             } else {
                 totalPatternMeters
             }
-        val skeinsToBuy = ceil(adjustedMeters.toDouble() / input.subMetersPerSkein.toDouble()).toInt().coerceAtLeast(1)
+        val adjustedMeters = adjustedMetersLong.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+        val skeinsToBuy =
+            ceil(adjustedMetersLong.toDouble() / input.subMetersPerSkein.toDouble())
+                .toInt()
+                .coerceAtLeast(1)
 
         val (rating, guidance) = evaluateCompatibility(gristRatio, input.patternWeight, input.subWeight)
 
         return YarnSubResult(
             isValid = true,
-            totalPatternMeters = totalPatternMeters,
+            totalPatternMeters = totalPatternMeters.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
             adjustedSubMeters = adjustedMeters,
             skeinsToBuy = skeinsToBuy,
             gristRatioPercent = gristPercent,

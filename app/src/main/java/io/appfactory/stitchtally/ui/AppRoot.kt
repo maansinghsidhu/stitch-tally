@@ -17,14 +17,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.appfactory.stitchtally.domain.model.ThemePreference
-import io.appfactory.stitchtally.platform.LaunchExtras
 import io.appfactory.stitchtally.ui.screens.counter.CounterScreen
 import io.appfactory.stitchtally.ui.screens.counter.CounterUiFlag
 import io.appfactory.stitchtally.ui.screens.counter.CounterUiState
@@ -38,9 +40,12 @@ import io.appfactory.stitchtally.ui.screens.tools.ToolsUiState
 import io.appfactory.stitchtally.ui.screens.tools.ToolsViewModel
 import io.appfactory.stitchtally.ui.theme.StitchTallyTheme
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun AppRoot(
-    initialTab: String = LaunchExtras.TAB_COUNTER,
+    requestedTab: String? = null,
+    requestedTabEventId: Int = 0,
+    onDarkThemeChanged: (Boolean) -> Unit = {},
     onKeepScreenAwakeChanged: (Boolean) -> Unit = {},
     onVolumeKeyStateChanged: (Boolean, Boolean) -> Unit = { _, _ -> },
     volumeStepEvents: Int = 0,
@@ -56,26 +61,8 @@ fun AppRoot(
     val toolsState by toolsVm.uiState.collectAsStateWithLifecycle()
     val settingsState by settingsVm.uiState.collectAsStateWithLifecycle()
 
-    val startDest =
-        StitchDestination.entries.firstOrNull { it.route == initialTab } ?: StitchDestination.COUNTER
-    var currentDestination by rememberSaveable { mutableStateOf(startDest) }
+    var currentDestination by rememberSaveable { mutableStateOf(StitchDestination.COUNTER) }
     val snackbarHostState = remember { SnackbarHostState() }
-
-    AppRootSideEffects(
-        initialTab = initialTab,
-        currentDestination = currentDestination,
-        counterState = counterState,
-        settingsState = settingsState,
-        volumeStepEvents = volumeStepEvents,
-        lastVolumeDelta = lastVolumeDelta,
-        snackbarHostState = snackbarHostState,
-        onDestinationChange = { currentDestination = it },
-        onKeepScreenAwakeChanged = onKeepScreenAwakeChanged,
-        onVolumeKeyStateChanged = onVolumeKeyStateChanged,
-        onStepVolume = counterVm::stepPrimaryRow,
-        onClearCounterToast = { counterVm.handleUiFlag(CounterUiFlag.DISMISS_BANNER) },
-        onClearSettingsStatus = settingsVm::clearStatusMessage,
-    )
 
     val darkTheme =
         when (settingsState.preferences.themePreference) {
@@ -84,12 +71,31 @@ fun AppRoot(
             ThemePreference.DARK -> true
         }
 
+    AppRootSideEffects(
+        requestedTab = requestedTab,
+        requestedTabEventId = requestedTabEventId,
+        darkTheme = darkTheme,
+        currentDestination = currentDestination,
+        counterState = counterState,
+        settingsState = settingsState,
+        volumeStepEvents = volumeStepEvents,
+        lastVolumeDelta = lastVolumeDelta,
+        snackbarHostState = snackbarHostState,
+        onDestinationChange = { currentDestination = it },
+        onDarkThemeChanged = onDarkThemeChanged,
+        onKeepScreenAwakeChanged = onKeepScreenAwakeChanged,
+        onVolumeKeyStateChanged = onVolumeKeyStateChanged,
+        onStepVolume = counterVm::stepPrimaryRow,
+        onClearCounterToast = { counterVm.handleUiFlag(CounterUiFlag.DISMISS_BANNER) },
+        onClearSettingsStatus = settingsVm::clearStatusMessage,
+    )
+
     StitchTallyTheme(
         darkTheme = darkTheme,
         dynamicColor = settingsState.preferences.useDynamicColor,
     ) {
         Scaffold(
-            modifier = modifier.fillMaxSize(),
+            modifier = modifier.fillMaxSize().semantics { testTagsAsResourceId = true },
             snackbarHost = { SnackbarHost(snackbarHostState) },
             bottomBar = {
                 StitchBottomBar(
@@ -114,7 +120,9 @@ fun AppRoot(
 
 @Composable
 private fun AppRootSideEffects(
-    initialTab: String,
+    requestedTab: String?,
+    requestedTabEventId: Int,
+    darkTheme: Boolean,
     currentDestination: StitchDestination,
     counterState: CounterUiState,
     settingsState: AtelierSettingsUiState,
@@ -122,14 +130,20 @@ private fun AppRootSideEffects(
     lastVolumeDelta: Int,
     snackbarHostState: SnackbarHostState,
     onDestinationChange: (StitchDestination) -> Unit,
+    onDarkThemeChanged: (Boolean) -> Unit,
     onKeepScreenAwakeChanged: (Boolean) -> Unit,
     onVolumeKeyStateChanged: (Boolean, Boolean) -> Unit,
     onStepVolume: (Int) -> Unit,
     onClearCounterToast: () -> Unit,
     onClearSettingsStatus: () -> Unit,
 ) {
-    LaunchedEffect(initialTab) {
-        StitchDestination.entries.firstOrNull { it.route == initialTab }?.let(onDestinationChange)
+    LaunchedEffect(requestedTabEventId) {
+        if (requestedTabEventId > 0 && requestedTab != null) {
+            StitchDestination.entries.firstOrNull { it.route == requestedTab }?.let(onDestinationChange)
+        }
+    }
+    LaunchedEffect(darkTheme) {
+        onDarkThemeChanged(darkTheme)
     }
     LaunchedEffect(settingsState.preferences.keepScreenAwake) {
         onKeepScreenAwakeChanged(settingsState.preferences.keepScreenAwake)

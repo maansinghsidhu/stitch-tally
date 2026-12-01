@@ -37,10 +37,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -64,8 +68,8 @@ fun YarnStashScreen(
     onEnableProPreview: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var selectedWeight by remember { mutableStateOf<YarnWeightCategory?>(null) }
-    var showAddDialog by remember { mutableStateOf(false) }
+    var selectedWeight by rememberSaveable { mutableStateOf<YarnWeightCategory?>(null) }
+    var showAddDialog by rememberSaveable { mutableStateOf(false) }
 
     val filtered =
         if (selectedWeight == null) state.yarnStash else state.yarnStash.filter { it.weightCategory == selectedWeight }
@@ -127,9 +131,12 @@ fun YarnStashScreen(
         }
     }
 
-    if (showAddDialog) {
+    if (showAddDialog && state.tier == AppTier.PRO) {
+        val activeProjId =
+            state.projects.firstOrNull { it.id == state.preferences.activeProjectId }?.id
+                ?: state.projects.firstOrNull()?.id
         AddYarnSkeinDialog(
-            activeProjectId = state.projects.firstOrNull()?.id,
+            activeProjectId = activeProjId,
             onDismiss = { showAddDialog = false },
             onAdd = onAddSkein,
         )
@@ -312,6 +319,7 @@ private fun SkeinMetaAndActions(
     }
 }
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun AddYarnSkeinDialog(activeProjectId: Long?, onDismiss: () -> Unit, onAdd: (NewYarnSkeinDraft) -> Unit) {
     var brand by remember { mutableStateOf("") }
@@ -323,6 +331,7 @@ private fun AddYarnSkeinDialog(activeProjectId: Long?, onDismiss: () -> Unit, on
     var meters by remember { mutableStateOf("220") }
 
     AlertDialog(
+        modifier = Modifier.semantics { testTagsAsResourceId = true },
         onDismissRequest = onDismiss,
         title = { Text("Add Yarn to Stash") },
         text = {
