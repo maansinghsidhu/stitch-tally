@@ -2,9 +2,11 @@ package io.appfactory.stitchtally
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import io.appfactory.stitchtally.ui.AppRoot
-import io.appfactory.stitchtally.ui.theme.AppFactoryTheme
+import io.appfactory.stitchtally.ui.theme.StitchTallyTheme
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -16,12 +18,20 @@ class AppRootUiTest {
     val composeRule = createComposeRule()
 
     @Test
-    fun appRoot_displaysAppName() {
+    fun appRootDisplaysTitleBottomNavAndNavigatesToTools() {
         composeRule.setContent {
-            AppFactoryTheme {
+            StitchTallyTheme {
                 AppRoot()
             }
         }
+
         composeRule.onNodeWithText("StitchTally").assertIsDisplayed()
+        composeRule.onNodeWithTag("nav_counter").assertIsDisplayed()
+        composeRule.onNodeWithTag("nav_tools").assertIsDisplayed()
+        composeRule.onNodeWithTag("nav_stash").assertIsDisplayed()
+        composeRule.onNodeWithTag("nav_settings").assertIsDisplayed()
+
+        composeRule.onNodeWithTag("nav_tools").performClick()
+        composeRule.onNodeWithText("Atelier Calculators").assertIsDisplayed()
     }
 }

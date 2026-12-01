@@ -1,4 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">StitchTally</string>
+    <string name="widget_description">Active Project Row Counter with +1 / -1 Controls</string>
+    <string name="shortcut_resume_short">Resume Project</string>
+    <string name="shortcut_resume_long">Resume active row counter</string>
+    <string name="shortcut_gauge_short">Gauge Calc</string>
+    <string name="shortcut_gauge_long">Open gauge and stitch spacing calculator</string>
+    <string name="shortcut_stash_short">Yarn Stash</string>
+    <string name="shortcut_stash_long">Open offline yarn stash inventory</string>
 </resources>

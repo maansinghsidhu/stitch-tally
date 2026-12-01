@@ -1,1 +1,1 @@
-StitchTally
+StitchTally: Knit Row Counter

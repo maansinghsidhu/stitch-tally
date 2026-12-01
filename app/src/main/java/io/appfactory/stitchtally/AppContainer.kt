@@ -1,0 +1,47 @@
+package io.appfactory.stitchtally
+
+import android.content.Context
+import io.appfactory.stitchtally.data.local.StitchTallyDatabase
+import io.appfactory.stitchtally.data.preferences.StitchPreferencesRepository
+import io.appfactory.stitchtally.data.repository.StitchTallyRepository
+import io.appfactory.stitchtally.platform.AccountAuthRepository
+import io.appfactory.stitchtally.platform.AiAdvisorRepository
+import io.appfactory.stitchtally.platform.EntitlementRepository
+import io.appfactory.stitchtally.platform.FlavorPlatformFactory
+import io.appfactory.stitchtally.platform.LocalPreviewEntitlementRepository
+
+/**
+ * Lightweight manual dependency container for fast builds and zero annotation bloat.
+ */
+class AppContainer(context: Context) {
+    private val appContext: Context = context.applicationContext
+
+    val database: StitchTallyDatabase by lazy { StitchTallyDatabase.build(appContext) }
+    val preferencesRepository: StitchPreferencesRepository by lazy { StitchPreferencesRepository(appContext) }
+    val stitchRepository: StitchTallyRepository by lazy {
+        StitchTallyRepository(
+            projectDao = database.projectDao(),
+            yarnStashDao = database.yarnStashDao(),
+            preferencesRepository = preferencesRepository,
+        )
+    }
+    val entitlementRepository: EntitlementRepository by lazy {
+        LocalPreviewEntitlementRepository(appContext)
+    }
+    val accountAuthRepository: AccountAuthRepository by lazy {
+        FlavorPlatformFactory.createAccountAuthRepository(appContext)
+    }
+    val aiAdvisorRepository: AiAdvisorRepository by lazy {
+        FlavorPlatformFactory.createAiAdvisorRepository(appContext)
+    }
+
+    companion object {
+        @Volatile
+        private var instance: AppContainer? = null
+
+        fun from(context: Context): AppContainer =
+            instance ?: synchronized(this) {
+                instance ?: AppContainer(context).also { instance = it }
+            }
+    }
+}

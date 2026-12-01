@@ -1,8 +1,23 @@
-StitchTally is an open-source, offline-first Android app built for speed, clarity, and privacy.
+StitchTally is the ultimate offline knitting and crochet companion designed for makers who value privacy, tactile simplicity, and open-source craftsmanship. Whether you are working on a complex lace shawl, a fitted sweater, or a simple blanket, StitchTally keeps your counts precise without internet or accounts.
 
-Features:
-- Works 100% offline with zero account required
-- Zero ads, zero analytics, zero tracking
-- Modern Material 3 design with dark mode
+Key Features - Free Tier:
+• Unlimited offline projects with custom tracking
+• Linked repeat and shaping counters
+• Giant Tactile Stitch-Tap Ring with haptics and undo
+• Screen-awake and volume-key hands-free mode
+• Even Increase/Decrease Stitch Spacing Calculator
+• Gauge Swatch & US-Metric-UK Hook/Needle Converter
+• Glance Home Screen Widget and App Shortcuts
 
-Open source under an OSI-approved license.
+Key Features - Pro Tier (Free vs Pro Preview in Settings):
+• Row-by-Row Pattern Notes and Milestone Alerts
+• Offline Yarn Stash Inventory and tracking
+• Yarn Substitution and Yardage Estimator
+• Printable Project Card PDF/JSON Backup Export
+• AI Pattern & Yarn-Sub Helper
+
+Privacy & Open Source Guarantee:
+• 100% offline functionality with zero mandatory sign-up
+• Zero ads, zero trackers, zero telemetry
+• Apache 2.0 open-source codebase
+• Dual foss and play flavor builds

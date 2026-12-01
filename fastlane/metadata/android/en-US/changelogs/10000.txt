@@ -1,1 +1,1 @@
-Initial release of StitchTally.
+Initial open-source release of StitchTally v1.0.0! Enjoy offline row counting, repeat tracking, gauge calculation, yarn stash management, and full FOSS privacy.
