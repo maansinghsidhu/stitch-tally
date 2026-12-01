@@ -38,7 +38,7 @@ data class YarnSubResult(
  * Compares yarn grist (meters per 100g) and calculates exact skeins needed with optional 10% buffer.
  */
 object YarnSubstitutionCalculator {
-    private const val SAFETY_BUFFER_MULTIPLIER = 1.10
+    private const val SAFETY_BUFFER_PERCENT = 110
 
     fun estimate(input: YarnSubInput): YarnSubResult {
         if (!hasValidPositiveInputs(input)) {
@@ -52,8 +52,12 @@ object YarnSubstitutionCalculator {
         val gristRatio = input.subMetersPer100g.toDouble() / input.patternMetersPer100g.toDouble()
         val gristPercent = gristRatio * 100.0
 
-        val bufferMultiplier = if (input.includeSafetyBuffer) SAFETY_BUFFER_MULTIPLIER else 1.0
-        val adjustedMeters = ceil(totalPatternMeters * bufferMultiplier).toInt()
+        val adjustedMeters =
+            if (input.includeSafetyBuffer) {
+                ((totalPatternMeters * SAFETY_BUFFER_PERCENT) + 99) / 100
+            } else {
+                totalPatternMeters
+            }
         val skeinsToBuy = ceil(adjustedMeters.toDouble() / input.subMetersPerSkein.toDouble()).toInt().coerceAtLeast(1)
 
         val (rating, guidance) = evaluateCompatibility(gristRatio, input.patternWeight, input.subWeight)

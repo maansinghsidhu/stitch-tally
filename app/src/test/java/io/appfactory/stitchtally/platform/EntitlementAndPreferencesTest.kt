@@ -41,7 +41,7 @@ class EntitlementAndPreferencesTest {
         assertEquals(EntitlementSource.LOCAL_PREVIEW_UNLOCK, repo.source.value)
 
         val reloadedRepo = LocalPreviewEntitlementRepository(dataStore = dataStore, scope = backgroundScope)
-        advanceUntilIdle()
+        reloadedRepo.refreshEntitlements()
         assertEquals(AppTier.PRO, reloadedRepo.tier.value)
         assertEquals(EntitlementSource.LOCAL_PREVIEW_UNLOCK, reloadedRepo.source.value)
 
