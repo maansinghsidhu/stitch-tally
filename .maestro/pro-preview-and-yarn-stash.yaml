@@ -22,6 +22,9 @@ appId: io.appfactory.stitchtally
     timeout: 10000
 - tapOn:
     id: "btn_add_yarn_skein"
+- extendedWaitUntil:
+    visible: "Add Yarn to Stash"
+    timeout: 10000
 - tapOn:
     id: "input_yarn_brand"
 - inputText: "Linen Atelier"

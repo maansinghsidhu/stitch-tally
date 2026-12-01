@@ -11,9 +11,13 @@ appId: io.appfactory.stitchtally
     direction: DOWN
 - tapOn:
     id: "btn_add_linked_counter"
+- extendedWaitUntil:
+    visible: "Add Repeat / Shaping Counter"
+    timeout: 10000
 - tapOn:
     id: "input_counter_name"
 - inputText: "Edge Ribbing"
+- hideKeyboard
 - tapOn:
     id: "btn_confirm_linked_counter"
 - assertVisible: "Edge Ribbing"

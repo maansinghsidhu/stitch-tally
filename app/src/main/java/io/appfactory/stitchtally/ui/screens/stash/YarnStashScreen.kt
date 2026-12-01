@@ -40,8 +40,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -316,6 +319,7 @@ private fun SkeinMetaAndActions(
     }
 }
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun AddYarnSkeinDialog(activeProjectId: Long?, onDismiss: () -> Unit, onAdd: (NewYarnSkeinDraft) -> Unit) {
     var brand by remember { mutableStateOf("") }
@@ -327,6 +331,7 @@ private fun AddYarnSkeinDialog(activeProjectId: Long?, onDismiss: () -> Unit, on
     var meters by remember { mutableStateOf("220") }
 
     AlertDialog(
+        modifier = Modifier.semantics { testTagsAsResourceId = true },
         onDismissRequest = onDismiss,
         title = { Text("Add Yarn to Stash") },
         text = {

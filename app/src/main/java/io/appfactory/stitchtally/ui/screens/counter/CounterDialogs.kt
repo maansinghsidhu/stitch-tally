@@ -19,8 +19,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import io.appfactory.stitchtally.domain.model.CraftType
@@ -148,6 +151,7 @@ private fun NewProjectFormFields(
     }
 }
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun AddLinkedCounterDialog(onDismiss: () -> Unit, onAdd: (String, Int, Boolean) -> Unit) {
     var name by remember { mutableStateOf("") }
@@ -155,6 +159,7 @@ fun AddLinkedCounterDialog(onDismiss: () -> Unit, onAdd: (String, Int, Boolean) 
     var linked by remember { mutableStateOf(true) }
 
     AlertDialog(
+        modifier = Modifier.semantics { testTagsAsResourceId = true },
         onDismissRequest = onDismiss,
         title = { Text("Add Repeat / Shaping Counter") },
         text = {
