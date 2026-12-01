@@ -292,11 +292,19 @@ private fun TapRingCenterLabel(currentRow: Int, targetRows: Int) {
             },
             label = "row_counter_roll",
         ) { rowNum ->
+            val adaptiveStyle =
+                if (rowNum >= 1000) {
+                    TabularCounterStyle.copy(fontSize = TabularCounterStyle.fontSize * 0.72f)
+                } else {
+                    TabularCounterStyle
+                }
             Text(
                 text = rowNum.toString(),
-                style = TabularCounterStyle,
+                style = adaptiveStyle,
                 color = colors.onSurface,
                 maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.testTag("primary_row_value"),
             )
         }

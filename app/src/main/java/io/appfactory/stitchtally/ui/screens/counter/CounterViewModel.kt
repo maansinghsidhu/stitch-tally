@@ -175,7 +175,7 @@ class CounterViewModel(
             if (result.project.currentRow != project.currentRow) {
                 undoStack.update { (it + snapshot).takeLast(MAX_UNDO_STEPS) }
             }
-            if (result.triggeredMilestones.isNotEmpty()) {
+            if (state.tier == AppTier.PRO && result.triggeredMilestones.isNotEmpty()) {
                 milestoneBanner.value = result.triggeredMilestones.last()
             } else if (delta < 0) {
                 milestoneBanner.value = null
@@ -229,20 +229,22 @@ class CounterViewModel(
     }
 
     fun addMilestone(triggerRow: Int, title: String, instruction: String) {
-        val project = uiState.value.activeProject ?: return
-        if (title.isBlank()) return
+        val state = uiState.value
+        val project = state.activeProject ?: return
+        if (state.tier != AppTier.PRO || title.isBlank()) return
+        val safeRow = triggerRow.coerceAtLeast(1)
         viewModelScope.launch {
             craftExtrasRepository.mutateMilestone(
                 note =
                 RowMilestoneNote(
                     projectId = project.id,
-                    triggerRow = triggerRow.coerceAtLeast(1),
+                    triggerRow = safeRow,
                     title = title.trim(),
-                    instruction = instruction.trim().ifBlank { "Check pattern chart on row $triggerRow." },
+                    instruction = instruction.trim().ifBlank { "Check pattern chart on row $safeRow." },
                 ),
                 insert = true,
             )
-            toastMessage.value = "Milestone saved for Row $triggerRow"
+            toastMessage.value = "Milestone saved for Row $safeRow"
         }
     }
 

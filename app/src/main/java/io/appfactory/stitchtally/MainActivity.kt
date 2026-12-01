@@ -11,11 +11,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.view.WindowInsetsControllerCompat
 import io.appfactory.stitchtally.platform.LaunchExtras
 import io.appfactory.stitchtally.ui.AppRoot
 
 class MainActivity : ComponentActivity() {
-    private var requestedTab by mutableStateOf(LaunchExtras.TAB_COUNTER)
+    private var requestedTab by mutableStateOf<String?>(null)
+    private var requestedTabEventId by mutableIntStateOf(0)
     private var volumeKeyEnabled: Boolean = false
     private var isCounterTabActive: Boolean = true
     private var volumeStepEvents by mutableIntStateOf(0)
@@ -24,11 +26,20 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        requestedTab = intent?.getStringExtra(LaunchExtras.EXTRA_START_TAB) ?: LaunchExtras.TAB_COUNTER
+        if (savedInstanceState == null) {
+            requestedTab = intent?.getStringExtra(LaunchExtras.EXTRA_START_TAB)
+            if (requestedTab != null) requestedTabEventId += 1
+        }
 
         setContent {
             AppRoot(
-                initialTab = requestedTab,
+                requestedTab = requestedTab,
+                requestedTabEventId = requestedTabEventId,
+                onDarkThemeChanged = { isDark ->
+                    val controller = WindowInsetsControllerCompat(window, window.decorView)
+                    controller.isAppearanceLightStatusBars = !isDark
+                    controller.isAppearanceLightNavigationBars = !isDark
+                },
                 onKeepScreenAwakeChanged = { keepAwake ->
                     if (keepAwake) {
                         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -51,6 +62,7 @@ class MainActivity : ComponentActivity() {
         val tab = intent.getStringExtra(LaunchExtras.EXTRA_START_TAB)
         if (!tab.isNullOrBlank()) {
             requestedTab = tab
+            requestedTabEventId += 1
         }
     }
 

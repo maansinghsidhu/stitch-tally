@@ -1,0 +1,55 @@
+appId: io.appfactory.stitchtally
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "StitchTally"
+    timeout: 15000
+- tapOn:
+    id: "nav_settings"
+- extendedWaitUntil:
+    visible: "Atelier Settings"
+    timeout: 10000
+- tapOn:
+    id: "pro_preview_switch"
+- tapOn:
+    id: "chip_theme_dark"
+- tapOn:
+    id: "nav_stash"
+- extendedWaitUntil:
+    visible:
+      id: "stash_total_summary"
+    timeout: 10000
+- tapOn:
+    id: "btn_add_yarn_skein"
+- tapOn:
+    id: "input_yarn_brand"
+- inputText: "Linen Atelier"
+- tapOn:
+    id: "input_yarn_colorway"
+- inputText: "Eucalyptus"
+- hideKeyboard
+- tapOn:
+    id: "btn_confirm_add_yarn"
+- extendedWaitUntil:
+    visible: "Linen Atelier · Eucalyptus"
+    timeout: 10000
+- takeScreenshot: "04-pro-yarn-stash-dark"
+- tapOn:
+    id: "nav_tools"
+- tapOn:
+    id: "tools_tab_2"
+- extendedWaitUntil:
+    visible: "AI Pattern & Yarn-Sub Helper"
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: "btn_ai_shaping"
+    direction: DOWN
+- tapOn:
+    id: "btn_ai_shaping"
+- extendedWaitUntil:
+    visible:
+      id: "ai_advisor_headline"
+    timeout: 10000
+- takeScreenshot: "05-pro-ai-advisor-dark"

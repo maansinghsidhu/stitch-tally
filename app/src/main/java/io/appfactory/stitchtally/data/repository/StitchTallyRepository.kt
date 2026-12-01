@@ -18,6 +18,8 @@ import io.appfactory.stitchtally.domain.model.YarnSkein
 import io.appfactory.stitchtally.domain.model.YarnWeightCategory
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 class StitchTallyRepository(
     private val projectDao: ProjectDao,
@@ -26,6 +28,7 @@ class StitchTallyRepository(
     private val yarnStashDao: YarnStashDao,
     private val preferencesRepository: StitchPreferencesRepository,
 ) {
+    private val rowMutationMutex = Mutex()
     fun observeProjects(): Flow<List<CounterProject>> =
         projectDao.observeProjects().map { list -> list.map { it.toDomain() } }
 
@@ -71,8 +74,8 @@ class StitchTallyRepository(
         return stepProjectPrimaryRow(project.id, delta)
     }
 
-    suspend fun stepProjectPrimaryRow(projectId: Long, delta: Int): CounterStepResult? {
-        val entity = projectDao.getProjectById(projectId) ?: return null
+    suspend fun stepProjectPrimaryRow(projectId: Long, delta: Int): CounterStepResult? = rowMutationMutex.withLock {
+        val entity = projectDao.getProjectById(projectId) ?: return@withLock null
         val project = entity.toDomain()
         val counters = linkedCounterDao.getLinkedCountersSync(projectId).map { it.toDomain() }
         val milestones = milestoneDao.getMilestonesSync(projectId).map { it.toDomain() }
@@ -86,18 +89,20 @@ class StitchTallyRepository(
             )
         projectDao.updateProject(result.project.toEntity())
         linkedCounterDao.updateLinkedCounters(result.linkedCounters.map { it.toEntity() })
-        return result
+        result
     }
 
     suspend fun restoreRowSnapshot(projectId: Long, previousRow: Int, previousCounters: List<LinkedCounter>) {
-        val entity = projectDao.getProjectById(projectId) ?: return
-        projectDao.updateProject(
-            entity.copy(
-                currentRow = previousRow.coerceAtLeast(0),
-                updatedAtEpochMs = System.currentTimeMillis(),
-            ),
-        )
-        linkedCounterDao.updateLinkedCounters(previousCounters.map { it.toEntity() })
+        rowMutationMutex.withLock {
+            val entity = projectDao.getProjectById(projectId) ?: return@withLock
+            projectDao.updateProject(
+                entity.copy(
+                    currentRow = previousRow.coerceAtLeast(0),
+                    updatedAtEpochMs = System.currentTimeMillis(),
+                ),
+            )
+            linkedCounterDao.updateLinkedCounters(previousCounters.map { it.toEntity() })
+        }
     }
 
     suspend fun getActiveProjectSync(): CounterProject? {

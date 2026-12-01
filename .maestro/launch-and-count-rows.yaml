@@ -1,0 +1,21 @@
+appId: io.appfactory.stitchtally
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "StitchTally"
+    timeout: 15000
+- assertVisible: "Nordic Cable Cardigan"
+- assertVisible:
+    id: "tap_ring_canvas"
+- assertVisible: "12"
+- tapOn:
+    id: "tap_ring_canvas"
+- assertVisible: "13"
+- tapOn:
+    id: "tap_ring_canvas"
+- assertVisible: "14"
+- tapOn:
+    id: "btn_undo_row"
+- assertVisible: "13"
+- takeScreenshot: "01-counter-home"

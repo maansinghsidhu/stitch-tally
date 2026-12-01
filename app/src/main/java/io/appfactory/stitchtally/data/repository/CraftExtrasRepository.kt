@@ -81,7 +81,8 @@ class CraftExtrasRepository(
             insert -> yarnStashDao.insertSkein(skein.toEntity())
             delete -> yarnStashDao.deleteSkein(skein.id)
             deltaSkeins != 0.0 -> {
-                val next = (skein.remainingSkeins + deltaSkeins).coerceIn(0.0, skein.totalSkeins.coerceAtLeast(1.0))
+                val maxSkeins = skein.totalSkeins.coerceAtLeast(0.5)
+                val next = (skein.remainingSkeins + deltaSkeins).coerceIn(0.0, maxSkeins)
                 yarnStashDao.updateSkein(skein.copy(remainingSkeins = next).toEntity())
             }
         }

@@ -43,7 +43,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -74,9 +74,9 @@ fun CounterScreen(
     onEnableProPreview: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var showNewProjectDialog by remember { mutableStateOf(false) }
-    var showAddCounterDialog by remember { mutableStateOf(false) }
-    var showAddMilestoneDialog by remember { mutableStateOf(false) }
+    var showNewProjectDialog by rememberSaveable { mutableStateOf(false) }
+    var showAddCounterDialog by rememberSaveable { mutableStateOf(false) }
+    var showAddMilestoneDialog by rememberSaveable { mutableStateOf(false) }
 
     LazyColumn(
         modifier = modifier.fillMaxSize().testTag("counter_screen_list"),
@@ -127,7 +127,7 @@ fun CounterScreen(
     if (showAddCounterDialog) {
         AddLinkedCounterDialog(onDismiss = { showAddCounterDialog = false }, onAdd = onAddLinkedCounter)
     }
-    if (showAddMilestoneDialog && state.activeProject != null) {
+    if (showAddMilestoneDialog && state.activeProject != null && state.tier == AppTier.PRO) {
         AddMilestoneDialog(
             defaultRow = state.activeProject.currentRow,
             onDismiss = { showAddMilestoneDialog = false },
@@ -154,8 +154,12 @@ private fun LazyListScope.activeProjectItems(
 ) {
     val firstLinked = state.linkedCounters.firstOrNull { it.isLinkedToPrimary } ?: state.linkedCounters.firstOrNull()
     val matchingMilestone =
-        state.activeMilestoneBanner ?: state.milestones.firstOrNull {
-            it.triggerRow == activeProject.currentRow && !it.isCompleted
+        if (state.tier == AppTier.PRO) {
+            state.activeMilestoneBanner ?: state.milestones.firstOrNull {
+                it.triggerRow == activeProject.currentRow && !it.isCompleted
+            }
+        } else {
+            null
         }
 
     item(key = "active_project_meta") {
@@ -520,16 +524,28 @@ private fun MilestoneNoteRow(note: RowMilestoneNote, currentRow: Int, onUpdate: 
                 )
             }
             Column(modifier = Modifier.weight(1f)) {
+                val isCurrentRow = note.triggerRow == currentRow
                 Text(
                     text = "Row ${note.triggerRow} · ${note.title}",
                     style = MaterialTheme.typography.titleSmall,
+                    color =
+                    if (isCurrentRow) {
+                        MaterialTheme.colorScheme.onTertiaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = note.instruction,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color =
+                    if (isCurrentRow) {
+                        MaterialTheme.colorScheme.onTertiaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
                 )
             }
             IconButton(onClick = { onUpdate(note, true) }) {

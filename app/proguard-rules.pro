@@ -22,11 +22,26 @@
 -keepclassmembers class <1> {
     static <1>$Companion Companion;
 }
+-keep class io.appfactory.stitchtally.domain.model.** { *; }
+-keep class io.appfactory.stitchtally.domain.engine.StitchTallyBackupPayload { *; }
+-keep class io.appfactory.stitchtally.domain.engine.StitchTallyBackupPayload$* { *; }
 
-# Room & domain models
+# Room entities, DAOs, and Database
 -keep class * extends androidx.room.RoomDatabase
 -keep @androidx.room.Entity class * { *; }
 -keep @androidx.room.Dao class * { *; }
+-keep class io.appfactory.stitchtally.data.local.** { *; }
 
-# Coroutines
+# Jetpack Glance AppWidget & ActionCallback receivers (instantiated via reflection)
+-keep class io.appfactory.stitchtally.platform.StitchTallyWidget { *; }
+-keep class io.appfactory.stitchtally.platform.StitchTallyWidgetReceiver { *; }
+-keep class * implements androidx.glance.appwidget.action.ActionCallback {
+    public <init>();
+    *;
+}
+-keep class androidx.glance.** { *; }
+
+# Play flavor optional Firebase / Credentials safety
+-dontwarn com.google.firebase.**
+-dontwarn com.google.android.gms.**
 -dontwarn kotlinx.coroutines.debug.**

@@ -37,6 +37,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,8 +65,8 @@ fun YarnStashScreen(
     onEnableProPreview: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var selectedWeight by remember { mutableStateOf<YarnWeightCategory?>(null) }
-    var showAddDialog by remember { mutableStateOf(false) }
+    var selectedWeight by rememberSaveable { mutableStateOf<YarnWeightCategory?>(null) }
+    var showAddDialog by rememberSaveable { mutableStateOf(false) }
 
     val filtered =
         if (selectedWeight == null) state.yarnStash else state.yarnStash.filter { it.weightCategory == selectedWeight }
@@ -127,9 +128,12 @@ fun YarnStashScreen(
         }
     }
 
-    if (showAddDialog) {
+    if (showAddDialog && state.tier == AppTier.PRO) {
+        val activeProjId =
+            state.projects.firstOrNull { it.id == state.preferences.activeProjectId }?.id
+                ?: state.projects.firstOrNull()?.id
         AddYarnSkeinDialog(
-            activeProjectId = state.projects.firstOrNull()?.id,
+            activeProjectId = activeProjId,
             onDismiss = { showAddDialog = false },
             onAdd = onAddSkein,
         )
