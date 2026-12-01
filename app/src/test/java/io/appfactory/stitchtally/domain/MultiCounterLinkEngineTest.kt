@@ -290,6 +290,7 @@ class MultiCounterLinkEngineTest {
             updatedAtEpochMs = updatedAtEpochMs,
         )
 
+    @Suppress("LongParameterList")
     private fun sampleCounter(
         id: Long,
         name: String,

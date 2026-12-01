@@ -100,7 +100,7 @@ class ToolsViewModel(
             initialValue = formState.value,
         )
 
-    fun updateSpacingInputs(
+    fun updateSpacing(
         craftType: CraftType = formState.value.spacingCraft,
         mode: ShapingMode = formState.value.spacingMode,
         stitches: String = formState.value.spacingStitches,
@@ -124,79 +124,33 @@ class ToolsViewModel(
         }
     }
 
-    fun updateGaugeInputs(
-        swatchSts: String = formState.value.gaugeSwatchSts,
-        swatchRows: String = formState.value.gaugeSwatchRows,
-        swatchW: String = formState.value.gaugeSwatchW,
-        swatchH: String = formState.value.gaugeSwatchH,
-        targetW: String = formState.value.gaugeTargetW,
-        targetL: String = formState.value.gaugeTargetL,
-        patternSts: String = formState.value.gaugePatternSts,
-    ) {
-        val result =
-            GaugeAndNeedleCalculator.calculateGauge(
-                GaugeCalculationInput(
-                    swatchStitches = swatchSts.toDoubleOrNull() ?: 0.0,
-                    swatchRows = swatchRows.toDoubleOrNull() ?: 0.0,
-                    swatchWidth = swatchW.toDoubleOrNull() ?: 0.0,
-                    swatchHeight = swatchH.toDoubleOrNull() ?: 0.0,
-                    targetWidth = targetW.toDoubleOrNull() ?: 0.0,
-                    targetLength = targetL.toDoubleOrNull() ?: 0.0,
-                    patternStitchesPer10Cm = patternSts.toDoubleOrNull(),
-                    unit = uiState.value.unit,
-                ),
-            )
-        formState.update {
-            it.copy(
-                gaugeSwatchSts = swatchSts,
-                gaugeSwatchRows = swatchRows,
-                gaugeSwatchW = swatchW,
-                gaugeSwatchH = swatchH,
-                gaugeTargetW = targetW,
-                gaugeTargetL = targetL,
-                gaugePatternSts = patternSts,
-                gaugeResult = result,
-            )
-        }
-    }
-
-    fun updateSizeChartFilter(
-        craftType: CraftType = formState.value.sizeChartCraft,
-        query: String = formState.value.sizeChartQuery,
-    ) {
-        formState.update { it.copy(sizeChartCraft = craftType, sizeChartQuery = query) }
-    }
-
-    fun updateYarnSubInputs(
-        patternWeight: YarnWeightCategory = formState.value.subPatternWeight,
-        patternMeters: String = formState.value.subPatternMeters,
-        patternSkeins: String = formState.value.subPatternSkeins,
-        subWeight: YarnWeightCategory = formState.value.subAltWeight,
-        subMeters: String = formState.value.subAltMeters,
-        fiberNote: String = formState.value.subFiberNote,
-        aiQuestion: String = formState.value.aiQuestion,
-    ) {
-        val result =
-            YarnSubstitutionCalculator.estimate(
-                YarnSubInput(
-                    patternWeight = patternWeight,
-                    patternMetersPerSkein = patternMeters.toIntOrNull() ?: 0,
-                    patternSkeinsRequired = patternSkeins.toDoubleOrNull() ?: 0.0,
-                    subWeight = subWeight,
-                    subMetersPerSkein = subMeters.toIntOrNull() ?: 0,
-                ),
-            )
-        formState.update {
-            it.copy(
-                subPatternWeight = patternWeight,
-                subPatternMeters = patternMeters,
-                subPatternSkeins = patternSkeins,
-                subAltWeight = subWeight,
-                subAltMeters = subMeters,
-                subFiberNote = fiberNote,
-                aiQuestion = aiQuestion,
-                subResult = result,
-            )
+    fun updateForm(transform: (ToolsUiState) -> ToolsUiState) {
+        formState.update { current ->
+            val next = transform(current)
+            val gauge =
+                GaugeAndNeedleCalculator.calculateGauge(
+                    GaugeCalculationInput(
+                        swatchStitches = next.gaugeSwatchSts.toDoubleOrNull() ?: 0.0,
+                        swatchRows = next.gaugeSwatchRows.toDoubleOrNull() ?: 0.0,
+                        swatchWidth = next.gaugeSwatchW.toDoubleOrNull() ?: 0.0,
+                        swatchHeight = next.gaugeSwatchH.toDoubleOrNull() ?: 0.0,
+                        targetWidth = next.gaugeTargetW.toDoubleOrNull() ?: 0.0,
+                        targetLength = next.gaugeTargetL.toDoubleOrNull() ?: 0.0,
+                        patternStitchesPer10Cm = next.gaugePatternSts.toDoubleOrNull(),
+                        unit = uiState.value.unit,
+                    ),
+                )
+            val sub =
+                YarnSubstitutionCalculator.estimate(
+                    YarnSubInput(
+                        patternWeight = next.subPatternWeight,
+                        patternMetersPerSkein = next.subPatternMeters.toIntOrNull() ?: 0,
+                        patternSkeinsRequired = next.subPatternSkeins.toDoubleOrNull() ?: 0.0,
+                        subWeight = next.subAltWeight,
+                        subMetersPerSkein = next.subAltMeters.toIntOrNull() ?: 0,
+                    ),
+                )
+            next.copy(gaugeResult = gauge, subResult = sub)
         }
     }
 

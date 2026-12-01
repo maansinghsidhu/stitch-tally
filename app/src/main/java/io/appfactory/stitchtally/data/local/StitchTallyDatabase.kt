@@ -18,6 +18,10 @@ import androidx.room.RoomDatabase
 abstract class StitchTallyDatabase : RoomDatabase() {
     abstract fun projectDao(): ProjectDao
 
+    abstract fun linkedCounterDao(): LinkedCounterDao
+
+    abstract fun milestoneDao(): MilestoneDao
+
     abstract fun yarnStashDao(): YarnStashDao
 
     companion object {

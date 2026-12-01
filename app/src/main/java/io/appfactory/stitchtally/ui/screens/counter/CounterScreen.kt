@@ -8,11 +8,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
@@ -63,30 +63,20 @@ import io.appfactory.stitchtally.ui.theme.TabularMetricStyle
 fun CounterScreen(
     state: CounterUiState,
     onSelectProject: (Long) -> Unit,
-    onCreateProject: (String, io.appfactory.stitchtally.domain.model.CraftType, Int, Int, String, String) -> Unit,
+    onCreateProject: (NewProjectDraft) -> Unit,
     onStepRow: (Int) -> Unit,
     onUndo: () -> Unit,
     onAddLinkedCounter: (String, Int, Boolean) -> Unit,
     onMutateLinkedCounter: (LinkedCounter, LinkedCounterAction) -> Unit,
     onAddMilestone: (Int, String, String) -> Unit,
-    onToggleMilestone: (RowMilestoneNote) -> Unit,
-    onDeleteMilestone: (Long) -> Unit,
-    onToggleKeepAwake: () -> Unit,
-    onDismissTip: () -> Unit,
-    onDismissBanner: () -> Unit,
+    onUpdateMilestone: (RowMilestoneNote, Boolean) -> Unit,
+    onUiFlag: (CounterUiFlag) -> Unit,
     onEnableProPreview: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var showNewProjectDialog by remember { mutableStateOf(false) }
     var showAddCounterDialog by remember { mutableStateOf(false) }
     var showAddMilestoneDialog by remember { mutableStateOf(false) }
-
-    val activeProject = state.activeProject
-    val firstLinked = state.linkedCounters.firstOrNull { it.isLinkedToPrimary } ?: state.linkedCounters.firstOrNull()
-    val matchingMilestone =
-        state.activeMilestoneBanner ?: activeProject?.let { proj ->
-            state.milestones.firstOrNull { it.triggerRow == proj.currentRow && !it.isCompleted }
-        }
 
     LazyColumn(
         modifier = modifier.fillMaxSize().testTag("counter_screen_list"),
@@ -96,112 +86,131 @@ fun CounterScreen(
         item(key = "header_bar") {
             ProjectSelectorRow(
                 projects = state.projects,
-                activeProjectId = activeProject?.id,
+                activeProjectId = state.activeProject?.id,
                 onSelectProject = onSelectProject,
                 onNewProjectClick = { showNewProjectDialog = true },
             )
         }
-
         if (!state.preferences.onboardingTipDismissed) {
             item(key = "onboarding_tip") {
-                AtelierOnboardingTip(onDismiss = onDismissTip)
+                AtelierOnboardingTip(onDismiss = { onUiFlag(CounterUiFlag.DISMISS_TIP) })
             }
         }
-
+        val activeProject = state.activeProject
         if (activeProject == null) {
             item(key = "empty_projects") {
                 EmptyProjectCard(onCreateClick = { showNewProjectDialog = true })
             }
         } else {
-            item(key = "active_project_meta") {
-                ActiveProjectMetaStrip(
-                    project = activeProject,
-                    keepAwake = state.preferences.keepScreenAwake,
-                    onToggleKeepAwake = onToggleKeepAwake,
-                )
-            }
-
-            if (matchingMilestone != null) {
-                item(key = "milestone_alert_${matchingMilestone.id}") {
-                    MilestoneAlertBanner(
-                        note = matchingMilestone,
-                        onDismiss = onDismissBanner,
-                    )
-                }
-            }
-
-            item(key = "tap_ring") {
-                StitchTapRingCanvas(
-                    currentRow = activeProject.currentRow,
-                    targetRows = activeProject.targetRows,
-                    beadCount = firstLinked?.repeatLength ?: 8,
-                    filledBeads = firstLinked?.currentValue ?: (activeProject.currentRow % 8),
-                    canUndo = state.canUndo,
-                    hapticsEnabled = state.preferences.hapticsEnabled,
-                    milestoneActive = matchingMilestone != null,
-                    onIncrement = { onStepRow(1) },
-                    onDecrement = { onStepRow(-1) },
-                    onUndo = onUndo,
-                )
-            }
-
-            item(key = "linked_section_header") {
-                SectionHeaderRow(
-                    title = "Linked Repeats & Shaping",
-                    actionLabel = "Add Repeat",
-                    actionTag = "btn_add_linked_counter",
-                    onAction = { showAddCounterDialog = true },
-                )
-            }
-
-            if (state.linkedCounters.isEmpty()) {
-                item(key = "empty_linked") {
-                    Text(
-                        text = "No repeat counters yet. Add a cable, raglan, or stripe repeat.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            } else {
-                items(items = state.linkedCounters, key = { "linked_${it.id}" }) { counter ->
-                    LinkedCounterCard(
-                        counter = counter,
-                        onAction = { action -> onMutateLinkedCounter(counter, action) },
-                    )
-                }
-            }
-
-            item(key = "milestones_section") {
-                MilestonesSection(
-                    tier = state.tier,
-                    currentRow = activeProject.currentRow,
-                    milestones = state.milestones,
-                    onAddClick = { showAddMilestoneDialog = true },
-                    onToggle = onToggleMilestone,
-                    onDelete = onDeleteMilestone,
-                    onEnableProPreview = onEnableProPreview,
-                )
-            }
+            activeProjectItems(
+                state = state,
+                activeProject = activeProject,
+                onStepRow = onStepRow,
+                onUndo = onUndo,
+                onMutateLinkedCounter = onMutateLinkedCounter,
+                onUpdateMilestone = onUpdateMilestone,
+                onUiFlag = onUiFlag,
+                onEnableProPreview = onEnableProPreview,
+                onOpenAddCounter = { showAddCounterDialog = true },
+                onOpenAddMilestone = { showAddMilestoneDialog = true },
+            )
         }
     }
 
     if (showNewProjectDialog) {
-        NewProjectDialog(
-            onDismiss = { showNewProjectDialog = false },
-            onCreate = onCreateProject,
-        )
+        NewProjectDialog(onDismiss = { showNewProjectDialog = false }, onCreate = onCreateProject)
     }
     if (showAddCounterDialog) {
-        AddLinkedCounterDialog(
-            onDismiss = { showAddCounterDialog = false },
-            onAdd = onAddLinkedCounter,
-        )
+        AddLinkedCounterDialog(onDismiss = { showAddCounterDialog = false }, onAdd = onAddLinkedCounter)
     }
-    if (showAddMilestoneDialog && activeProject != null) {
+    if (showAddMilestoneDialog && state.activeProject != null) {
         AddMilestoneDialog(
-            defaultRow = activeProject.currentRow,
+            defaultRow = state.activeProject.currentRow,
             onDismiss = { showAddMilestoneDialog = false },
             onAdd = onAddMilestone,
+        )
+    }
+}
+
+private fun LazyListScope.activeProjectItems(
+    state: CounterUiState,
+    activeProject: CounterProject,
+    onStepRow: (Int) -> Unit,
+    onUndo: () -> Unit,
+    onMutateLinkedCounter: (LinkedCounter, LinkedCounterAction) -> Unit,
+    onUpdateMilestone: (RowMilestoneNote, Boolean) -> Unit,
+    onUiFlag: (CounterUiFlag) -> Unit,
+    onEnableProPreview: () -> Unit,
+    onOpenAddCounter: () -> Unit,
+    onOpenAddMilestone: () -> Unit,
+) {
+    val firstLinked = state.linkedCounters.firstOrNull { it.isLinkedToPrimary } ?: state.linkedCounters.firstOrNull()
+    val matchingMilestone =
+        state.activeMilestoneBanner ?: state.milestones.firstOrNull {
+            it.triggerRow == activeProject.currentRow && !it.isCompleted
+        }
+
+    item(key = "active_project_meta") {
+        ActiveProjectMetaStrip(
+            project = activeProject,
+            keepAwake = state.preferences.keepScreenAwake,
+            onToggleKeepAwake = { onUiFlag(CounterUiFlag.TOGGLE_KEEP_AWAKE) },
+        )
+    }
+    if (matchingMilestone != null) {
+        item(key = "milestone_alert_${matchingMilestone.id}") {
+            MilestoneAlertBanner(
+                note = matchingMilestone,
+                onDismiss = { onUiFlag(CounterUiFlag.DISMISS_BANNER) },
+            )
+        }
+    }
+    item(key = "tap_ring") {
+        StitchTapRingCanvas(
+            currentRow = activeProject.currentRow,
+            targetRows = activeProject.targetRows,
+            beadCount = firstLinked?.repeatLength ?: 8,
+            filledBeads = firstLinked?.currentValue ?: (activeProject.currentRow % 8),
+            canUndo = state.canUndo,
+            hapticsEnabled = state.preferences.hapticsEnabled,
+            milestoneActive = matchingMilestone != null,
+            onIncrement = { onStepRow(1) },
+            onDecrement = { onStepRow(-1) },
+            onUndo = onUndo,
+        )
+    }
+    item(key = "linked_section_header") {
+        SectionHeaderRow(
+            title = "Linked Repeats & Shaping",
+            actionLabel = "Add Repeat",
+            actionTag = "btn_add_linked_counter",
+            onAction = onOpenAddCounter,
+        )
+    }
+    if (state.linkedCounters.isEmpty()) {
+        item(key = "empty_linked") {
+            Text(
+                text = "No repeat counters yet. Add a cable, raglan, or stripe repeat.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    } else {
+        items(items = state.linkedCounters, key = { "linked_${it.id}" }) { counter ->
+            LinkedCounterCard(
+                counter = counter,
+                onAction = { action -> onMutateLinkedCounter(counter, action) },
+            )
+        }
+    }
+    item(key = "milestones_section") {
+        MilestonesSection(
+            tier = state.tier,
+            currentRow = activeProject.currentRow,
+            milestones = state.milestones,
+            onAddClick = onOpenAddMilestone,
+            onUpdateMilestone = onUpdateMilestone,
+            onEnableProPreview = onEnableProPreview,
         )
     }
 }
@@ -227,10 +236,7 @@ private fun ProjectSelectorRow(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            OutlinedButton(
-                onClick = onNewProjectClick,
-                modifier = Modifier.testTag("btn_new_project"),
-            ) {
+            OutlinedButton(onClick = onNewProjectClick, modifier = Modifier.testTag("btn_new_project")) {
                 Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(4.dp))
                 Text("New Project", maxLines = 1)
@@ -245,13 +251,7 @@ private fun ProjectSelectorRow(
                     FilterChip(
                         selected = project.id == activeProjectId,
                         onClick = { onSelectProject(project.id) },
-                        label = {
-                            Text(
-                                text = project.title,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        },
+                        label = { Text(project.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     )
                 }
             }
@@ -276,10 +276,7 @@ private fun AtelierOnboardingTip(onDismiss: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSecondaryContainer,
                 modifier = Modifier.weight(1f),
             )
-            IconButton(
-                onClick = onDismiss,
-                modifier = Modifier.size(48.dp).testTag("btn_dismiss_tip"),
-            ) {
+            IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp).testTag("btn_dismiss_tip")) {
                 Icon(
                     imageVector = Icons.Rounded.Close,
                     contentDescription = "Dismiss tip",
@@ -305,7 +302,6 @@ private fun ActiveProjectMetaStrip(
             Text(
                 text = "${project.craftType.label} · ${project.needleOrHookLabel}",
                 style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -320,9 +316,7 @@ private fun ActiveProjectMetaStrip(
         AssistChip(
             onClick = onToggleKeepAwake,
             label = { Text(if (keepAwake) "Awake On" else "Awake Off", maxLines = 1) },
-            leadingIcon = {
-                Icon(Icons.Rounded.LightMode, contentDescription = null, modifier = Modifier.size(16.dp))
-            },
+            leadingIcon = { Icon(Icons.Rounded.LightMode, contentDescription = null, modifier = Modifier.size(16.dp)) },
             modifier = Modifier.testTag("chip_keep_awake"),
         )
     }
@@ -343,24 +337,15 @@ private fun MilestoneAlertBanner(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Icon(
-                imageVector = Icons.Rounded.NotificationsActive,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onTertiaryContainer,
-            )
+            Icon(Icons.Rounded.NotificationsActive, contentDescription = null)
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "Row ${note.triggerRow} Milestone · ${note.title}",
                     style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onTertiaryContainer,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Text(
-                    text = note.instruction,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onTertiaryContainer,
-                )
+                Text(text = note.instruction, style = MaterialTheme.typography.bodySmall)
             }
             IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) {
                 Icon(Icons.Rounded.Close, contentDescription = "Dismiss milestone alert")
@@ -386,10 +371,7 @@ private fun LinkedCounterCard(
         shape = MaterialTheme.shapes.medium,
     ) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = counter.name,
@@ -398,12 +380,11 @@ private fun LinkedCounterCard(
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        text = "Repeats done: ${counter.completedRepeats} · " +
+                        text = "Repeats: ${counter.completedRepeats} · " +
                             if (counter.isLinkedToPrimary) "Auto-linked" else "Manual",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
                     )
                 }
                 Text(
@@ -418,39 +399,47 @@ private fun LinkedCounterCard(
                 color = MaterialTheme.colorScheme.secondary,
                 trackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    IconButton(onClick = { onAction(LinkedCounterAction.DECREMENT) }) {
-                        Icon(Icons.Rounded.Remove, contentDescription = "Decrement ${counter.name}")
-                    }
-                    IconButton(onClick = { onAction(LinkedCounterAction.INCREMENT) }) {
-                        Icon(Icons.Rounded.Add, contentDescription = "Increment ${counter.name}")
-                    }
-                    IconButton(onClick = { onAction(LinkedCounterAction.RESET) }) {
-                        Icon(Icons.Rounded.Refresh, contentDescription = "Reset ${counter.name}")
-                    }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    IconButton(onClick = { onAction(LinkedCounterAction.TOGGLE_LINK) }) {
-                        Icon(
-                            imageVector = if (counter.isLinkedToPrimary) Icons.Rounded.Link else Icons.Rounded.LinkOff,
-                            contentDescription = "Toggle link for ${counter.name}",
-                            tint =
-                                if (counter.isLinkedToPrimary) {
-                                    MaterialTheme.colorScheme.secondary
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                },
-                        )
-                    }
-                    IconButton(onClick = { onAction(LinkedCounterAction.DELETE) }) {
-                        Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete ${counter.name}")
-                    }
-                }
+            LinkedCounterControls(counter = counter, onAction = onAction)
+        }
+    }
+}
+
+@Composable
+private fun LinkedCounterControls(
+    counter: LinkedCounter,
+    onAction: (LinkedCounterAction) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            IconButton(onClick = { onAction(LinkedCounterAction.DECREMENT) }) {
+                Icon(Icons.Rounded.Remove, contentDescription = "Decrement ${counter.name}")
+            }
+            IconButton(onClick = { onAction(LinkedCounterAction.INCREMENT) }) {
+                Icon(Icons.Rounded.Add, contentDescription = "Increment ${counter.name}")
+            }
+            IconButton(onClick = { onAction(LinkedCounterAction.RESET) }) {
+                Icon(Icons.Rounded.Refresh, contentDescription = "Reset ${counter.name}")
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            IconButton(onClick = { onAction(LinkedCounterAction.TOGGLE_LINK) }) {
+                Icon(
+                    imageVector = if (counter.isLinkedToPrimary) Icons.Rounded.Link else Icons.Rounded.LinkOff,
+                    contentDescription = "Toggle link for ${counter.name}",
+                    tint =
+                        if (counter.isLinkedToPrimary) {
+                            MaterialTheme.colorScheme.secondary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                )
+            }
+            IconButton(onClick = { onAction(LinkedCounterAction.DELETE) }) {
+                Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete ${counter.name}")
             }
         }
     }
@@ -462,8 +451,7 @@ private fun MilestonesSection(
     currentRow: Int,
     milestones: List<RowMilestoneNote>,
     onAddClick: () -> Unit,
-    onToggle: (RowMilestoneNote) -> Unit,
-    onDelete: (Long) -> Unit,
+    onUpdateMilestone: (RowMilestoneNote, Boolean) -> Unit,
     onEnableProPreview: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -473,12 +461,7 @@ private fun MilestonesSection(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = "Pattern Row Notes",
-                    style = MaterialTheme.typography.titleLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Text("Pattern Row Notes", style = MaterialTheme.typography.titleLarge, maxLines = 1)
                 ProBadgePill()
             }
             if (tier == AppTier.PRO) {
@@ -487,12 +470,10 @@ private fun MilestonesSection(
                 }
             }
         }
-
         if (tier != AppTier.PRO) {
             ProPreviewGateCard(
                 title = "Row Milestones & Chart Notes",
-                description =
-                    "Schedule automatic alerts like \"Change to Color B on Row 24\" or sleeve division reminders.",
+                description = "Schedule automatic alerts like \"Change to Color B on Row 24\" or sleeve reminders.",
                 highlights =
                     listOf(
                         "Automatic row-trigger banners & long-press haptics",
@@ -509,56 +490,58 @@ private fun MilestonesSection(
             )
         } else {
             milestones.forEach { note ->
-                val isReached = currentRow >= note.triggerRow
-                Surface(
-                    color =
-                        if (note.triggerRow == currentRow) {
-                            MaterialTheme.colorScheme.tertiaryContainer
+                MilestoneNoteRow(note = note, currentRow = currentRow, onUpdate = onUpdateMilestone)
+            }
+        }
+    }
+}
+
+@Composable
+private fun MilestoneNoteRow(
+    note: RowMilestoneNote,
+    currentRow: Int,
+    onUpdate: (RowMilestoneNote, Boolean) -> Unit,
+) {
+    val isReached = currentRow >= note.triggerRow
+    Surface(
+        color =
+            if (note.triggerRow == currentRow) {
+                MaterialTheme.colorScheme.tertiaryContainer
+            } else {
+                MaterialTheme.colorScheme.surfaceContainerLow
+            },
+        shape = MaterialTheme.shapes.medium,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = { onUpdate(note, false) }) {
+                Icon(
+                    imageVector =
+                        if (note.isCompleted) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
+                    contentDescription = "Toggle milestone ${note.title}",
+                    tint =
+                        if (note.isCompleted || isReached) {
+                            MaterialTheme.colorScheme.secondary
                         } else {
-                            MaterialTheme.colorScheme.surfaceContainerLow
+                            MaterialTheme.colorScheme.outline
                         },
-                    shape = MaterialTheme.shapes.medium,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Row(
-                        modifier = Modifier.padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        IconButton(onClick = { onToggle(note) }) {
-                            Icon(
-                                imageVector =
-                                    if (note.isCompleted) {
-                                        Icons.Rounded.CheckCircle
-                                    } else {
-                                        Icons.Rounded.RadioButtonUnchecked
-                                    },
-                                contentDescription = "Toggle milestone ${note.title}",
-                                tint =
-                                    if (note.isCompleted || isReached) {
-                                        MaterialTheme.colorScheme.secondary
-                                    } else {
-                                        MaterialTheme.colorScheme.outline
-                                    },
-                            )
-                        }
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Row ${note.triggerRow} · ${note.title}",
-                                style = MaterialTheme.typography.titleSmall,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                text = note.instruction,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        IconButton(onClick = { onDelete(note.id) }) {
-                            Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete milestone")
-                        }
-                    }
-                }
+                )
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Row ${note.triggerRow} · ${note.title}",
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = note.instruction,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            IconButton(onClick = { onUpdate(note, true) }) {
+                Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete milestone")
             }
         }
     }
@@ -606,9 +589,7 @@ private fun EmptyProjectCard(onCreateClick: () -> Unit) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Button(onClick = onCreateClick) {
-                Text("Create First Project")
-            }
+            Button(onClick = onCreateClick) { Text("Create First Project") }
         }
     }
 }

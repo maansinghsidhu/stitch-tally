@@ -46,14 +46,7 @@ object GaugeAndNeedleCalculator {
     private const val REFERENCE_IN = 4.0
 
     fun calculateGauge(input: GaugeCalculationInput): GaugeCalculationResult {
-        if (
-            input.swatchStitches <= 0.0 ||
-            input.swatchRows <= 0.0 ||
-            input.swatchWidth <= 0.0 ||
-            input.swatchHeight <= 0.0 ||
-            input.targetWidth <= 0.0 ||
-            input.targetLength <= 0.0
-        ) {
+        if (!hasPositiveDimensions(input)) {
             return GaugeCalculationResult(
                 isValid = false,
                 errorMessage = "Enter positive swatch and target dimensions.",
@@ -92,6 +85,18 @@ object GaugeAndNeedleCalculator {
             gaugeDriftPercent = driftPct,
             needleAdvice = advice,
         )
+    }
+
+    private fun hasPositiveDimensions(input: GaugeCalculationInput): Boolean {
+        val swatchValid =
+            input.swatchStitches > 0.0 &&
+                input.swatchRows > 0.0 &&
+                input.swatchWidth > 0.0
+        val targetValid =
+            input.swatchHeight > 0.0 &&
+                input.targetWidth > 0.0 &&
+                input.targetLength > 0.0
+        return swatchValid && targetValid
     }
 
     private fun evaluateGaugeDrift(

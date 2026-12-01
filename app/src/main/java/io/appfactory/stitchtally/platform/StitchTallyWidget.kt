@@ -66,13 +66,14 @@ class StitchTallyWidget : GlanceAppWidget() {
     private suspend fun loadSnapshot(context: Context): StitchWidgetSnapshot =
         withContext(Dispatchers.IO) {
             runCatching {
-                val repo = AppContainer.from(context).stitchRepository
+                val container = AppContainer.from(context)
+                val repo = container.stitchRepository
                 repo.ensureStarterDataSeeded()
                 val project = repo.getActiveProjectSync()
                 if (project == null) {
                     StitchWidgetSnapshot("StitchTally", 0, 0, "Tap to start a project")
                 } else {
-                    val counters = repo.getLinkedCountersSync(project.id)
+                    val counters = container.craftExtrasRepository.getLinkedCountersSync(project.id)
                     val firstLinked = counters.firstOrNull { it.isLinkedToPrimary } ?: counters.firstOrNull()
                     val summary =
                         if (firstLinked != null) {
@@ -111,38 +112,7 @@ class StitchTallyWidget : GlanceAppWidget() {
                     .cornerRadius(22.dp)
                     .padding(12.dp),
         ) {
-            Row(
-                modifier = GlanceModifier.fillMaxWidth().clickable(actionStartActivity(openIntent)),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = snapshot.projectTitle,
-                    style =
-                        TextStyle(
-                            color = StitchWidgetPalette.ink,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                        ),
-                    maxLines = 1,
-                    modifier = GlanceModifier.defaultWeight(),
-                )
-                val rowLabel =
-                    if (snapshot.targetRows > 0) {
-                        "Row ${snapshot.currentRow}/${snapshot.targetRows}"
-                    } else {
-                        "Row ${snapshot.currentRow}"
-                    }
-                Text(
-                    text = rowLabel,
-                    style =
-                        TextStyle(
-                            color = StitchWidgetPalette.secondary,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                        ),
-                    maxLines = 1,
-                )
-            }
+            WidgetHeaderRow(snapshot = snapshot, openIntent = openIntent)
             Spacer(modifier = GlanceModifier.height(4.dp))
             Text(
                 text = snapshot.linkedSummary,
@@ -150,51 +120,95 @@ class StitchTallyWidget : GlanceAppWidget() {
                 maxLines = 1,
             )
             Spacer(modifier = GlanceModifier.height(10.dp))
-            Row(
-                modifier = GlanceModifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
+            WidgetStepButtons()
+        }
+    }
+
+    @Composable
+    private fun WidgetHeaderRow(
+        snapshot: StitchWidgetSnapshot,
+        openIntent: Intent,
+    ) {
+        Row(
+            modifier = GlanceModifier.fillMaxWidth().clickable(actionStartActivity(openIntent)),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = snapshot.projectTitle,
+                style =
+                    TextStyle(
+                        color = StitchWidgetPalette.ink,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                    ),
+                maxLines = 1,
+                modifier = GlanceModifier.defaultWeight(),
+            )
+            val rowLabel =
+                if (snapshot.targetRows > 0) {
+                    "Row ${snapshot.currentRow}/${snapshot.targetRows}"
+                } else {
+                    "Row ${snapshot.currentRow}"
+                }
+            Text(
+                text = rowLabel,
+                style =
+                    TextStyle(
+                        color = StitchWidgetPalette.secondary,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                    ),
+                maxLines = 1,
+            )
+        }
+    }
+
+    @Composable
+    private fun WidgetStepButtons() {
+        Row(
+            modifier = GlanceModifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(
+                modifier =
+                    GlanceModifier
+                        .defaultWeight()
+                        .background(StitchWidgetPalette.tile)
+                        .cornerRadius(14.dp)
+                        .padding(vertical = 10.dp)
+                        .clickable(actionRunCallback<DecrementRowAction>()),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Column(
-                    modifier =
-                        GlanceModifier
-                            .defaultWeight()
-                            .background(StitchWidgetPalette.tile)
-                            .cornerRadius(14.dp)
-                            .padding(vertical = 10.dp)
-                            .clickable(actionRunCallback<DecrementRowAction>()),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(
-                        text = "-1 Row",
-                        style =
-                            TextStyle(
-                                color = StitchWidgetPalette.ink,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold,
-                            ),
-                    )
-                }
-                Spacer(modifier = GlanceModifier.width(8.dp))
-                Column(
-                    modifier =
-                        GlanceModifier
-                            .defaultWeight()
-                            .background(StitchWidgetPalette.primary)
-                            .cornerRadius(14.dp)
-                            .padding(vertical = 10.dp)
-                            .clickable(actionRunCallback<IncrementRowAction>()),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(
-                        text = "+1 Row",
-                        style =
-                            TextStyle(
-                                color = StitchWidgetPalette.onPrimary,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold,
-                            ),
-                    )
-                }
+                Text(
+                    text = "-1 Row",
+                    style =
+                        TextStyle(
+                            color = StitchWidgetPalette.ink,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                        ),
+                )
+            }
+            Spacer(modifier = GlanceModifier.width(8.dp))
+            Column(
+                modifier =
+                    GlanceModifier
+                        .defaultWeight()
+                        .background(StitchWidgetPalette.primary)
+                        .cornerRadius(14.dp)
+                        .padding(vertical = 10.dp)
+                        .clickable(actionRunCallback<IncrementRowAction>()),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    text = "+1 Row",
+                    style =
+                        TextStyle(
+                            color = StitchWidgetPalette.onPrimary,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                        ),
+                )
             }
         }
     }

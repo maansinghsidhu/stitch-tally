@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import io.appfactory.stitchtally.AppContainer
 import io.appfactory.stitchtally.data.preferences.StitchPreferences
 import io.appfactory.stitchtally.data.preferences.StitchPreferencesRepository
+import io.appfactory.stitchtally.data.repository.CraftExtrasRepository
 import io.appfactory.stitchtally.data.repository.StitchTallyRepository
 import io.appfactory.stitchtally.domain.model.CounterProject
 import io.appfactory.stitchtally.domain.model.MeasurementUnit
@@ -26,6 +27,31 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
+data class NewYarnSkeinDraft(
+    val brandName: String,
+    val colorway: String,
+    val dyeLot: String,
+    val weight: YarnWeightCategory,
+    val fiber: String,
+    val skeins: Double,
+    val metersPerSkein: Int,
+    val allocatedProjectId: Long?,
+)
+
+sealed interface SettingsPreferenceAction {
+    data class SetTheme(val pref: ThemePreference) : SettingsPreferenceAction
+
+    data class SetDynamicColor(val enabled: Boolean) : SettingsPreferenceAction
+
+    data class SetKeepAwake(val enabled: Boolean) : SettingsPreferenceAction
+
+    data class SetVolumeKeys(val enabled: Boolean) : SettingsPreferenceAction
+
+    data class SetHaptics(val enabled: Boolean) : SettingsPreferenceAction
+
+    data class SetUnit(val unit: MeasurementUnit) : SettingsPreferenceAction
+}
+
 data class AtelierSettingsUiState(
     val projects: List<CounterProject> = emptyList(),
     val yarnStash: List<YarnSkein> = emptyList(),
@@ -37,6 +63,7 @@ data class AtelierSettingsUiState(
 
 class AtelierSettingsViewModel(
     private val stitchRepository: StitchTallyRepository,
+    private val craftExtrasRepository: CraftExtrasRepository,
     private val preferencesRepository: StitchPreferencesRepository,
     private val entitlementRepository: EntitlementRepository,
     private val accountAuthRepository: AccountAuthRepository,
@@ -46,7 +73,7 @@ class AtelierSettingsViewModel(
     private val coreFlow =
         combine(
             stitchRepository.observeProjects(),
-            stitchRepository.observeYarnStash(),
+            craftExtrasRepository.observeYarnStash(),
             preferencesRepository.preferences,
         ) { projects, stash, prefs ->
             Triple(projects, stash, prefs)
@@ -73,41 +100,32 @@ class AtelierSettingsViewModel(
             initialValue = AtelierSettingsUiState(),
         )
 
-    fun addYarnSkein(
-        brandName: String,
-        colorway: String,
-        dyeLot: String,
-        weight: YarnWeightCategory,
-        fiber: String,
-        skeins: Double,
-        metersPerSkein: Int,
-        allocatedProjectId: Long?,
-    ) {
-        if (brandName.isBlank()) return
+    fun addYarnSkein(draft: NewYarnSkeinDraft) {
+        if (draft.brandName.isBlank()) return
         viewModelScope.launch {
-            stitchRepository.upsertYarnSkein(
-                YarnSkein(
-                    brandName = brandName.trim(),
-                    colorway = colorway.trim().ifBlank { "Natural" },
-                    dyeLot = dyeLot.trim(),
-                    weightCategory = weight,
-                    fiberContent = fiber.trim().ifBlank { "100% Merino Wool" },
-                    totalSkeins = skeins.coerceAtLeast(0.5),
-                    remainingSkeins = skeins.coerceAtLeast(0.5),
-                    metersPerSkein = metersPerSkein.coerceAtLeast(25),
-                    allocatedProjectId = allocatedProjectId,
-                ),
+            craftExtrasRepository.mutateYarnSkein(
+                skein =
+                    YarnSkein(
+                        brandName = draft.brandName.trim(),
+                        colorway = draft.colorway.trim().ifBlank { "Natural" },
+                        dyeLot = draft.dyeLot.trim(),
+                        weightCategory = draft.weight,
+                        fiberContent = draft.fiber.trim().ifBlank { "100% Merino Wool" },
+                        totalSkeins = draft.skeins.coerceAtLeast(0.5),
+                        remainingSkeins = draft.skeins.coerceAtLeast(0.5),
+                        metersPerSkein = draft.metersPerSkein.coerceAtLeast(25),
+                        allocatedProjectId = draft.allocatedProjectId,
+                    ),
+                insert = true,
             )
-            statusMessage.value = "Added ${brandName.trim()} to Yarn Stash"
+            statusMessage.value = "Added ${draft.brandName.trim()} to Yarn Stash"
         }
     }
 
-    fun adjustSkein(skein: YarnSkein, delta: Double) {
-        viewModelScope.launch { stitchRepository.adjustSkeinRemaining(skein, delta) }
-    }
-
-    fun deleteSkein(skeinId: Long) {
-        viewModelScope.launch { stitchRepository.deleteYarnSkein(skeinId) }
+    fun mutateSkein(skein: YarnSkein, delta: Double = 0.0, delete: Boolean = false) {
+        viewModelScope.launch {
+            craftExtrasRepository.mutateYarnSkein(skein = skein, deltaSkeins = delta, delete = delete)
+        }
     }
 
     fun setProPreviewEnabled(enabled: Boolean) {
@@ -117,42 +135,29 @@ class AtelierSettingsViewModel(
         }
     }
 
-    fun setThemePreference(pref: ThemePreference) {
-        viewModelScope.launch { preferencesRepository.setThemePreference(pref) }
-    }
-
-    fun setDynamicColor(enabled: Boolean) {
-        viewModelScope.launch { preferencesRepository.setDynamicColor(enabled) }
-    }
-
-    fun setKeepScreenAwake(enabled: Boolean) {
-        viewModelScope.launch { preferencesRepository.setKeepScreenAwake(enabled) }
-    }
-
-    fun setVolumeKeyCounting(enabled: Boolean) {
-        viewModelScope.launch { preferencesRepository.setVolumeKeyCounting(enabled) }
-    }
-
-    fun setHapticsEnabled(enabled: Boolean) {
-        viewModelScope.launch { preferencesRepository.setHapticsEnabled(enabled) }
-    }
-
-    fun setPreferredUnit(unit: MeasurementUnit) {
-        viewModelScope.launch { preferencesRepository.setPreferredUnit(unit) }
-    }
-
-    fun signInOptionalAccount(activity: Activity?) {
+    fun updatePreference(action: SettingsPreferenceAction) {
         viewModelScope.launch {
-            accountAuthRepository.signIn(activity)
-                .onSuccess { statusMessage.value = "Signed in as ${it.displayName}" }
-                .onFailure { statusMessage.value = "Sign-in unavailable: ${it.message ?: "offline"}" }
+            when (action) {
+                is SettingsPreferenceAction.SetTheme -> preferencesRepository.setThemePreference(action.pref)
+                is SettingsPreferenceAction.SetDynamicColor -> preferencesRepository.setDynamicColor(action.enabled)
+                is SettingsPreferenceAction.SetKeepAwake -> preferencesRepository.setKeepScreenAwake(action.enabled)
+                is SettingsPreferenceAction.SetVolumeKeys -> preferencesRepository.setVolumeKeyCounting(action.enabled)
+                is SettingsPreferenceAction.SetHaptics -> preferencesRepository.setHapticsEnabled(action.enabled)
+                is SettingsPreferenceAction.SetUnit -> preferencesRepository.setPreferredUnit(action.unit)
+            }
         }
     }
 
-    fun signOutOptionalAccount() {
+    fun handleAccountAction(signIn: Boolean, activity: Activity? = null) {
         viewModelScope.launch {
-            accountAuthRepository.signOut()
-            statusMessage.value = "Signed out of optional profile"
+            if (signIn) {
+                accountAuthRepository.signIn(activity)
+                    .onSuccess { statusMessage.value = "Signed in as ${it.displayName}" }
+                    .onFailure { statusMessage.value = "Sign-in unavailable: ${it.message ?: "offline"}" }
+            } else {
+                accountAuthRepository.signOut()
+                statusMessage.value = "Signed out of optional profile"
+            }
         }
     }
 
@@ -178,9 +183,9 @@ class AtelierSettingsViewModel(
     fun exportActiveProjectCardPdf(context: Context) {
         viewModelScope.launch {
             val project = stitchRepository.getActiveProjectSync() ?: return@launch
-            val counters = stitchRepository.getLinkedCountersSync(project.id)
-            val milestones = stitchRepository.getMilestonesSync(project.id)
-            val allocated = stitchRepository.getAllYarnSync().filter { it.allocatedProjectId == project.id }
+            val counters = craftExtrasRepository.getLinkedCountersSync(project.id)
+            val milestones = craftExtrasRepository.getMilestonesSync(project.id)
+            val allocated = craftExtrasRepository.getAllYarnSync().filter { it.allocatedProjectId == project.id }
             ProjectCardExporter.exportPrintableProjectCardPdf(
                 context = context,
                 project = project,
@@ -215,6 +220,7 @@ class AtelierSettingsViewModel(
                     val container = AppContainer.from(context)
                     return AtelierSettingsViewModel(
                         stitchRepository = container.stitchRepository,
+                        craftExtrasRepository = container.craftExtrasRepository,
                         preferencesRepository = container.preferencesRepository,
                         entitlementRepository = container.entitlementRepository,
                         accountAuthRepository = container.accountAuthRepository,

@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import io.appfactory.stitchtally.AppContainer
 import io.appfactory.stitchtally.data.preferences.StitchPreferences
 import io.appfactory.stitchtally.data.preferences.StitchPreferencesRepository
+import io.appfactory.stitchtally.data.repository.CraftExtrasRepository
 import io.appfactory.stitchtally.data.repository.StitchTallyRepository
 import io.appfactory.stitchtally.domain.model.CounterProject
 import io.appfactory.stitchtally.domain.model.CraftType
@@ -27,6 +28,29 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+data class NewProjectDraft(
+    val title: String,
+    val craftType: CraftType,
+    val targetRows: Int,
+    val stitches: Int,
+    val needleLabel: String,
+    val yarnLabel: String,
+)
+
+enum class LinkedCounterAction {
+    INCREMENT,
+    DECREMENT,
+    RESET,
+    TOGGLE_LINK,
+    DELETE,
+}
+
+enum class CounterUiFlag {
+    TOGGLE_KEEP_AWAKE,
+    DISMISS_TIP,
+    DISMISS_BANNER,
+}
+
 data class CounterUiState(
     val projects: List<CounterProject> = emptyList(),
     val activeProject: CounterProject? = null,
@@ -42,6 +66,7 @@ data class CounterUiState(
 @OptIn(ExperimentalCoroutinesApi::class)
 class CounterViewModel(
     private val stitchRepository: StitchTallyRepository,
+    private val craftExtrasRepository: CraftExtrasRepository,
     private val preferencesRepository: StitchPreferencesRepository,
     private val entitlementRepository: EntitlementRepository,
     private val appContext: Context? = null,
@@ -70,8 +95,8 @@ class CounterViewModel(
                 )
             } else {
                 combine(
-                    stitchRepository.observeLinkedCounters(project.id),
-                    stitchRepository.observeMilestones(project.id),
+                    craftExtrasRepository.observeLinkedCounters(project.id),
+                    craftExtrasRepository.observeMilestones(project.id),
                 ) { counters, notes ->
                     Triple(project, counters, notes)
                 }
@@ -122,39 +147,21 @@ class CounterViewModel(
         }
     }
 
-    fun createProject(
-        title: String,
-        craftType: CraftType,
-        targetRows: Int,
-        stitches: Int,
-        needleLabel: String,
-        yarnLabel: String,
-    ) {
-        if (title.isBlank()) return
+    fun createProject(draft: NewProjectDraft) {
+        if (draft.title.isBlank()) return
         viewModelScope.launch {
             undoStack.value = emptyList()
             stitchRepository.createProject(
                 CounterProject(
-                    title = title.trim(),
-                    craftType = craftType,
-                    targetRows = targetRows.coerceAtLeast(1),
-                    currentStitches = stitches.coerceAtLeast(1),
-                    needleOrHookLabel = needleLabel.ifBlank { "4.5 mm / US 7" },
-                    yarnLabel = yarnLabel.ifBlank { "Merino DK" },
+                    title = draft.title.trim(),
+                    craftType = draft.craftType,
+                    targetRows = draft.targetRows.coerceAtLeast(1),
+                    currentStitches = draft.stitches.coerceAtLeast(1),
+                    needleOrHookLabel = draft.needleLabel.ifBlank { "4.5 mm / US 7" },
+                    yarnLabel = draft.yarnLabel.ifBlank { "Merino DK" },
                 ),
             )
-            toastMessage.value = "Created \"${title.trim()}\""
-            refreshWidget()
-        }
-    }
-
-    fun deleteActiveProject() {
-        val project = uiState.value.activeProject ?: return
-        viewModelScope.launch {
-            undoStack.value = emptyList()
-            milestoneBanner.value = null
-            stitchRepository.deleteProject(project.id)
-            toastMessage.value = "Deleted \"${project.title}\""
+            toastMessage.value = "Created \"${draft.title.trim()}\""
             refreshWidget()
         }
     }
@@ -195,7 +202,7 @@ class CounterViewModel(
         val project = uiState.value.activeProject ?: return
         if (name.isBlank()) return
         viewModelScope.launch {
-            stitchRepository.addLinkedCounter(
+            craftExtrasRepository.saveLinkedCounter(
                 LinkedCounter(
                     projectId = project.id,
                     name = name.trim(),
@@ -211,11 +218,11 @@ class CounterViewModel(
     fun mutateLinkedCounter(counter: LinkedCounter, action: LinkedCounterAction) {
         viewModelScope.launch {
             when (action) {
-                LinkedCounterAction.INCREMENT -> stitchRepository.stepLinkedCounter(counter, 1)
-                LinkedCounterAction.DECREMENT -> stitchRepository.stepLinkedCounter(counter, -1)
-                LinkedCounterAction.RESET -> stitchRepository.resetLinkedCounter(counter)
-                LinkedCounterAction.TOGGLE_LINK -> stitchRepository.toggleCounterLink(counter)
-                LinkedCounterAction.DELETE -> stitchRepository.deleteLinkedCounter(counter.id)
+                LinkedCounterAction.INCREMENT -> craftExtrasRepository.mutateLinkedCounter(counter, delta = 1)
+                LinkedCounterAction.DECREMENT -> craftExtrasRepository.mutateLinkedCounter(counter, delta = -1)
+                LinkedCounterAction.RESET -> craftExtrasRepository.mutateLinkedCounter(counter, reset = true)
+                LinkedCounterAction.TOGGLE_LINK -> craftExtrasRepository.mutateLinkedCounter(counter, toggleLink = true)
+                LinkedCounterAction.DELETE -> craftExtrasRepository.mutateLinkedCounter(counter, delete = true)
             }
             refreshWidget()
         }
@@ -225,39 +232,42 @@ class CounterViewModel(
         val project = uiState.value.activeProject ?: return
         if (title.isBlank()) return
         viewModelScope.launch {
-            stitchRepository.addMilestone(
-                RowMilestoneNote(
-                    projectId = project.id,
-                    triggerRow = triggerRow.coerceAtLeast(1),
-                    title = title.trim(),
-                    instruction = instruction.trim().ifBlank { "Check pattern chart on row $triggerRow." },
-                ),
+            craftExtrasRepository.mutateMilestone(
+                note =
+                    RowMilestoneNote(
+                        projectId = project.id,
+                        triggerRow = triggerRow.coerceAtLeast(1),
+                        title = title.trim(),
+                        instruction = instruction.trim().ifBlank { "Check pattern chart on row $triggerRow." },
+                    ),
+                insert = true,
             )
             toastMessage.value = "Milestone saved for Row $triggerRow"
         }
     }
 
-    fun toggleMilestoneCompleted(note: RowMilestoneNote) {
-        viewModelScope.launch { stitchRepository.toggleMilestoneCompleted(note) }
-    }
-
-    fun deleteMilestone(noteId: Long) {
-        viewModelScope.launch { stitchRepository.deleteMilestone(noteId) }
-    }
-
-    fun toggleKeepScreenAwake() {
+    fun updateMilestone(note: RowMilestoneNote, delete: Boolean = false) {
         viewModelScope.launch {
-            preferencesRepository.setKeepScreenAwake(!uiState.value.preferences.keepScreenAwake)
+            craftExtrasRepository.mutateMilestone(
+                note = note,
+                toggleComplete = !delete,
+                delete = delete,
+            )
         }
     }
 
-    fun dismissOnboardingTip() {
-        viewModelScope.launch { preferencesRepository.dismissOnboardingTip() }
-    }
-
-    fun dismissBannerAndToast() {
-        milestoneBanner.value = null
-        toastMessage.value = null
+    fun handleUiFlag(flag: CounterUiFlag) {
+        viewModelScope.launch {
+            when (flag) {
+                CounterUiFlag.TOGGLE_KEEP_AWAKE ->
+                    preferencesRepository.setKeepScreenAwake(!uiState.value.preferences.keepScreenAwake)
+                CounterUiFlag.DISMISS_TIP -> preferencesRepository.dismissOnboardingTip()
+                CounterUiFlag.DISMISS_BANNER -> {
+                    milestoneBanner.value = null
+                    toastMessage.value = null
+                }
+            }
+        }
     }
 
     private suspend fun refreshWidget() {
@@ -283,6 +293,7 @@ class CounterViewModel(
                     val container = AppContainer.from(context)
                     return CounterViewModel(
                         stitchRepository = container.stitchRepository,
+                        craftExtrasRepository = container.craftExtrasRepository,
                         preferencesRepository = container.preferencesRepository,
                         entitlementRepository = container.entitlementRepository,
                         appContext = context.applicationContext,
@@ -290,12 +301,4 @@ class CounterViewModel(
                 }
             }
     }
-}
-
-enum class LinkedCounterAction {
-    INCREMENT,
-    DECREMENT,
-    RESET,
-    TOGGLE_LINK,
-    DELETE,
 }

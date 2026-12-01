@@ -41,13 +41,7 @@ object YarnSubstitutionCalculator {
     private const val SAFETY_BUFFER_MULTIPLIER = 1.10
 
     fun estimate(input: YarnSubInput): YarnSubResult {
-        if (
-            input.patternMetersPerSkein <= 0 ||
-            input.patternSkeinsRequired <= 0.0 ||
-            input.subMetersPerSkein <= 0 ||
-            input.patternMetersPer100g <= 0 ||
-            input.subMetersPer100g <= 0
-        ) {
+        if (!hasValidPositiveInputs(input)) {
             return YarnSubResult(
                 isValid = false,
                 errorMessage = "Enter positive skein counts and meterage values.",
@@ -73,6 +67,15 @@ object YarnSubstitutionCalculator {
             compatibility = rating,
             drapeGuidance = guidance,
         )
+    }
+
+    private fun hasValidPositiveInputs(input: YarnSubInput): Boolean {
+        val patternValid =
+            input.patternMetersPerSkein > 0 &&
+                input.patternSkeinsRequired > 0.0 &&
+                input.patternMetersPer100g > 0
+        val subValid = input.subMetersPerSkein > 0 && input.subMetersPer100g > 0
+        return patternValid && subValid
     }
 
     private fun evaluateCompatibility(

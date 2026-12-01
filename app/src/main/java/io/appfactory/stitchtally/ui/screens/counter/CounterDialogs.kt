@@ -28,7 +28,7 @@ import io.appfactory.stitchtally.domain.model.CraftType
 @Composable
 fun NewProjectDialog(
     onDismiss: () -> Unit,
-    onCreate: (String, CraftType, Int, Int, String, String) -> Unit,
+    onCreate: (NewProjectDraft) -> Unit,
 ) {
     var title by remember { mutableStateOf("") }
     var craft by remember { mutableStateOf(CraftType.KNITTING) }
@@ -41,70 +41,33 @@ fun NewProjectDialog(
         onDismissRequest = onDismiss,
         title = { Text("New Craft Project") },
         text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                OutlinedTextField(
-                    value = title,
-                    onValueChange = { title = it },
-                    label = { Text("Project Name") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth().testTag("input_project_title"),
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    CraftType.entries.forEach { option ->
-                        FilterChip(
-                            selected = craft == option,
-                            onClick = { craft = option },
-                            label = { Text(option.label, maxLines = 1) },
-                        )
-                    }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = targetRows,
-                        onValueChange = { targetRows = it.filter(Char::isDigit) },
-                        label = { Text("Target Rows") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        singleLine = true,
-                        modifier = Modifier.weight(1f),
-                    )
-                    OutlinedTextField(
-                        value = stitches,
-                        onValueChange = { stitches = it.filter(Char::isDigit) },
-                        label = { Text("Stitches") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        singleLine = true,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                OutlinedTextField(
-                    value = needle,
-                    onValueChange = { needle = it },
-                    label = { Text("Needle or Hook Size") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedTextField(
-                    value = yarn,
-                    onValueChange = { yarn = it },
-                    label = { Text("Yarn & Colorway") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
+            NewProjectFormFields(
+                title = title,
+                craft = craft,
+                targetRows = targetRows,
+                stitches = stitches,
+                needle = needle,
+                yarn = yarn,
+                onTitle = { title = it },
+                onCraft = { craft = it },
+                onTargetRows = { targetRows = it.filter(Char::isDigit) },
+                onStitches = { stitches = it.filter(Char::isDigit) },
+                onNeedle = { needle = it },
+                onYarn = { yarn = it },
+            )
         },
         confirmButton = {
             TextButton(
                 onClick = {
                     onCreate(
-                        title,
-                        craft,
-                        targetRows.toIntOrNull() ?: 60,
-                        stitches.toIntOrNull() ?: 84,
-                        needle,
-                        yarn,
+                        NewProjectDraft(
+                            title = title,
+                            craftType = craft,
+                            targetRows = targetRows.toIntOrNull() ?: 60,
+                            stitches = stitches.toIntOrNull() ?: 84,
+                            needleLabel = needle,
+                            yarnLabel = yarn,
+                        ),
                     )
                     onDismiss()
                 },
@@ -114,10 +77,78 @@ fun NewProjectDialog(
                 Text("Create")
             }
         },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
-        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
+}
+
+@Composable
+private fun NewProjectFormFields(
+    title: String,
+    craft: CraftType,
+    targetRows: String,
+    stitches: String,
+    needle: String,
+    yarn: String,
+    onTitle: (String) -> Unit,
+    onCraft: (CraftType) -> Unit,
+    onTargetRows: (String) -> Unit,
+    onStitches: (String) -> Unit,
+    onNeedle: (String) -> Unit,
+    onYarn: (String) -> Unit,
+) {
+    Column(
+        modifier = Modifier.verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        OutlinedTextField(
+            value = title,
+            onValueChange = onTitle,
+            label = { Text("Project Name") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().testTag("input_project_title"),
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            CraftType.entries.forEach { option ->
+                FilterChip(
+                    selected = craft == option,
+                    onClick = { onCraft(option) },
+                    label = { Text(option.label, maxLines = 1) },
+                )
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                value = targetRows,
+                onValueChange = onTargetRows,
+                label = { Text("Target Rows") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                singleLine = true,
+                modifier = Modifier.weight(1f),
+            )
+            OutlinedTextField(
+                value = stitches,
+                onValueChange = onStitches,
+                label = { Text("Stitches") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                singleLine = true,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        OutlinedTextField(
+            value = needle,
+            onValueChange = onNeedle,
+            label = { Text("Needle or Hook Size") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        OutlinedTextField(
+            value = yarn,
+            onValueChange = onYarn,
+            label = { Text("Yarn & Colorway") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
 }
 
 @Composable
@@ -171,9 +202,7 @@ fun AddLinkedCounterDialog(
                 Text("Add")
             }
         },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
-        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
 }
 
@@ -228,8 +257,6 @@ fun AddMilestoneDialog(
                 Text("Save")
             }
         },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
-        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
 }

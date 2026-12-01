@@ -55,20 +55,20 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
-        if (volumeKeyEnabled && isCounterTabActive) {
-            when (keyCode) {
-                KeyEvent.KEYCODE_VOLUME_UP -> {
-                    lastVolumeDelta = 1
-                    volumeStepEvents += 1
-                    return true
+        val delta =
+            if (volumeKeyEnabled && isCounterTabActive) {
+                when (keyCode) {
+                    KeyEvent.KEYCODE_VOLUME_UP -> 1
+                    KeyEvent.KEYCODE_VOLUME_DOWN -> -1
+                    else -> 0
                 }
-                KeyEvent.KEYCODE_VOLUME_DOWN -> {
-                    lastVolumeDelta = -1
-                    volumeStepEvents += 1
-                    return true
-                }
+            } else {
+                0
             }
+        if (delta != 0) {
+            lastVolumeDelta = delta
+            volumeStepEvents += 1
         }
-        return super.onKeyDown(keyCode, event)
+        return if (delta != 0) true else super.onKeyDown(keyCode, event)
     }
 }

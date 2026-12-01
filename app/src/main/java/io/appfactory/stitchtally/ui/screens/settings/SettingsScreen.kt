@@ -37,20 +37,13 @@ import io.appfactory.stitchtally.ui.components.ProBadgePill
 fun SettingsScreen(
     state: AtelierSettingsUiState,
     onToggleProPreview: (Boolean) -> Unit,
-    onSelectTheme: (ThemePreference) -> Unit,
-    onToggleDynamicColor: (Boolean) -> Unit,
-    onToggleKeepAwake: (Boolean) -> Unit,
-    onToggleVolumeKeys: (Boolean) -> Unit,
-    onToggleHaptics: (Boolean) -> Unit,
-    onSelectUnit: (MeasurementUnit) -> Unit,
-    onSignIn: (Activity?) -> Unit,
-    onSignOut: () -> Unit,
+    onPreferenceAction: (SettingsPreferenceAction) -> Unit,
+    onAccountAction: (Boolean, Activity?) -> Unit,
     onExportJson: () -> Unit,
     onExportPdf: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
-    val activity = context as? Activity
+    val activity = LocalContext.current as? Activity
 
     LazyColumn(
         modifier = modifier.fillMaxSize().testTag("settings_screen_list"),
@@ -65,191 +58,223 @@ fun SettingsScreen(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-
         item(key = "tier_card") {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                shape = MaterialTheme.shapes.large,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                Text("Pro Preview Mode", style = MaterialTheme.typography.titleMedium)
-                                ProBadgePill(if (state.tier == AppTier.PRO) "PRO ACTIVE" else "FREE")
-                            }
-                            Text(
-                                text =
-                                    "Test Yarn Stash, Row Milestones, Yarn Sub, PDF Export & AI Helper " +
-                                        "locally with zero billing.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        Switch(
-                            checked = state.tier == AppTier.PRO,
-                            onCheckedChange = onToggleProPreview,
-                            modifier = Modifier.testTag("pro_preview_switch"),
-                        )
-                    }
-                }
-            }
+            ProTierCard(isPro = state.tier == AppTier.PRO, onToggle = onToggleProPreview)
         }
-
         item(key = "craft_controls_card") {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                shape = MaterialTheme.shapes.large,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Crafting Controls", style = MaterialTheme.typography.titleLarge)
-                    ToggleRow(
-                        title = "Keep Screen Awake",
-                        subtitle = "Prevent sleep while counting rows",
-                        checked = state.preferences.keepScreenAwake,
-                        onCheckedChange = onToggleKeepAwake,
-                        tag = "switch_keep_awake",
-                    )
-                    ToggleRow(
-                        title = "Volume-Key Hands-Free Counting",
-                        subtitle = "Volume Up (+1 row) & Volume Down (-1 row) on Counter tab",
-                        checked = state.preferences.volumeKeyCounting,
-                        onCheckedChange = onToggleVolumeKeys,
-                        tag = "switch_volume_keys",
-                    )
-                    ToggleRow(
-                        title = "Soft Haptic Clicks",
-                        subtitle = "Tactile click on each row tap & milestone alert",
-                        checked = state.preferences.hapticsEnabled,
-                        onCheckedChange = onToggleHaptics,
-                        tag = "switch_haptics",
-                    )
-                    Text("Measurement Units", style = MaterialTheme.typography.titleSmall)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        MeasurementUnit.entries.forEach { unit ->
-                            FilterChip(
-                                selected = state.preferences.preferredUnit == unit,
-                                onClick = { onSelectUnit(unit) },
-                                label = { Text(unit.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                            )
-                        }
-                    }
-                }
-            }
+            CraftControlsCard(state = state, onAction = onPreferenceAction)
         }
-
         item(key = "appearance_card") {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                shape = MaterialTheme.shapes.large,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Appearance", style = MaterialTheme.typography.titleLarge)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ThemePreference.entries.forEach { theme ->
-                            FilterChip(
-                                selected = state.preferences.themePreference == theme,
-                                onClick = { onSelectTheme(theme) },
-                                label = { Text(theme.label, maxLines = 1) },
-                                modifier = Modifier.testTag("chip_theme_${theme.name.lowercase()}"),
-                            )
-                        }
-                    }
-                    ToggleRow(
-                        title = "Material You Dynamic Color",
-                        subtitle = "Blend with wallpaper palette (off uses Merino Atelier signature palette)",
-                        checked = state.preferences.useDynamicColor,
-                        onCheckedChange = onToggleDynamicColor,
-                        tag = "switch_dynamic_color",
+            AppearanceCard(state = state, onAction = onPreferenceAction)
+        }
+        item(key = "backup_export_card") {
+            BackupExportCard(
+                isPro = state.tier == AppTier.PRO,
+                onExportJson = onExportJson,
+                onExportPdf = onExportPdf,
+            )
+        }
+        item(key = "optional_account_card") {
+            OptionalAccountCard(
+                accountState = state.accountState,
+                onSignIn = { onAccountAction(true, activity) },
+                onSignOut = { onAccountAction(false, null) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun ProTierCard(
+    isPro: Boolean,
+    onToggle: (Boolean) -> Unit,
+) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        shape = MaterialTheme.shapes.large,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text("Pro Preview Mode", style = MaterialTheme.typography.titleMedium)
+                    ProBadgePill(if (isPro) "PRO ACTIVE" else "FREE")
+                }
+                Text(
+                    text = "Test Yarn Stash, Row Milestones, Yarn Sub, PDF Export & AI Helper locally.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Switch(
+                checked = isPro,
+                onCheckedChange = onToggle,
+                modifier = Modifier.testTag("pro_preview_switch"),
+            )
+        }
+    }
+}
+
+@Composable
+private fun CraftControlsCard(
+    state: AtelierSettingsUiState,
+    onAction: (SettingsPreferenceAction) -> Unit,
+) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        shape = MaterialTheme.shapes.large,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("Crafting Controls", style = MaterialTheme.typography.titleLarge)
+            ToggleRow(
+                title = "Keep Screen Awake",
+                subtitle = "Prevent sleep while counting rows",
+                checked = state.preferences.keepScreenAwake,
+                onCheckedChange = { onAction(SettingsPreferenceAction.SetKeepAwake(it)) },
+                tag = "switch_keep_awake",
+            )
+            ToggleRow(
+                title = "Volume-Key Hands-Free Counting",
+                subtitle = "Volume Up (+1 row) & Volume Down (-1 row) on Counter tab",
+                checked = state.preferences.volumeKeyCounting,
+                onCheckedChange = { onAction(SettingsPreferenceAction.SetVolumeKeys(it)) },
+                tag = "switch_volume_keys",
+            )
+            ToggleRow(
+                title = "Soft Haptic Clicks",
+                subtitle = "Tactile click on each row tap & milestone alert",
+                checked = state.preferences.hapticsEnabled,
+                onCheckedChange = { onAction(SettingsPreferenceAction.SetHaptics(it)) },
+                tag = "switch_haptics",
+            )
+            Text("Measurement Units", style = MaterialTheme.typography.titleSmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                MeasurementUnit.entries.forEach { unit ->
+                    FilterChip(
+                        selected = state.preferences.preferredUnit == unit,
+                        onClick = { onAction(SettingsPreferenceAction.SetUnit(unit)) },
+                        label = { Text(unit.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     )
                 }
             }
         }
+    }
+}
 
-        item(key = "backup_export_card") {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                shape = MaterialTheme.shapes.large,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Backup & Printable Cards", style = MaterialTheme.typography.titleLarge)
+@Composable
+private fun AppearanceCard(
+    state: AtelierSettingsUiState,
+    onAction: (SettingsPreferenceAction) -> Unit,
+) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        shape = MaterialTheme.shapes.large,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("Appearance", style = MaterialTheme.typography.titleLarge)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ThemePreference.entries.forEach { theme ->
+                    FilterChip(
+                        selected = state.preferences.themePreference == theme,
+                        onClick = { onAction(SettingsPreferenceAction.SetTheme(theme)) },
+                        label = { Text(theme.label, maxLines = 1) },
+                        modifier = Modifier.testTag("chip_theme_${theme.name.lowercase()}"),
+                    )
+                }
+            }
+            ToggleRow(
+                title = "Material You Dynamic Color",
+                subtitle = "Blend with wallpaper palette (off uses Merino Atelier signature palette)",
+                checked = state.preferences.useDynamicColor,
+                onCheckedChange = { onAction(SettingsPreferenceAction.SetDynamicColor(it)) },
+                tag = "switch_dynamic_color",
+            )
+        }
+    }
+}
+
+@Composable
+private fun BackupExportCard(
+    isPro: Boolean,
+    onExportJson: () -> Unit,
+    onExportPdf: () -> Unit,
+) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        shape = MaterialTheme.shapes.large,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("Backup & Printable Cards", style = MaterialTheme.typography.titleLarge)
+            Text(
+                text = "Your projects and yarn stash stay 100% on-device. Export anytime as JSON or PDF.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(
+                    onClick = onExportJson,
+                    modifier = Modifier.weight(1f).testTag("btn_export_json"),
+                ) {
+                    Text("JSON Backup", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Button(
+                    onClick = onExportPdf,
+                    enabled = isPro,
+                    modifier = Modifier.weight(1f).testTag("btn_export_pdf_settings"),
+                ) {
+                    Text("PDF Card (Pro)", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun OptionalAccountCard(
+    accountState: AccountState,
+    onSignIn: () -> Unit,
+    onSignOut: () -> Unit,
+) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        shape = MaterialTheme.shapes.large,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Optional Profile & Privacy", style = MaterialTheme.typography.titleLarge)
+            Text(
+                text = "Distribution: ${DistributionInfo.CHANNEL}",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.secondary,
+            )
+            when (accountState) {
+                AccountState.SignedOut -> {
                     Text(
-                        text =
-                            "Your projects and yarn stash stay 100% on-device. " +
-                                "Export anytime as JSON or a printable PDF card.",
+                        text = "Not signed in. Core app works 100% offline with zero trackers or ads.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(
-                            onClick = onExportJson,
-                            modifier = Modifier.weight(1f).testTag("btn_export_json"),
-                        ) {
-                            Text("JSON Backup", maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                        Button(
-                            onClick = onExportPdf,
-                            enabled = state.tier == AppTier.PRO,
-                            modifier = Modifier.weight(1f).testTag("btn_export_pdf_settings"),
-                        ) {
-                            Text("PDF Card (Pro)", maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
+                    OutlinedButton(onClick = onSignIn) {
+                        val label = if (DistributionInfo.IS_FOSS) "Enable Local Profile" else "Optional Google Sign-In"
+                        Text(label)
                     }
                 }
-            }
-        }
-
-        item(key = "optional_account_card") {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                shape = MaterialTheme.shapes.large,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Optional Profile & Privacy", style = MaterialTheme.typography.titleLarge)
+                is AccountState.SignedIn -> {
                     Text(
-                        text = "Distribution: ${DistributionInfo.CHANNEL}",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.secondary,
+                        text = "${accountState.displayName} (${accountState.provider})",
+                        style = MaterialTheme.typography.bodyMedium,
                     )
-                    when (val acc = state.accountState) {
-                        AccountState.SignedOut -> {
-                            Text(
-                                text = "Not signed in. Core app works 100% offline with zero trackers or ads.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            OutlinedButton(onClick = { onSignIn(activity) }) {
-                                val label =
-                                    if (DistributionInfo.IS_FOSS) {
-                                        "Enable Local Profile"
-                                    } else {
-                                        "Optional Google Sign-In"
-                                    }
-                                Text(label)
-                            }
-                        }
-                        is AccountState.SignedIn -> {
-                            Text(
-                                text = "${acc.displayName} (${acc.provider})",
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                            OutlinedButton(onClick = onSignOut) {
-                                Text("Sign Out")
-                            }
-                        }
-                    }
+                    OutlinedButton(onClick = onSignOut) { Text("Sign Out") }
                 }
             }
         }
@@ -278,10 +303,6 @@ private fun ToggleRow(
             )
         }
         Spacer(modifier = Modifier.width(8.dp))
-        Switch(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-            modifier = Modifier.testTag(tag),
-        )
+        Switch(checked = checked, onCheckedChange = onCheckedChange, modifier = Modifier.testTag(tag))
     }
 }

@@ -3,6 +3,7 @@ package io.appfactory.stitchtally
 import android.content.Context
 import io.appfactory.stitchtally.data.local.StitchTallyDatabase
 import io.appfactory.stitchtally.data.preferences.StitchPreferencesRepository
+import io.appfactory.stitchtally.data.repository.CraftExtrasRepository
 import io.appfactory.stitchtally.data.repository.StitchTallyRepository
 import io.appfactory.stitchtally.platform.AccountAuthRepository
 import io.appfactory.stitchtally.platform.AiAdvisorRepository
@@ -21,8 +22,17 @@ class AppContainer(context: Context) {
     val stitchRepository: StitchTallyRepository by lazy {
         StitchTallyRepository(
             projectDao = database.projectDao(),
+            linkedCounterDao = database.linkedCounterDao(),
+            milestoneDao = database.milestoneDao(),
             yarnStashDao = database.yarnStashDao(),
             preferencesRepository = preferencesRepository,
+        )
+    }
+    val craftExtrasRepository: CraftExtrasRepository by lazy {
+        CraftExtrasRepository(
+            linkedCounterDao = database.linkedCounterDao(),
+            milestoneDao = database.milestoneDao(),
+            yarnStashDao = database.yarnStashDao(),
         )
     }
     val entitlementRepository: EntitlementRepository by lazy {

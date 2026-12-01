@@ -24,60 +24,47 @@ object MultiCounterLinkEngine {
         delta: Int,
         nowEpochMs: Long = 0L,
     ): CounterStepResult {
-        if (delta == 0) {
-            return CounterStepResult(
-                project = project,
-                linkedCounters = linkedCounters,
-                triggeredMilestones = emptyList(),
-                wrappedCounterNames = emptyList(),
-            )
-        }
-
         val nextRow = (project.currentRow + delta).coerceAtLeast(0)
         val effectiveDelta = nextRow - project.currentRow
-        if (effectiveDelta == 0) {
-            return CounterStepResult(
+        return if (effectiveDelta == 0) {
+            CounterStepResult(
                 project = project,
                 linkedCounters = linkedCounters,
                 triggeredMilestones = emptyList(),
                 wrappedCounterNames = emptyList(),
             )
-        }
-
-        val wrappedNames = mutableListOf<String>()
-        val updatedCounters =
-            linkedCounters.map { counter ->
-                if (!counter.isLinkedToPrimary) {
-                    counter
-                } else {
-                    val step = effectiveDelta * counter.stepPerRow.coerceAtLeast(1)
-                    val (updated, didWrap) = stepCounterInternal(counter, step)
-                    if (didWrap) {
-                        wrappedNames.add(counter.name)
+        } else {
+            val wrappedNames = mutableListOf<String>()
+            val updatedCounters =
+                linkedCounters.map { counter ->
+                    if (!counter.isLinkedToPrimary) {
+                        counter
+                    } else {
+                        val step = effectiveDelta * counter.stepPerRow.coerceAtLeast(1)
+                        val (updated, didWrap) = stepCounterInternal(counter, step)
+                        if (didWrap) wrappedNames.add(counter.name)
+                        updated
                     }
-                    updated
                 }
-            }
-
-        val triggered =
-            if (effectiveDelta > 0) {
-                milestones
-                    .filter { it.triggerRow in (project.currentRow + 1)..nextRow }
-                    .sortedBy { it.triggerRow }
-            } else {
-                emptyList()
-            }
-
-        return CounterStepResult(
-            project =
-                project.copy(
-                    currentRow = nextRow,
-                    updatedAtEpochMs = if (nowEpochMs > 0L) nowEpochMs else project.updatedAtEpochMs,
-                ),
-            linkedCounters = updatedCounters,
-            triggeredMilestones = triggered,
-            wrappedCounterNames = wrappedNames,
-        )
+            val triggered =
+                if (effectiveDelta > 0) {
+                    milestones
+                        .filter { it.triggerRow in (project.currentRow + 1)..nextRow }
+                        .sortedBy { it.triggerRow }
+                } else {
+                    emptyList()
+                }
+            CounterStepResult(
+                project =
+                    project.copy(
+                        currentRow = nextRow,
+                        updatedAtEpochMs = if (nowEpochMs > 0L) nowEpochMs else project.updatedAtEpochMs,
+                    ),
+                linkedCounters = updatedCounters,
+                triggeredMilestones = triggered,
+                wrappedCounterNames = wrappedNames,
+            )
+        }
     }
 
     fun stepSingleCounter(counter: LinkedCounter, delta: Int): LinkedCounter =
@@ -89,24 +76,21 @@ object MultiCounterLinkEngine {
     private fun stepCounterInternal(
         counter: LinkedCounter,
         delta: Int,
-    ): Pair<LinkedCounter, Boolean> {
-        if (delta == 0) return counter to false
-
-        if (!counter.resetOnRepeat || counter.repeatLength <= 0) {
-            val nextValue = (counter.currentValue + delta).coerceAtLeast(0)
-            return counter.copy(currentValue = nextValue) to false
+    ): Pair<LinkedCounter, Boolean> =
+        when {
+            delta == 0 -> counter to false
+            !counter.resetOnRepeat || counter.repeatLength <= 0 -> {
+                val nextValue = (counter.currentValue + delta).coerceAtLeast(0)
+                counter.copy(currentValue = nextValue) to false
+            }
+            else -> {
+                val repeat = counter.repeatLength
+                val totalBefore = (counter.completedRepeats * repeat) + counter.currentValue
+                val totalAfter = (totalBefore + delta).coerceAtLeast(0)
+                val newRepeats = totalAfter / repeat
+                val newValue = totalAfter % repeat
+                val wrappedForward = delta > 0 && newRepeats > counter.completedRepeats
+                counter.copy(currentValue = newValue, completedRepeats = newRepeats) to wrappedForward
+            }
         }
-
-        val repeat = counter.repeatLength
-        val totalBefore = (counter.completedRepeats * repeat) + counter.currentValue
-        val totalAfter = (totalBefore + delta).coerceAtLeast(0)
-        val newRepeats = totalAfter / repeat
-        val newValue = totalAfter % repeat
-        val wrappedForward = delta > 0 && newRepeats > counter.completedRepeats
-
-        return counter.copy(
-            currentValue = newValue,
-            completedRepeats = newRepeats,
-        ) to wrappedForward
-    }
 }

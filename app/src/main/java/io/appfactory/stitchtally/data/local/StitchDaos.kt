@@ -26,7 +26,10 @@ interface ProjectDao {
 
     @Query("DELETE FROM projects WHERE id = :projectId")
     suspend fun deleteProject(projectId: Long)
+}
 
+@Dao
+interface LinkedCounterDao {
     @Query("SELECT * FROM linked_counters WHERE projectId = :projectId ORDER BY id ASC")
     fun observeLinkedCounters(projectId: Long): Flow<List<LinkedCounterEntity>>
 
@@ -47,7 +50,10 @@ interface ProjectDao {
 
     @Query("DELETE FROM linked_counters WHERE id = :counterId")
     suspend fun deleteLinkedCounter(counterId: Long)
+}
 
+@Dao
+interface MilestoneDao {
     @Query("SELECT * FROM milestone_notes WHERE projectId = :projectId ORDER BY triggerRow ASC, id ASC")
     fun observeMilestones(projectId: Long): Flow<List<MilestoneNoteEntity>>
 

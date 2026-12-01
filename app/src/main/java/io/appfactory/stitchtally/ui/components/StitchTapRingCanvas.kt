@@ -43,6 +43,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
@@ -59,8 +60,6 @@ import kotlin.math.sin
 
 /**
  * Signature Merino Wool Atelier interactive Canvas: Giant Tactile Stitch-Tap Ring.
- * Features a linen-stitched outer track, madder-rose progress arc, eucalyptus-sage bead markers
- * around the ring, spring-animated medallion press, and tabular numeric roll.
  */
 @Composable
 fun StitchTapRingCanvas(
@@ -83,7 +82,6 @@ fun StitchTapRingCanvas(
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
         label = "ring_scale",
     )
-
     LaunchedEffect(pulseTrigger) {
         if (pulseTrigger) {
             delay(90L)
@@ -103,34 +101,22 @@ fun StitchTapRingCanvas(
         label = "arc_progress",
     )
 
-    val colors = MaterialTheme.colorScheme
-    val safeBeadCount = beadCount.coerceIn(4, 16)
-
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            FilledTonalIconButton(
-                onClick = {
-                    if (hapticsEnabled) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onDecrement()
-                },
-                enabled = currentRow > 0,
-                modifier = Modifier.size(52.dp).testTag("btn_decrement_row"),
-            ) {
-                Icon(Icons.Rounded.Remove, contentDescription = "Decrement row by one")
-            }
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = "-1",
-                style = MaterialTheme.typography.labelMedium,
-                color = colors.onSurfaceVariant,
-                maxLines = 1,
-            )
-        }
-
+        SideStepControl(
+            icon = Icons.Rounded.Remove,
+            label = "-1",
+            contentDesc = "Decrement row by one",
+            enabled = currentRow > 0,
+            testTag = "btn_decrement_row",
+            onClick = {
+                if (hapticsEnabled) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onDecrement()
+            },
+        )
         Box(
             modifier =
                 Modifier
@@ -138,9 +124,7 @@ fun StitchTapRingCanvas(
                     .scale(scale)
                     .clip(CircleShape)
                     .testTag("tap_ring_canvas")
-                    .semantics {
-                        contentDescription = "Tap ring to count next row. Current row $currentRow"
-                    }
+                    .semantics { contentDescription = "Tap ring to count next row. Current row $currentRow" }
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -148,125 +132,160 @@ fun StitchTapRingCanvas(
                     ) {
                         pulseTrigger = true
                         if (hapticsEnabled) {
-                            val type =
+                            val fb =
                                 if (milestoneActive) {
                                     HapticFeedbackType.LongPress
                                 } else {
                                     HapticFeedbackType.TextHandleMove
                                 }
-                            haptic.performHapticFeedback(type)
+                            haptic.performHapticFeedback(fb)
                         }
                         onIncrement()
                     },
             contentAlignment = Alignment.Center,
         ) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val strokeWidth = 14.dp.toPx()
-                val ringInset = 24.dp.toPx()
-                val arcSize = Size(size.width - ringInset * 2, size.height - ringInset * 2)
-                val topLeft = Offset(ringInset, ringInset)
-                val center = Offset(size.width / 2f, size.height / 2f)
-                val innerRadius = (size.minDimension / 2f) - ringInset - strokeWidth
-
-                // Soft wool medallion center
-                drawCircle(
-                    color = if (milestoneActive) colors.tertiaryContainer else colors.surfaceContainerLow,
-                    radius = innerRadius,
-                    center = center,
-                )
-                // Linen stitch track
-                drawArc(
-                    color = colors.surfaceContainerHigh,
-                    startAngle = -90f,
-                    sweepAngle = 360f,
-                    useCenter = false,
-                    topLeft = topLeft,
-                    size = arcSize,
-                    style = Stroke(width = strokeWidth, cap = StrokeCap.Round),
-                )
-                // Madder-rose progress arc
-                drawArc(
-                    color = if (milestoneActive) colors.tertiary else colors.primary,
-                    startAngle = -90f,
-                    sweepAngle = (animatedProgress * 360f).coerceAtLeast(if (currentRow > 0) 6f else 0f),
-                    useCenter = false,
-                    topLeft = topLeft,
-                    size = arcSize,
-                    style = Stroke(width = strokeWidth, cap = StrokeCap.Round),
-                )
-                // Knitted eucalyptus bead markers around outer orbit
-                val beadOrbit = (size.minDimension / 2f) - 8.dp.toPx()
-                for (i in 0 until safeBeadCount) {
-                    val angleRad = ((-90.0 + (360.0 / safeBeadCount) * i) * PI / 180.0)
-                    val bx = center.x + (beadOrbit * cos(angleRad)).toFloat()
-                    val by = center.y + (beadOrbit * sin(angleRad)).toFloat()
-                    val isLit = i < filledBeads
-                    drawCircle(
-                        color = if (isLit) colors.secondary else colors.outlineVariant,
-                        radius = if (isLit) 4.5.dp.toPx() else 3.dp.toPx(),
-                        center = Offset(bx, by),
-                    )
-                }
-            }
-
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    text = "ROW",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = colors.onSurfaceVariant,
-                    maxLines = 1,
-                )
-                AnimatedContent(
-                    targetState = currentRow,
-                    transitionSpec = {
-                        val direction = if (targetState >= initialState) 1 else -1
-                        (slideInVertically { it / 2 * direction } + fadeIn()) togetherWith
-                            (slideOutVertically { -it / 2 * direction } + fadeOut())
-                    },
-                    label = "row_counter_roll",
-                ) { rowNum ->
-                    Text(
-                        text = rowNum.toString(),
-                        style = TabularCounterStyle,
-                        color = colors.onSurface,
-                        maxLines = 1,
-                        modifier = Modifier.testTag("primary_row_value"),
-                    )
-                }
-                val subLabel =
-                    if (targetRows > 0) {
-                        "of $targetRows · Tap +1"
-                    } else {
-                        "Tap anywhere +1"
-                    }
-                Text(
-                    text = subLabel,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = colors.primary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            TapRingDialCanvas(
+                animatedProgress = animatedProgress,
+                currentRow = currentRow,
+                beadCount = beadCount.coerceIn(4, 16),
+                filledBeads = filledBeads,
+                milestoneActive = milestoneActive,
+            )
+            TapRingCenterLabel(currentRow = currentRow, targetRows = targetRows)
         }
+        SideStepControl(
+            icon = Icons.AutoMirrored.Rounded.Undo,
+            label = "Undo",
+            contentDesc = "Undo last row change",
+            enabled = canUndo,
+            testTag = "btn_undo_row",
+            onClick = {
+                if (hapticsEnabled) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onUndo()
+            },
+        )
+    }
+}
 
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            FilledTonalIconButton(
-                onClick = {
-                    if (hapticsEnabled) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onUndo()
-                },
-                enabled = canUndo,
-                modifier = Modifier.size(52.dp).testTag("btn_undo_row"),
-            ) {
-                Icon(Icons.AutoMirrored.Rounded.Undo, contentDescription = "Undo last row change")
-            }
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = "Undo",
-                style = MaterialTheme.typography.labelMedium,
-                color = colors.onSurfaceVariant,
-                maxLines = 1,
+@Composable
+private fun SideStepControl(
+    icon: ImageVector,
+    label: String,
+    contentDesc: String,
+    enabled: Boolean,
+    testTag: String,
+    onClick: () -> Unit,
+) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        FilledTonalIconButton(
+            onClick = onClick,
+            enabled = enabled,
+            modifier = Modifier.size(52.dp).testTag(testTag),
+        ) {
+            Icon(icon, contentDescription = contentDesc)
+        }
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
+private fun TapRingDialCanvas(
+    animatedProgress: Float,
+    currentRow: Int,
+    beadCount: Int,
+    filledBeads: Int,
+    milestoneActive: Boolean,
+) {
+    val colors = MaterialTheme.colorScheme
+    Canvas(modifier = Modifier.fillMaxSize()) {
+        val strokeWidth = 14.dp.toPx()
+        val ringInset = 24.dp.toPx()
+        val arcSize = Size(size.width - ringInset * 2, size.height - ringInset * 2)
+        val topLeft = Offset(ringInset, ringInset)
+        val center = Offset(size.width / 2f, size.height / 2f)
+        val innerRadius = (size.minDimension / 2f) - ringInset - strokeWidth
+
+        drawCircle(
+            color = if (milestoneActive) colors.tertiaryContainer else colors.surfaceContainerLow,
+            radius = innerRadius,
+            center = center,
+        )
+        drawArc(
+            color = colors.surfaceContainerHigh,
+            startAngle = -90f,
+            sweepAngle = 360f,
+            useCenter = false,
+            topLeft = topLeft,
+            size = arcSize,
+            style = Stroke(width = strokeWidth, cap = StrokeCap.Round),
+        )
+        drawArc(
+            color = if (milestoneActive) colors.tertiary else colors.primary,
+            startAngle = -90f,
+            sweepAngle = (animatedProgress * 360f).coerceAtLeast(if (currentRow > 0) 6f else 0f),
+            useCenter = false,
+            topLeft = topLeft,
+            size = arcSize,
+            style = Stroke(width = strokeWidth, cap = StrokeCap.Round),
+        )
+        val beadOrbit = (size.minDimension / 2f) - 8.dp.toPx()
+        for (i in 0 until beadCount) {
+            val angleRad = ((-90.0 + (360.0 / beadCount) * i) * PI / 180.0)
+            val bx = center.x + (beadOrbit * cos(angleRad)).toFloat()
+            val by = center.y + (beadOrbit * sin(angleRad)).toFloat()
+            val isLit = i < filledBeads
+            drawCircle(
+                color = if (isLit) colors.secondary else colors.outlineVariant,
+                radius = if (isLit) 4.5.dp.toPx() else 3.dp.toPx(),
+                center = Offset(bx, by),
             )
         }
+    }
+}
+
+@Composable
+private fun TapRingCenterLabel(
+    currentRow: Int,
+    targetRows: Int,
+) {
+    val colors = MaterialTheme.colorScheme
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            text = "ROW",
+            style = MaterialTheme.typography.labelMedium,
+            color = colors.onSurfaceVariant,
+            maxLines = 1,
+        )
+        AnimatedContent(
+            targetState = currentRow,
+            transitionSpec = {
+                val direction = if (targetState >= initialState) 1 else -1
+                (slideInVertically { it / 2 * direction } + fadeIn()) togetherWith
+                    (slideOutVertically { -it / 2 * direction } + fadeOut())
+            },
+            label = "row_counter_roll",
+        ) { rowNum ->
+            Text(
+                text = rowNum.toString(),
+                style = TabularCounterStyle,
+                color = colors.onSurface,
+                maxLines = 1,
+                modifier = Modifier.testTag("primary_row_value"),
+            )
+        }
+        val subLabel = if (targetRows > 0) "of $targetRows · Tap +1" else "Tap anywhere +1"
+        Text(
+            text = subLabel,
+            style = MaterialTheme.typography.labelSmall,
+            color = colors.primary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }

@@ -3,11 +3,6 @@ package io.appfactory.stitchtally.ui
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Calculate
-import androidx.compose.material.icons.rounded.Inventory2
-import androidx.compose.material.icons.rounded.RadioButtonChecked
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -23,7 +18,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
@@ -32,25 +26,17 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.appfactory.stitchtally.domain.model.ThemePreference
 import io.appfactory.stitchtally.platform.LaunchExtras
 import io.appfactory.stitchtally.ui.screens.counter.CounterScreen
+import io.appfactory.stitchtally.ui.screens.counter.CounterUiFlag
+import io.appfactory.stitchtally.ui.screens.counter.CounterUiState
 import io.appfactory.stitchtally.ui.screens.counter.CounterViewModel
+import io.appfactory.stitchtally.ui.screens.settings.AtelierSettingsUiState
 import io.appfactory.stitchtally.ui.screens.settings.AtelierSettingsViewModel
 import io.appfactory.stitchtally.ui.screens.settings.SettingsScreen
 import io.appfactory.stitchtally.ui.screens.stash.YarnStashScreen
 import io.appfactory.stitchtally.ui.screens.tools.ToolsScreen
+import io.appfactory.stitchtally.ui.screens.tools.ToolsUiState
 import io.appfactory.stitchtally.ui.screens.tools.ToolsViewModel
 import io.appfactory.stitchtally.ui.theme.StitchTallyTheme
-
-enum class StitchDestination(
-    val route: String,
-    val label: String,
-    val icon: ImageVector,
-    val testTag: String,
-) {
-    COUNTER(LaunchExtras.TAB_COUNTER, "Counter", Icons.Rounded.RadioButtonChecked, "nav_counter"),
-    TOOLS(LaunchExtras.TAB_TOOLS, "Tools", Icons.Rounded.Calculate, "nav_tools"),
-    STASH(LaunchExtras.TAB_STASH, "Stash", Icons.Rounded.Inventory2, "nav_stash"),
-    SETTINGS(LaunchExtras.TAB_SETTINGS, "Settings", Icons.Rounded.Settings, "nav_settings"),
-}
 
 @Composable
 fun AppRoot(
@@ -75,41 +61,21 @@ fun AppRoot(
     var currentDestination by rememberSaveable { mutableStateOf(startDest) }
     val snackbarHostState = remember { SnackbarHostState() }
 
-    LaunchedEffect(initialTab) {
-        val matched = StitchDestination.entries.firstOrNull { it.route == initialTab }
-        if (matched != null) currentDestination = matched
-    }
-
-    LaunchedEffect(settingsState.preferences.keepScreenAwake) {
-        onKeepScreenAwakeChanged(settingsState.preferences.keepScreenAwake)
-    }
-
-    LaunchedEffect(settingsState.preferences.volumeKeyCounting, currentDestination) {
-        onVolumeKeyStateChanged(
-            settingsState.preferences.volumeKeyCounting,
-            currentDestination == StitchDestination.COUNTER,
-        )
-    }
-
-    LaunchedEffect(volumeStepEvents) {
-        if (volumeStepEvents > 0 && lastVolumeDelta != 0) {
-            counterVm.stepPrimaryRow(lastVolumeDelta)
-        }
-    }
-
-    LaunchedEffect(counterState.toastMessage) {
-        counterState.toastMessage?.let { msg ->
-            snackbarHostState.showSnackbar(msg)
-            counterVm.dismissBannerAndToast()
-        }
-    }
-
-    LaunchedEffect(settingsState.statusMessage) {
-        settingsState.statusMessage?.let { msg ->
-            snackbarHostState.showSnackbar(msg)
-            settingsVm.clearStatusMessage()
-        }
-    }
+    AppRootSideEffects(
+        initialTab = initialTab,
+        currentDestination = currentDestination,
+        counterState = counterState,
+        settingsState = settingsState,
+        volumeStepEvents = volumeStepEvents,
+        lastVolumeDelta = lastVolumeDelta,
+        snackbarHostState = snackbarHostState,
+        onDestinationChange = { currentDestination = it },
+        onKeepScreenAwakeChanged = onKeepScreenAwakeChanged,
+        onVolumeKeyStateChanged = onVolumeKeyStateChanged,
+        onStepVolume = counterVm::stepPrimaryRow,
+        onClearCounterToast = { counterVm.handleUiFlag(CounterUiFlag.DISMISS_BANNER) },
+        onClearSettingsStatus = settingsVm::clearStatusMessage,
+    )
 
     val darkTheme =
         when (settingsState.preferences.themePreference) {
@@ -126,78 +92,145 @@ fun AppRoot(
             modifier = modifier.fillMaxSize(),
             snackbarHost = { SnackbarHost(snackbarHostState) },
             bottomBar = {
-                NavigationBar {
-                    StitchDestination.entries.forEach { dest ->
-                        NavigationBarItem(
-                            selected = currentDestination == dest,
-                            onClick = { currentDestination = dest },
-                            icon = { Icon(dest.icon, contentDescription = dest.label) },
-                            label = { Text(dest.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                            modifier = Modifier.testTag(dest.testTag),
-                        )
-                    }
-                }
+                StitchBottomBar(
+                    current = currentDestination,
+                    onSelect = { currentDestination = it },
+                )
             },
         ) { innerPadding ->
-            val contentMod = Modifier.fillMaxSize().padding(innerPadding)
-            when (currentDestination) {
-                StitchDestination.COUNTER ->
-                    CounterScreen(
-                        state = counterState,
-                        onSelectProject = counterVm::selectProject,
-                        onCreateProject = counterVm::createProject,
-                        onStepRow = counterVm::stepPrimaryRow,
-                        onUndo = counterVm::undoLastRowStep,
-                        onAddLinkedCounter = counterVm::addLinkedCounter,
-                        onMutateLinkedCounter = counterVm::mutateLinkedCounter,
-                        onAddMilestone = counterVm::addMilestone,
-                        onToggleMilestone = counterVm::toggleMilestoneCompleted,
-                        onDeleteMilestone = counterVm::deleteMilestone,
-                        onToggleKeepAwake = counterVm::toggleKeepScreenAwake,
-                        onDismissTip = counterVm::dismissOnboardingTip,
-                        onDismissBanner = counterVm::dismissBannerAndToast,
-                        onEnableProPreview = { settingsVm.setProPreviewEnabled(true) },
-                        modifier = contentMod,
-                    )
-                StitchDestination.TOOLS ->
-                    ToolsScreen(
-                        state = toolsState,
-                        onUpdateSpacing = toolsVm::updateSpacingInputs,
-                        onUpdateGauge = toolsVm::updateGaugeInputs,
-                        onUpdateSizeFilter = toolsVm::updateSizeChartFilter,
-                        onUpdateYarnSub = toolsVm::updateYarnSubInputs,
-                        onAskAiShaping = toolsVm::requestAiShapingAdvice,
-                        onAskAiYarnSub = toolsVm::requestAiYarnSubAdvice,
-                        onEnableProPreview = { settingsVm.setProPreviewEnabled(true) },
-                        modifier = contentMod,
-                    )
-                StitchDestination.STASH ->
-                    YarnStashScreen(
-                        state = settingsState,
-                        onAddSkein = settingsVm::addYarnSkein,
-                        onAdjustSkein = settingsVm::adjustSkein,
-                        onDeleteSkein = settingsVm::deleteSkein,
-                        onExportPdfCard = { settingsVm.exportActiveProjectCardPdf(context) },
-                        onEnableProPreview = { settingsVm.setProPreviewEnabled(true) },
-                        modifier = contentMod,
-                    )
-                StitchDestination.SETTINGS ->
-                    SettingsScreen(
-                        state = settingsState,
-                        onToggleProPreview = settingsVm::setProPreviewEnabled,
-                        onSelectTheme = settingsVm::setThemePreference,
-                        onToggleDynamicColor = settingsVm::setDynamicColor,
-                        onToggleKeepAwake = settingsVm::setKeepScreenAwake,
-                        onToggleVolumeKeys = settingsVm::setVolumeKeyCounting,
-                        onToggleHaptics = settingsVm::setHapticsEnabled,
-                        onSelectUnit = settingsVm::setPreferredUnit,
-                        onSignIn = settingsVm::signInOptionalAccount,
-                        onSignOut = settingsVm::signOutOptionalAccount,
-                        onExportJson = { settingsVm.exportJsonBackup(context) },
-                        onExportPdf = { settingsVm.exportActiveProjectCardPdf(context) },
-                        modifier = contentMod,
-                    )
-            }
+            StitchDestinationHost(
+                destination = currentDestination,
+                counterState = counterState,
+                toolsState = toolsState,
+                settingsState = settingsState,
+                counterVm = counterVm,
+                toolsVm = toolsVm,
+                settingsVm = settingsVm,
+                modifier = Modifier.fillMaxSize().padding(innerPadding),
+            )
         }
+    }
+}
+
+@Composable
+private fun AppRootSideEffects(
+    initialTab: String,
+    currentDestination: StitchDestination,
+    counterState: CounterUiState,
+    settingsState: AtelierSettingsUiState,
+    volumeStepEvents: Int,
+    lastVolumeDelta: Int,
+    snackbarHostState: SnackbarHostState,
+    onDestinationChange: (StitchDestination) -> Unit,
+    onKeepScreenAwakeChanged: (Boolean) -> Unit,
+    onVolumeKeyStateChanged: (Boolean, Boolean) -> Unit,
+    onStepVolume: (Int) -> Unit,
+    onClearCounterToast: () -> Unit,
+    onClearSettingsStatus: () -> Unit,
+) {
+    LaunchedEffect(initialTab) {
+        StitchDestination.entries.firstOrNull { it.route == initialTab }?.let(onDestinationChange)
+    }
+    LaunchedEffect(settingsState.preferences.keepScreenAwake) {
+        onKeepScreenAwakeChanged(settingsState.preferences.keepScreenAwake)
+    }
+    LaunchedEffect(settingsState.preferences.volumeKeyCounting, currentDestination) {
+        onVolumeKeyStateChanged(
+            settingsState.preferences.volumeKeyCounting,
+            currentDestination == StitchDestination.COUNTER,
+        )
+    }
+    LaunchedEffect(volumeStepEvents) {
+        if (volumeStepEvents > 0 && lastVolumeDelta != 0) onStepVolume(lastVolumeDelta)
+    }
+    LaunchedEffect(counterState.toastMessage) {
+        counterState.toastMessage?.let { msg ->
+            snackbarHostState.showSnackbar(msg)
+            onClearCounterToast()
+        }
+    }
+    LaunchedEffect(settingsState.statusMessage) {
+        settingsState.statusMessage?.let { msg ->
+            snackbarHostState.showSnackbar(msg)
+            onClearSettingsStatus()
+        }
+    }
+}
+
+@Composable
+private fun StitchBottomBar(
+    current: StitchDestination,
+    onSelect: (StitchDestination) -> Unit,
+) {
+    NavigationBar {
+        StitchDestination.entries.forEach { dest ->
+            NavigationBarItem(
+                selected = current == dest,
+                onClick = { onSelect(dest) },
+                icon = { Icon(dest.icon, contentDescription = dest.label) },
+                label = { Text(dest.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                modifier = Modifier.testTag(dest.testTag),
+            )
+        }
+    }
+}
+
+@Composable
+private fun StitchDestinationHost(
+    destination: StitchDestination,
+    counterState: CounterUiState,
+    toolsState: ToolsUiState,
+    settingsState: AtelierSettingsUiState,
+    counterVm: CounterViewModel,
+    toolsVm: ToolsViewModel,
+    settingsVm: AtelierSettingsViewModel,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    when (destination) {
+        StitchDestination.COUNTER ->
+            CounterScreen(
+                state = counterState,
+                onSelectProject = counterVm::selectProject,
+                onCreateProject = counterVm::createProject,
+                onStepRow = counterVm::stepPrimaryRow,
+                onUndo = counterVm::undoLastRowStep,
+                onAddLinkedCounter = counterVm::addLinkedCounter,
+                onMutateLinkedCounter = counterVm::mutateLinkedCounter,
+                onAddMilestone = counterVm::addMilestone,
+                onUpdateMilestone = counterVm::updateMilestone,
+                onUiFlag = counterVm::handleUiFlag,
+                onEnableProPreview = { settingsVm.setProPreviewEnabled(true) },
+                modifier = modifier,
+            )
+        StitchDestination.TOOLS ->
+            ToolsScreen(
+                state = toolsState,
+                onUpdateSpacing = toolsVm::updateSpacing,
+                onUpdateForm = toolsVm::updateForm,
+                onAskAiShaping = toolsVm::requestAiShapingAdvice,
+                onAskAiYarnSub = toolsVm::requestAiYarnSubAdvice,
+                onEnableProPreview = { settingsVm.setProPreviewEnabled(true) },
+                modifier = modifier,
+            )
+        StitchDestination.STASH ->
+            YarnStashScreen(
+                state = settingsState,
+                onAddSkein = settingsVm::addYarnSkein,
+                onMutateSkein = settingsVm::mutateSkein,
+                onExportPdfCard = { settingsVm.exportActiveProjectCardPdf(context) },
+                onEnableProPreview = { settingsVm.setProPreviewEnabled(true) },
+                modifier = modifier,
+            )
+        StitchDestination.SETTINGS ->
+            SettingsScreen(
+                state = settingsState,
+                onToggleProPreview = settingsVm::setProPreviewEnabled,
+                onPreferenceAction = settingsVm::updatePreference,
+                onAccountAction = settingsVm::handleAccountAction,
+                onExportJson = { settingsVm.exportJsonBackup(context) },
+                onExportPdf = { settingsVm.exportActiveProjectCardPdf(context) },
+                modifier = modifier,
+            )
     }
 }
