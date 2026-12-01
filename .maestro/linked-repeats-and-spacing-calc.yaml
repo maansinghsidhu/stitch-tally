@@ -4,7 +4,7 @@ appId: io.appfactory.stitchtally
     clearState: true
 - extendedWaitUntil:
     visible: "StitchTally"
-    timeout: 15000
+    timeout: 30000
 - scrollUntilVisible:
     element:
       id: "btn_add_linked_counter"

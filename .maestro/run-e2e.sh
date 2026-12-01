@@ -11,6 +11,14 @@ APK=$(find app/build/outputs/apk/foss/debug -name "*.apk" | head -n 1)
 echo "Installing $APK..."
 adb install -r "$APK"
 
+# Ensure emulator screen is awake and unlocked (especially on AVD cache restore)
+adb shell input keyevent 224 || true
+adb shell wm dismiss-keyguard || true
+adb shell input keyevent 82 || true
+adb shell settings put global window_animation_scale 0 || true
+adb shell settings put global transition_animation_scale 0 || true
+adb shell settings put global animator_duration_scale 0 || true
+
 # Clear logcat buffer before E2E run for strict 0-crash assertion
 adb logcat -c
 
