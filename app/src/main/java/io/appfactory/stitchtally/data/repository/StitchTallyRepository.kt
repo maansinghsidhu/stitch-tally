@@ -33,7 +33,19 @@ class StitchTallyRepository(
         val prefs = preferencesRepository.getSync()
         if (prefs.seededStarterData) return
         if (projectDao.getProjectsSync().isEmpty()) {
-            val projectId = seedStarterProject()
+            val projectId =
+                projectDao.insertProject(
+                    CounterProject(
+                        title = "Nordic Cable Cardigan",
+                        craftType = CraftType.KNITTING,
+                        currentRow = 12,
+                        targetRows = 64,
+                        currentStitches = 96,
+                        needleOrHookLabel = "4.5 mm / US 7",
+                        yarnLabel = "Unbleached Merino DK",
+                        updatedAtEpochMs = System.currentTimeMillis(),
+                    ).toEntity(),
+                )
             seedStarterCountersAndNotes(projectId)
             seedStarterYarn(projectId)
             preferencesRepository.setActiveProjectId(projectId)
@@ -105,20 +117,6 @@ class StitchTallyRepository(
             linkedCounters = linkedCounterDao.getAllLinkedCountersSync().map { it.toDomain() },
             milestones = milestoneDao.getAllMilestonesSync().map { it.toDomain() },
             yarnStash = yarnStashDao.getAllYarnSync().map { it.toDomain() },
-        )
-
-    private suspend fun seedStarterProject(): Long =
-        projectDao.insertProject(
-            CounterProject(
-                title = "Nordic Cable Cardigan",
-                craftType = CraftType.KNITTING,
-                currentRow = 12,
-                targetRows = 64,
-                currentStitches = 96,
-                needleOrHookLabel = "4.5 mm / US 7",
-                yarnLabel = "Unbleached Merino DK",
-                updatedAtEpochMs = System.currentTimeMillis(),
-            ).toEntity(),
         )
 
     private suspend fun seedStarterCountersAndNotes(projectId: Long) {

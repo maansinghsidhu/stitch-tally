@@ -102,17 +102,21 @@ fun CounterScreen(
                 EmptyProjectCard(onCreateClick = { showNewProjectDialog = true })
             }
         } else {
+            val callbacks =
+                ActiveProjectCallbacks(
+                    onStepRow = onStepRow,
+                    onUndo = onUndo,
+                    onMutateLinkedCounter = onMutateLinkedCounter,
+                    onUpdateMilestone = onUpdateMilestone,
+                    onUiFlag = onUiFlag,
+                    onEnableProPreview = onEnableProPreview,
+                    onOpenAddCounter = { showAddCounterDialog = true },
+                    onOpenAddMilestone = { showAddMilestoneDialog = true },
+                )
             activeProjectItems(
                 state = state,
                 activeProject = activeProject,
-                onStepRow = onStepRow,
-                onUndo = onUndo,
-                onMutateLinkedCounter = onMutateLinkedCounter,
-                onUpdateMilestone = onUpdateMilestone,
-                onUiFlag = onUiFlag,
-                onEnableProPreview = onEnableProPreview,
-                onOpenAddCounter = { showAddCounterDialog = true },
-                onOpenAddMilestone = { showAddMilestoneDialog = true },
+                callbacks = callbacks,
             )
         }
     }
@@ -132,17 +136,21 @@ fun CounterScreen(
     }
 }
 
+private data class ActiveProjectCallbacks(
+    val onStepRow: (Int) -> Unit,
+    val onUndo: () -> Unit,
+    val onMutateLinkedCounter: (LinkedCounter, LinkedCounterAction) -> Unit,
+    val onUpdateMilestone: (RowMilestoneNote, Boolean) -> Unit,
+    val onUiFlag: (CounterUiFlag) -> Unit,
+    val onEnableProPreview: () -> Unit,
+    val onOpenAddCounter: () -> Unit,
+    val onOpenAddMilestone: () -> Unit,
+)
+
 private fun LazyListScope.activeProjectItems(
     state: CounterUiState,
     activeProject: CounterProject,
-    onStepRow: (Int) -> Unit,
-    onUndo: () -> Unit,
-    onMutateLinkedCounter: (LinkedCounter, LinkedCounterAction) -> Unit,
-    onUpdateMilestone: (RowMilestoneNote, Boolean) -> Unit,
-    onUiFlag: (CounterUiFlag) -> Unit,
-    onEnableProPreview: () -> Unit,
-    onOpenAddCounter: () -> Unit,
-    onOpenAddMilestone: () -> Unit,
+    callbacks: ActiveProjectCallbacks,
 ) {
     val firstLinked = state.linkedCounters.firstOrNull { it.isLinkedToPrimary } ?: state.linkedCounters.firstOrNull()
     val matchingMilestone =
@@ -154,14 +162,14 @@ private fun LazyListScope.activeProjectItems(
         ActiveProjectMetaStrip(
             project = activeProject,
             keepAwake = state.preferences.keepScreenAwake,
-            onToggleKeepAwake = { onUiFlag(CounterUiFlag.TOGGLE_KEEP_AWAKE) },
+            onToggleKeepAwake = { callbacks.onUiFlag(CounterUiFlag.TOGGLE_KEEP_AWAKE) },
         )
     }
     if (matchingMilestone != null) {
         item(key = "milestone_alert_${matchingMilestone.id}") {
             MilestoneAlertBanner(
                 note = matchingMilestone,
-                onDismiss = { onUiFlag(CounterUiFlag.DISMISS_BANNER) },
+                onDismiss = { callbacks.onUiFlag(CounterUiFlag.DISMISS_BANNER) },
             )
         }
     }
@@ -174,9 +182,9 @@ private fun LazyListScope.activeProjectItems(
             canUndo = state.canUndo,
             hapticsEnabled = state.preferences.hapticsEnabled,
             milestoneActive = matchingMilestone != null,
-            onIncrement = { onStepRow(1) },
-            onDecrement = { onStepRow(-1) },
-            onUndo = onUndo,
+            onIncrement = { callbacks.onStepRow(1) },
+            onDecrement = { callbacks.onStepRow(-1) },
+            onUndo = callbacks.onUndo,
         )
     }
     item(key = "linked_section_header") {
@@ -184,7 +192,7 @@ private fun LazyListScope.activeProjectItems(
             title = "Linked Repeats & Shaping",
             actionLabel = "Add Repeat",
             actionTag = "btn_add_linked_counter",
-            onAction = onOpenAddCounter,
+            onAction = callbacks.onOpenAddCounter,
         )
     }
     if (state.linkedCounters.isEmpty()) {
@@ -199,7 +207,7 @@ private fun LazyListScope.activeProjectItems(
         items(items = state.linkedCounters, key = { "linked_${it.id}" }) { counter ->
             LinkedCounterCard(
                 counter = counter,
-                onAction = { action -> onMutateLinkedCounter(counter, action) },
+                onAction = { action -> callbacks.onMutateLinkedCounter(counter, action) },
             )
         }
     }
@@ -208,9 +216,9 @@ private fun LazyListScope.activeProjectItems(
             tier = state.tier,
             currentRow = activeProject.currentRow,
             milestones = state.milestones,
-            onAddClick = onOpenAddMilestone,
-            onUpdateMilestone = onUpdateMilestone,
-            onEnableProPreview = onEnableProPreview,
+            onAddClick = callbacks.onOpenAddMilestone,
+            onUpdateMilestone = callbacks.onUpdateMilestone,
+            onEnableProPreview = callbacks.onEnableProPreview,
         )
     }
 }

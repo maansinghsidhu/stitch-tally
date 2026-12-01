@@ -117,42 +117,28 @@ fun StitchTapRingCanvas(
                 onDecrement()
             },
         )
-        Box(
-            modifier =
-                Modifier
-                    .size(228.dp)
-                    .scale(scale)
-                    .clip(CircleShape)
-                    .testTag("tap_ring_canvas")
-                    .semantics { contentDescription = "Tap ring to count next row. Current row $currentRow" }
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        role = Role.Button,
-                    ) {
-                        pulseTrigger = true
-                        if (hapticsEnabled) {
-                            val fb =
-                                if (milestoneActive) {
-                                    HapticFeedbackType.LongPress
-                                } else {
-                                    HapticFeedbackType.TextHandleMove
-                                }
-                            haptic.performHapticFeedback(fb)
+        TapRingMedallion(
+            scale = scale,
+            animatedProgress = animatedProgress,
+            currentRow = currentRow,
+            targetRows = targetRows,
+            beadCount = beadCount.coerceIn(4, 16),
+            filledBeads = filledBeads,
+            milestoneActive = milestoneActive,
+            onTap = {
+                pulseTrigger = true
+                if (hapticsEnabled) {
+                    val fb =
+                        if (milestoneActive) {
+                            HapticFeedbackType.LongPress
+                        } else {
+                            HapticFeedbackType.TextHandleMove
                         }
-                        onIncrement()
-                    },
-            contentAlignment = Alignment.Center,
-        ) {
-            TapRingDialCanvas(
-                animatedProgress = animatedProgress,
-                currentRow = currentRow,
-                beadCount = beadCount.coerceIn(4, 16),
-                filledBeads = filledBeads,
-                milestoneActive = milestoneActive,
-            )
-            TapRingCenterLabel(currentRow = currentRow, targetRows = targetRows)
-        }
+                    haptic.performHapticFeedback(fb)
+                }
+                onIncrement()
+            },
+        )
         SideStepControl(
             icon = Icons.AutoMirrored.Rounded.Undo,
             label = "Undo",
@@ -164,6 +150,44 @@ fun StitchTapRingCanvas(
                 onUndo()
             },
         )
+    }
+}
+
+@Composable
+private fun TapRingMedallion(
+    scale: Float,
+    animatedProgress: Float,
+    currentRow: Int,
+    targetRows: Int,
+    beadCount: Int,
+    filledBeads: Int,
+    milestoneActive: Boolean,
+    onTap: () -> Unit,
+) {
+    Box(
+        modifier =
+            Modifier
+                .size(228.dp)
+                .scale(scale)
+                .clip(CircleShape)
+                .testTag("tap_ring_canvas")
+                .semantics { contentDescription = "Tap ring to count next row. Current row $currentRow" }
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    role = Role.Button,
+                    onClick = onTap,
+                ),
+        contentAlignment = Alignment.Center,
+    ) {
+        TapRingDialCanvas(
+            animatedProgress = animatedProgress,
+            currentRow = currentRow,
+            beadCount = beadCount,
+            filledBeads = filledBeads,
+            milestoneActive = milestoneActive,
+        )
+        TapRingCenterLabel(currentRow = currentRow, targetRows = targetRows)
     }
 }
 
