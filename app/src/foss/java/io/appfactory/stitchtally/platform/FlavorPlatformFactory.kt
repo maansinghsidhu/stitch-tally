@@ -9,6 +9,5 @@ object FlavorPlatformFactory {
         return PlatformAccountAuthRepository()
     }
 
-    fun createAiAdvisorRepository(context: Context): AiAdvisorRepository =
-        PlatformAiAdvisorRepository(context)
+    fun createAiAdvisorRepository(context: Context): AiAdvisorRepository = PlatformAiAdvisorRepository(context)
 }

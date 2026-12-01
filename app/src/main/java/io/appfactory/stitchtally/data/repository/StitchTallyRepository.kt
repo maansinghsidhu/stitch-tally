@@ -71,7 +71,10 @@ class StitchTallyRepository(
         return stepProjectPrimaryRow(project.id, delta)
     }
 
-    suspend fun stepProjectPrimaryRow(projectId: Long, delta: Int): CounterStepResult? {
+    suspend fun stepProjectPrimaryRow(
+        projectId: Long,
+        delta: Int,
+    ): CounterStepResult? {
         val entity = projectDao.getProjectById(projectId) ?: return null
         val project = entity.toDomain()
         val counters = linkedCounterDao.getLinkedCountersSync(projectId).map { it.toDomain() }
@@ -118,7 +121,6 @@ class StitchTallyRepository(
             milestones = milestoneDao.getAllMilestonesSync().map { it.toDomain() },
             yarnStash = yarnStashDao.getAllYarnSync().map { it.toDomain() },
         )
-
 }
 
 private suspend fun seedStarterCountersAndNotes(

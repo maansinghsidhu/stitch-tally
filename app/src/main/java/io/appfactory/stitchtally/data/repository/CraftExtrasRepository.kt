@@ -32,8 +32,7 @@ class CraftExtrasRepository(
     suspend fun getMilestonesSync(projectId: Long): List<RowMilestoneNote> =
         milestoneDao.getMilestonesSync(projectId).map { it.toDomain() }
 
-    suspend fun getAllYarnSync(): List<YarnSkein> =
-        yarnStashDao.getAllYarnSync().map { it.toDomain() }
+    suspend fun getAllYarnSync(): List<YarnSkein> = yarnStashDao.getAllYarnSync().map { it.toDomain() }
 
     suspend fun saveLinkedCounter(counter: LinkedCounter): Long =
         linkedCounterDao.insertLinkedCounter(counter.toEntity())

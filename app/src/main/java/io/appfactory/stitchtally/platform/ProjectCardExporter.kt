@@ -58,7 +58,11 @@ object ProjectCardExporter {
                         allocatedYarn = allocatedYarn,
                     )
                 val exportDir = File(context.cacheDir, "exports").apply { mkdirs() }
-                val safeTitle = project.title.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-')
+                val safeTitle =
+                    project.title
+                        .lowercase()
+                        .replace(Regex("[^a-z0-9]+"), "-")
+                        .trim('-')
                 val file = File(exportDir, "stitchtally-${safeTitle.ifBlank { "project" }}-card.pdf")
 
                 val document = PdfDocument()

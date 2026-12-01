@@ -67,11 +67,12 @@ object MultiCounterLinkEngine {
         }
     }
 
-    fun stepSingleCounter(counter: LinkedCounter, delta: Int): LinkedCounter =
-        stepCounterInternal(counter, delta).first
+    fun stepSingleCounter(
+        counter: LinkedCounter,
+        delta: Int,
+    ): LinkedCounter = stepCounterInternal(counter, delta).first
 
-    fun resetCounter(counter: LinkedCounter): LinkedCounter =
-        counter.copy(currentValue = 0, completedRepeats = 0)
+    fun resetCounter(counter: LinkedCounter): LinkedCounter = counter.copy(currentValue = 0, completedRepeats = 0)
 
     private fun stepCounterInternal(
         counter: LinkedCounter,

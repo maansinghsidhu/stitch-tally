@@ -3,7 +3,9 @@ package io.appfactory.stitchtally.domain.engine
 import io.appfactory.stitchtally.domain.model.CraftType
 import kotlin.math.abs
 
-enum class ShapingMode(val label: String) {
+enum class ShapingMode(
+    val label: String,
+) {
     INCREASE("Increase Evenly"),
     DECREASE("Decrease Evenly"),
 }
@@ -175,15 +177,16 @@ object StitchSpacingCalculator {
             }
 
         val parts =
-            segments.map { seg ->
-                val core =
-                    if (seg.plainStitchesBefore > 0) {
-                        "$baseVerb${seg.plainStitchesBefore}, $actionVerb"
-                    } else {
-                        actionVerb
-                    }
-                if (seg.repeatTimes > 1) "[$core] x${seg.repeatTimes}" else core
-            }.toMutableList()
+            segments
+                .map { seg ->
+                    val core =
+                        if (seg.plainStitchesBefore > 0) {
+                            "$baseVerb${seg.plainStitchesBefore}, $actionVerb"
+                        } else {
+                            actionVerb
+                        }
+                    if (seg.repeatTimes > 1) "[$core] x${seg.repeatTimes}" else core
+                }.toMutableList()
 
         if (trailingPlain > 0) {
             parts.add("$baseVerb$trailingPlain")
@@ -217,7 +220,10 @@ object StitchSpacingCalculator {
         }
     }
 
-    fun calculateDeltaAbs(start: Int, end: Int): Int = abs(end - start)
+    fun calculateDeltaAbs(
+        start: Int,
+        end: Int,
+    ): Int = abs(end - start)
 
     private const val MAX_VISUAL_SLOTS = 48
 }

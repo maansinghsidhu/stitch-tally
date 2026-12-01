@@ -39,17 +39,29 @@ data class NewYarnSkeinDraft(
 )
 
 sealed interface SettingsPreferenceAction {
-    data class SetTheme(val pref: ThemePreference) : SettingsPreferenceAction
+    data class SetTheme(
+        val pref: ThemePreference,
+    ) : SettingsPreferenceAction
 
-    data class SetDynamicColor(val enabled: Boolean) : SettingsPreferenceAction
+    data class SetDynamicColor(
+        val enabled: Boolean,
+    ) : SettingsPreferenceAction
 
-    data class SetKeepAwake(val enabled: Boolean) : SettingsPreferenceAction
+    data class SetKeepAwake(
+        val enabled: Boolean,
+    ) : SettingsPreferenceAction
 
-    data class SetVolumeKeys(val enabled: Boolean) : SettingsPreferenceAction
+    data class SetVolumeKeys(
+        val enabled: Boolean,
+    ) : SettingsPreferenceAction
 
-    data class SetHaptics(val enabled: Boolean) : SettingsPreferenceAction
+    data class SetHaptics(
+        val enabled: Boolean,
+    ) : SettingsPreferenceAction
 
-    data class SetUnit(val unit: MeasurementUnit) : SettingsPreferenceAction
+    data class SetUnit(
+        val unit: MeasurementUnit,
+    ) : SettingsPreferenceAction
 }
 
 data class AtelierSettingsUiState(
@@ -122,7 +134,11 @@ class AtelierSettingsViewModel(
         }
     }
 
-    fun mutateSkein(skein: YarnSkein, delta: Double = 0.0, delete: Boolean = false) {
+    fun mutateSkein(
+        skein: YarnSkein,
+        delta: Double = 0.0,
+        delete: Boolean = false,
+    ) {
         viewModelScope.launch {
             craftExtrasRepository.mutateYarnSkein(skein = skein, deltaSkeins = delta, delete = delete)
         }
@@ -148,10 +164,14 @@ class AtelierSettingsViewModel(
         }
     }
 
-    fun handleAccountAction(signIn: Boolean, activity: Activity? = null) {
+    fun handleAccountAction(
+        signIn: Boolean,
+        activity: Activity? = null,
+    ) {
         viewModelScope.launch {
             if (signIn) {
-                accountAuthRepository.signIn(activity)
+                accountAuthRepository
+                    .signIn(activity)
                     .onSuccess { statusMessage.value = "Signed in as ${it.displayName}" }
                     .onFailure { statusMessage.value = "Sign-in unavailable: ${it.message ?: "offline"}" }
             } else {
@@ -164,7 +184,8 @@ class AtelierSettingsViewModel(
     fun exportJsonBackup(context: Context) {
         viewModelScope.launch {
             val payload = stitchRepository.buildBackupPayload()
-            ProjectCardExporter.exportJsonBackup(context, payload)
+            ProjectCardExporter
+                .exportJsonBackup(context, payload)
                 .onSuccess { file ->
                     val intent =
                         ProjectCardExporter.buildShareIntent(
@@ -175,8 +196,7 @@ class AtelierSettingsViewModel(
                         )
                     runCatching { context.startActivity(intent) }
                     statusMessage.value = "Exported JSON backup (${payload.projects.size} projects)"
-                }
-                .onFailure { statusMessage.value = "Backup export failed: ${it.message}" }
+                }.onFailure { statusMessage.value = "Backup export failed: ${it.message}" }
         }
     }
 
@@ -186,25 +206,26 @@ class AtelierSettingsViewModel(
             val counters = craftExtrasRepository.getLinkedCountersSync(project.id)
             val milestones = craftExtrasRepository.getMilestonesSync(project.id)
             val allocated = craftExtrasRepository.getAllYarnSync().filter { it.allocatedProjectId == project.id }
-            ProjectCardExporter.exportPrintableProjectCardPdf(
-                context = context,
-                project = project,
-                counters = counters,
-                milestones = milestones,
-                allocatedYarn = allocated,
-            ).onSuccess { file ->
-                val intent =
-                    ProjectCardExporter.buildShareIntent(
-                        context = context,
-                        file = file,
-                        mimeType = "application/pdf",
-                        title = "Share ${project.title} Project Card PDF",
-                    )
-                runCatching { context.startActivity(intent) }
-                statusMessage.value = "Generated PDF card for ${project.title}"
-            }.onFailure {
-                statusMessage.value = "PDF export failed: ${it.message}"
-            }
+            ProjectCardExporter
+                .exportPrintableProjectCardPdf(
+                    context = context,
+                    project = project,
+                    counters = counters,
+                    milestones = milestones,
+                    allocatedYarn = allocated,
+                ).onSuccess { file ->
+                    val intent =
+                        ProjectCardExporter.buildShareIntent(
+                            context = context,
+                            file = file,
+                            mimeType = "application/pdf",
+                            title = "Share ${project.title} Project Card PDF",
+                        )
+                    runCatching { context.startActivity(intent) }
+                    statusMessage.value = "Generated PDF card for ${project.title}"
+                }.onFailure {
+                    statusMessage.value = "PDF export failed: ${it.message}"
+                }
         }
     }
 

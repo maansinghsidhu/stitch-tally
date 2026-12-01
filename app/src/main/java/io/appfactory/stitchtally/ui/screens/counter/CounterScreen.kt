@@ -388,8 +388,9 @@ private fun LinkedCounterCard(
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        text = "Repeats: ${counter.completedRepeats} · " +
-                            if (counter.isLinkedToPrimary) "Auto-linked" else "Manual",
+                        text =
+                            "Repeats: ${counter.completedRepeats} · " +
+                                if (counter.isLinkedToPrimary) "Auto-linked" else "Manual",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,

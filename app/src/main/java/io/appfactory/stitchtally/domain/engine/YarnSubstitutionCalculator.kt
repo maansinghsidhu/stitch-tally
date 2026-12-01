@@ -4,7 +4,9 @@ import io.appfactory.stitchtally.domain.model.YarnWeightCategory
 import kotlin.math.abs
 import kotlin.math.ceil
 
-enum class CompatibilityRating(val label: String) {
+enum class CompatibilityRating(
+    val label: String,
+) {
     EXACT_MATCH("Exact Weight Match"),
     CLOSE_SWATCH("Close Match — Swatch First"),
     HOLD_DOUBLE("Consider Holding Double"),

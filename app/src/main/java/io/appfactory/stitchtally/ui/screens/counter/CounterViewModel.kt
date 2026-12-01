@@ -198,7 +198,11 @@ class CounterViewModel(
         }
     }
 
-    fun addLinkedCounter(name: String, repeatLength: Int, isLinked: Boolean) {
+    fun addLinkedCounter(
+        name: String,
+        repeatLength: Int,
+        isLinked: Boolean,
+    ) {
         val project = uiState.value.activeProject ?: return
         if (name.isBlank()) return
         viewModelScope.launch {
@@ -215,7 +219,10 @@ class CounterViewModel(
         }
     }
 
-    fun mutateLinkedCounter(counter: LinkedCounter, action: LinkedCounterAction) {
+    fun mutateLinkedCounter(
+        counter: LinkedCounter,
+        action: LinkedCounterAction,
+    ) {
         viewModelScope.launch {
             when (action) {
                 LinkedCounterAction.INCREMENT -> craftExtrasRepository.mutateLinkedCounter(counter, delta = 1)
@@ -228,7 +235,11 @@ class CounterViewModel(
         }
     }
 
-    fun addMilestone(triggerRow: Int, title: String, instruction: String) {
+    fun addMilestone(
+        triggerRow: Int,
+        title: String,
+        instruction: String,
+    ) {
         val project = uiState.value.activeProject ?: return
         if (title.isBlank()) return
         viewModelScope.launch {
@@ -246,7 +257,10 @@ class CounterViewModel(
         }
     }
 
-    fun updateMilestone(note: RowMilestoneNote, delete: Boolean = false) {
+    fun updateMilestone(
+        note: RowMilestoneNote,
+        delete: Boolean = false,
+    ) {
         viewModelScope.launch {
             craftExtrasRepository.mutateMilestone(
                 note = note,

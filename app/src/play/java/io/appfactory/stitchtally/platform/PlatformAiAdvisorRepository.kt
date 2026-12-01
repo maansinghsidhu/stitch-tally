@@ -76,7 +76,8 @@ class PlatformAiAdvisorRepository(
         withContext(Dispatchers.IO) {
             runCatching {
                 val model =
-                    Firebase.ai(backend = GenerativeBackend.googleAI())
+                    Firebase
+                        .ai(backend = GenerativeBackend.googleAI())
                         .generativeModel(GEMINI_MODEL)
                 val response = model.generateContent(prompt)
                 val text = response.text?.trim().orEmpty()

@@ -28,10 +28,11 @@ abstract class StitchTallyDatabase : RoomDatabase() {
         private const val DB_NAME = "stitch_tally.db"
 
         fun build(context: Context): StitchTallyDatabase =
-            Room.databaseBuilder(
-                context.applicationContext,
-                StitchTallyDatabase::class.java,
-                DB_NAME,
-            ).build()
+            Room
+                .databaseBuilder(
+                    context.applicationContext,
+                    StitchTallyDatabase::class.java,
+                    DB_NAME,
+                ).build()
     }
 }

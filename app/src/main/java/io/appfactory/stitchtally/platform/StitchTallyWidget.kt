@@ -56,7 +56,10 @@ private object StitchWidgetPalette {
 }
 
 class StitchTallyWidget : GlanceAppWidget() {
-    override suspend fun provideGlance(context: Context, id: GlanceId) {
+    override suspend fun provideGlance(
+        context: Context,
+        id: GlanceId,
+    ) {
         val snapshot = loadSnapshot(context)
         provideContent {
             StitchWidgetContent(context = context, snapshot = snapshot)
