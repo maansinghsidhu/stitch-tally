@@ -296,11 +296,7 @@ private fun AtelierOnboardingTip(onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun ActiveProjectMetaStrip(
-    project: CounterProject,
-    keepAwake: Boolean,
-    onToggleKeepAwake: () -> Unit,
-) {
+private fun ActiveProjectMetaStrip(project: CounterProject, keepAwake: Boolean, onToggleKeepAwake: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -331,10 +327,7 @@ private fun ActiveProjectMetaStrip(
 }
 
 @Composable
-private fun MilestoneAlertBanner(
-    note: RowMilestoneNote,
-    onDismiss: () -> Unit,
-) {
+private fun MilestoneAlertBanner(note: RowMilestoneNote, onDismiss: () -> Unit) {
     Surface(
         color = MaterialTheme.colorScheme.tertiaryContainer,
         shape = MaterialTheme.shapes.medium,
@@ -363,10 +356,7 @@ private fun MilestoneAlertBanner(
 }
 
 @Composable
-private fun LinkedCounterCard(
-    counter: LinkedCounter,
-    onAction: (LinkedCounterAction) -> Unit,
-) {
+private fun LinkedCounterCard(counter: LinkedCounter, onAction: (LinkedCounterAction) -> Unit) {
     val progress =
         if (counter.repeatLength > 0) {
             (counter.currentValue.toFloat() / counter.repeatLength.toFloat()).coerceIn(0f, 1f)
@@ -389,8 +379,8 @@ private fun LinkedCounterCard(
                     )
                     Text(
                         text =
-                            "Repeats: ${counter.completedRepeats} · " +
-                                if (counter.isLinkedToPrimary) "Auto-linked" else "Manual",
+                        "Repeats: ${counter.completedRepeats} · " +
+                            if (counter.isLinkedToPrimary) "Auto-linked" else "Manual",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -414,10 +404,7 @@ private fun LinkedCounterCard(
 }
 
 @Composable
-private fun LinkedCounterControls(
-    counter: LinkedCounter,
-    onAction: (LinkedCounterAction) -> Unit,
-) {
+private fun LinkedCounterControls(counter: LinkedCounter, onAction: (LinkedCounterAction) -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -440,11 +427,11 @@ private fun LinkedCounterControls(
                     imageVector = if (counter.isLinkedToPrimary) Icons.Rounded.Link else Icons.Rounded.LinkOff,
                     contentDescription = "Toggle link for ${counter.name}",
                     tint =
-                        if (counter.isLinkedToPrimary) {
-                            MaterialTheme.colorScheme.secondary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
+                    if (counter.isLinkedToPrimary) {
+                        MaterialTheme.colorScheme.secondary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
                 )
             }
             IconButton(onClick = { onAction(LinkedCounterAction.DELETE) }) {
@@ -484,11 +471,11 @@ private fun MilestonesSection(
                 title = "Row Milestones & Chart Notes",
                 description = "Schedule automatic alerts like \"Change to Color B on Row 24\" or sleeve reminders.",
                 highlights =
-                    listOf(
-                        "Automatic row-trigger banners & long-press haptics",
-                        "Checkable chart progress log per project",
-                        "Included in Printable Project Card PDF export",
-                    ),
+                listOf(
+                    "Automatic row-trigger banners & long-press haptics",
+                    "Checkable chart progress log per project",
+                    "Included in Printable Project Card PDF export",
+                ),
                 onEnableProPreview = onEnableProPreview,
             )
         } else if (milestones.isEmpty()) {
@@ -506,19 +493,15 @@ private fun MilestonesSection(
 }
 
 @Composable
-private fun MilestoneNoteRow(
-    note: RowMilestoneNote,
-    currentRow: Int,
-    onUpdate: (RowMilestoneNote, Boolean) -> Unit,
-) {
+private fun MilestoneNoteRow(note: RowMilestoneNote, currentRow: Int, onUpdate: (RowMilestoneNote, Boolean) -> Unit) {
     val isReached = currentRow >= note.triggerRow
     Surface(
         color =
-            if (note.triggerRow == currentRow) {
-                MaterialTheme.colorScheme.tertiaryContainer
-            } else {
-                MaterialTheme.colorScheme.surfaceContainerLow
-            },
+        if (note.triggerRow == currentRow) {
+            MaterialTheme.colorScheme.tertiaryContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerLow
+        },
         shape = MaterialTheme.shapes.medium,
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -526,14 +509,14 @@ private fun MilestoneNoteRow(
             IconButton(onClick = { onUpdate(note, false) }) {
                 Icon(
                     imageVector =
-                        if (note.isCompleted) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
+                    if (note.isCompleted) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
                     contentDescription = "Toggle milestone ${note.title}",
                     tint =
-                        if (note.isCompleted || isReached) {
-                            MaterialTheme.colorScheme.secondary
-                        } else {
-                            MaterialTheme.colorScheme.outline
-                        },
+                    if (note.isCompleted || isReached) {
+                        MaterialTheme.colorScheme.secondary
+                    } else {
+                        MaterialTheme.colorScheme.outline
+                    },
                 )
             }
             Column(modifier = Modifier.weight(1f)) {
@@ -557,12 +540,7 @@ private fun MilestoneNoteRow(
 }
 
 @Composable
-private fun SectionHeaderRow(
-    title: String,
-    actionLabel: String,
-    actionTag: String,
-    onAction: () -> Unit,
-) {
+private fun SectionHeaderRow(title: String, actionLabel: String, actionTag: String, onAction: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,

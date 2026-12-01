@@ -99,10 +99,7 @@ object GaugeAndNeedleCalculator {
         return swatchValid && targetValid
     }
 
-    private fun evaluateGaugeDrift(
-        actualStsPer10Cm: Double,
-        patternStsPer10Cm: Double?,
-    ): Pair<Double, String> {
+    private fun evaluateGaugeDrift(actualStsPer10Cm: Double, patternStsPer10Cm: Double?): Pair<Double, String> {
         if (patternStsPer10Cm == null || patternStsPer10Cm <= 0.0) {
             return 0.0 to "Block and dry your swatch flat before finalizing cast-on count."
         }
@@ -118,10 +115,7 @@ object GaugeAndNeedleCalculator {
         return drift to advice
     }
 
-    fun filterSizes(
-        craftType: CraftType,
-        query: String,
-    ): List<NeedleHookSizeEntry> {
+    fun filterSizes(craftType: CraftType, query: String): List<NeedleHookSizeEntry> {
         val trimmed = query.trim().lowercase()
         return sizeChart.filter { entry ->
             val hasCraftSize =

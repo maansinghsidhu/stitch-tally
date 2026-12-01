@@ -3,9 +3,7 @@ package io.appfactory.stitchtally.domain.engine
 import io.appfactory.stitchtally.domain.model.CraftType
 import kotlin.math.abs
 
-enum class ShapingMode(
-    val label: String,
-) {
+enum class ShapingMode(val label: String) {
     INCREASE("Increase Evenly"),
     DECREASE("Decrease Evenly"),
 }
@@ -15,10 +13,7 @@ enum class StitchSlotKind {
     ACTION,
 }
 
-data class SpacingSegment(
-    val plainStitchesBefore: Int,
-    val repeatTimes: Int,
-)
+data class SpacingSegment(val plainStitchesBefore: Int, val repeatTimes: Int)
 
 data class StitchSpacingResult(
     val isValid: Boolean,
@@ -85,26 +80,17 @@ object StitchSpacingCalculator {
         )
     }
 
-    private fun validateInputs(
-        currentStitches: Int,
-        changeCount: Int,
-        mode: ShapingMode,
-    ): String? =
-        when {
-            currentStitches <= 0 -> "Enter at least 1 starting stitch."
-            changeCount <= 0 -> "Enter at least 1 stitch to change."
-            mode == ShapingMode.DECREASE && changeCount * 2 > currentStitches ->
-                "Cannot decrease $changeCount stitches from $currentStitches (max ${currentStitches / 2})."
-            mode == ShapingMode.INCREASE && changeCount > currentStitches ->
-                "For even single increases, keep increases at or below $currentStitches."
-            else -> null
-        }
+    private fun validateInputs(currentStitches: Int, changeCount: Int, mode: ShapingMode): String? = when {
+        currentStitches <= 0 -> "Enter at least 1 starting stitch."
+        changeCount <= 0 -> "Enter at least 1 stitch to change."
+        mode == ShapingMode.DECREASE && changeCount * 2 > currentStitches ->
+            "Cannot decrease $changeCount stitches from $currentStitches (max ${currentStitches / 2})."
+        mode == ShapingMode.INCREASE && changeCount > currentStitches ->
+            "For even single increases, keep increases at or below $currentStitches."
+        else -> null
+    }
 
-    private fun distributeIntervals(
-        currentStitches: Int,
-        changeCount: Int,
-        mode: ShapingMode,
-    ): Pair<List<Int>, Int> {
+    private fun distributeIntervals(currentStitches: Int, changeCount: Int, mode: ShapingMode): Pair<List<Int>, Int> {
         val plainTotal =
             if (mode == ShapingMode.DECREASE) {
                 currentStitches - (changeCount * 2)
@@ -194,11 +180,7 @@ object StitchSpacingCalculator {
         return parts.joinToString(", ")
     }
 
-    private fun buildVisualSlots(
-        plainCounts: List<Int>,
-        trailingPlain: Int,
-        mode: ShapingMode,
-    ): List<StitchSlotKind> {
+    private fun buildVisualSlots(plainCounts: List<Int>, trailingPlain: Int, mode: ShapingMode): List<StitchSlotKind> {
         val raw = mutableListOf<StitchSlotKind>()
         plainCounts.forEach { plain ->
             repeat(plain) { raw.add(StitchSlotKind.BASE) }
@@ -220,10 +202,7 @@ object StitchSpacingCalculator {
         }
     }
 
-    fun calculateDeltaAbs(
-        start: Int,
-        end: Int,
-    ): Int = abs(end - start)
+    fun calculateDeltaAbs(start: Int, end: Int): Int = abs(end - start)
 
     private const val MAX_VISUAL_SLOTS = 48
 }

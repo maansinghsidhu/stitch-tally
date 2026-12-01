@@ -85,10 +85,7 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun ProTierCard(
-    isPro: Boolean,
-    onToggle: (Boolean) -> Unit,
-) {
+private fun ProTierCard(isPro: Boolean, onToggle: (Boolean) -> Unit) {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         shape = MaterialTheme.shapes.large,
@@ -123,10 +120,7 @@ private fun ProTierCard(
 }
 
 @Composable
-private fun CraftControlsCard(
-    state: AtelierSettingsUiState,
-    onAction: (SettingsPreferenceAction) -> Unit,
-) {
+private fun CraftControlsCard(state: AtelierSettingsUiState, onAction: (SettingsPreferenceAction) -> Unit) {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         shape = MaterialTheme.shapes.large,
@@ -170,10 +164,7 @@ private fun CraftControlsCard(
 }
 
 @Composable
-private fun AppearanceCard(
-    state: AtelierSettingsUiState,
-    onAction: (SettingsPreferenceAction) -> Unit,
-) {
+private fun AppearanceCard(state: AtelierSettingsUiState, onAction: (SettingsPreferenceAction) -> Unit) {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         shape = MaterialTheme.shapes.large,
@@ -203,11 +194,7 @@ private fun AppearanceCard(
 }
 
 @Composable
-private fun BackupExportCard(
-    isPro: Boolean,
-    onExportJson: () -> Unit,
-    onExportPdf: () -> Unit,
-) {
+private fun BackupExportCard(isPro: Boolean, onExportJson: () -> Unit, onExportPdf: () -> Unit) {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         shape = MaterialTheme.shapes.large,
@@ -240,11 +227,7 @@ private fun BackupExportCard(
 }
 
 @Composable
-private fun OptionalAccountCard(
-    accountState: AccountState,
-    onSignIn: () -> Unit,
-    onSignOut: () -> Unit,
-) {
+private fun OptionalAccountCard(accountState: AccountState, onSignIn: () -> Unit, onSignOut: () -> Unit) {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         shape = MaterialTheme.shapes.large,

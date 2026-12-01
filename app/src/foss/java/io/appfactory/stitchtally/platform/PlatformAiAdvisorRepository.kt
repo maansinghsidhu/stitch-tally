@@ -11,9 +11,7 @@ import io.appfactory.stitchtally.domain.ai.YarnSubAdviceRequest
  * Uses deterministic fiber-arts math & rules with zero Firebase, GMS, or network calls.
  */
 @Suppress("UnusedPrivateProperty")
-class PlatformAiAdvisorRepository(
-    private val context: Context,
-) : AiAdvisorRepository {
+class PlatformAiAdvisorRepository(private val context: Context) : AiAdvisorRepository {
     override val engineSummary: String = "Offline Smart Heuristic Engine (FOSS)"
 
     override suspend fun advisePatternShaping(request: PatternAdviceRequest): AiAdvisorResponse =

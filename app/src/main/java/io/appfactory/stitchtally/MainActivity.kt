@@ -54,10 +54,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    override fun onKeyDown(
-        keyCode: Int,
-        event: KeyEvent?,
-    ): Boolean {
+    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
         val delta =
             if (volumeKeyEnabled && isCounterTabActive) {
                 when (keyCode) {

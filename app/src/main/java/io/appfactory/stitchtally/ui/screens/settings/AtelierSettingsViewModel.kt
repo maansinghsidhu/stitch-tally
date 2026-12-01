@@ -39,29 +39,17 @@ data class NewYarnSkeinDraft(
 )
 
 sealed interface SettingsPreferenceAction {
-    data class SetTheme(
-        val pref: ThemePreference,
-    ) : SettingsPreferenceAction
+    data class SetTheme(val pref: ThemePreference) : SettingsPreferenceAction
 
-    data class SetDynamicColor(
-        val enabled: Boolean,
-    ) : SettingsPreferenceAction
+    data class SetDynamicColor(val enabled: Boolean) : SettingsPreferenceAction
 
-    data class SetKeepAwake(
-        val enabled: Boolean,
-    ) : SettingsPreferenceAction
+    data class SetKeepAwake(val enabled: Boolean) : SettingsPreferenceAction
 
-    data class SetVolumeKeys(
-        val enabled: Boolean,
-    ) : SettingsPreferenceAction
+    data class SetVolumeKeys(val enabled: Boolean) : SettingsPreferenceAction
 
-    data class SetHaptics(
-        val enabled: Boolean,
-    ) : SettingsPreferenceAction
+    data class SetHaptics(val enabled: Boolean) : SettingsPreferenceAction
 
-    data class SetUnit(
-        val unit: MeasurementUnit,
-    ) : SettingsPreferenceAction
+    data class SetUnit(val unit: MeasurementUnit) : SettingsPreferenceAction
 }
 
 data class AtelierSettingsUiState(
@@ -117,28 +105,24 @@ class AtelierSettingsViewModel(
         viewModelScope.launch {
             craftExtrasRepository.mutateYarnSkein(
                 skein =
-                    YarnSkein(
-                        brandName = draft.brandName.trim(),
-                        colorway = draft.colorway.trim().ifBlank { "Natural" },
-                        dyeLot = draft.dyeLot.trim(),
-                        weightCategory = draft.weight,
-                        fiberContent = draft.fiber.trim().ifBlank { "100% Merino Wool" },
-                        totalSkeins = draft.skeins.coerceAtLeast(0.5),
-                        remainingSkeins = draft.skeins.coerceAtLeast(0.5),
-                        metersPerSkein = draft.metersPerSkein.coerceAtLeast(25),
-                        allocatedProjectId = draft.allocatedProjectId,
-                    ),
+                YarnSkein(
+                    brandName = draft.brandName.trim(),
+                    colorway = draft.colorway.trim().ifBlank { "Natural" },
+                    dyeLot = draft.dyeLot.trim(),
+                    weightCategory = draft.weight,
+                    fiberContent = draft.fiber.trim().ifBlank { "100% Merino Wool" },
+                    totalSkeins = draft.skeins.coerceAtLeast(0.5),
+                    remainingSkeins = draft.skeins.coerceAtLeast(0.5),
+                    metersPerSkein = draft.metersPerSkein.coerceAtLeast(25),
+                    allocatedProjectId = draft.allocatedProjectId,
+                ),
                 insert = true,
             )
             statusMessage.value = "Added ${draft.brandName.trim()} to Yarn Stash"
         }
     }
 
-    fun mutateSkein(
-        skein: YarnSkein,
-        delta: Double = 0.0,
-        delete: Boolean = false,
-    ) {
+    fun mutateSkein(skein: YarnSkein, delta: Double = 0.0, delete: Boolean = false) {
         viewModelScope.launch {
             craftExtrasRepository.mutateYarnSkein(skein = skein, deltaSkeins = delta, delete = delete)
         }
@@ -164,10 +148,7 @@ class AtelierSettingsViewModel(
         }
     }
 
-    fun handleAccountAction(
-        signIn: Boolean,
-        activity: Activity? = null,
-    ) {
+    fun handleAccountAction(signIn: Boolean, activity: Activity? = null) {
         viewModelScope.launch {
             if (signIn) {
                 accountAuthRepository
@@ -234,19 +215,18 @@ class AtelierSettingsViewModel(
     }
 
     companion object {
-        fun factory(context: Context): ViewModelProvider.Factory =
-            object : ViewModelProvider.Factory {
-                @Suppress("UNCHECKED_CAST")
-                override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                    val container = AppContainer.from(context)
-                    return AtelierSettingsViewModel(
-                        stitchRepository = container.stitchRepository,
-                        craftExtrasRepository = container.craftExtrasRepository,
-                        preferencesRepository = container.preferencesRepository,
-                        entitlementRepository = container.entitlementRepository,
-                        accountAuthRepository = container.accountAuthRepository,
-                    ) as T
-                }
+        fun factory(context: Context): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                val container = AppContainer.from(context)
+                return AtelierSettingsViewModel(
+                    stitchRepository = container.stitchRepository,
+                    craftExtrasRepository = container.craftExtrasRepository,
+                    preferencesRepository = container.preferencesRepository,
+                    entitlementRepository = container.entitlementRepository,
+                    accountAuthRepository = container.accountAuthRepository,
+                ) as T
             }
+        }
     }
 }

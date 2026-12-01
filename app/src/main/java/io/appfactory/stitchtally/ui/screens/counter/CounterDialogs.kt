@@ -26,10 +26,7 @@ import androidx.compose.ui.unit.dp
 import io.appfactory.stitchtally.domain.model.CraftType
 
 @Composable
-fun NewProjectDialog(
-    onDismiss: () -> Unit,
-    onCreate: (NewProjectDraft) -> Unit,
-) {
+fun NewProjectDialog(onDismiss: () -> Unit, onCreate: (NewProjectDraft) -> Unit) {
     var title by remember { mutableStateOf("") }
     var craft by remember { mutableStateOf(CraftType.KNITTING) }
     var targetRows by remember { mutableStateOf("60") }
@@ -152,10 +149,7 @@ private fun NewProjectFormFields(
 }
 
 @Composable
-fun AddLinkedCounterDialog(
-    onDismiss: () -> Unit,
-    onAdd: (String, Int, Boolean) -> Unit,
-) {
+fun AddLinkedCounterDialog(onDismiss: () -> Unit, onAdd: (String, Int, Boolean) -> Unit) {
     var name by remember { mutableStateOf("") }
     var repeatLen by remember { mutableStateOf("8") }
     var linked by remember { mutableStateOf(true) }
@@ -207,11 +201,7 @@ fun AddLinkedCounterDialog(
 }
 
 @Composable
-fun AddMilestoneDialog(
-    defaultRow: Int,
-    onDismiss: () -> Unit,
-    onAdd: (Int, String, String) -> Unit,
-) {
+fun AddMilestoneDialog(defaultRow: Int, onDismiss: () -> Unit, onAdd: (Int, String, String) -> Unit) {
     var triggerRow by remember { mutableStateOf((defaultRow + 4).toString()) }
     var title by remember { mutableStateOf("") }
     var instruction by remember { mutableStateOf("") }

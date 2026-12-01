@@ -15,10 +15,7 @@ import io.appfactory.stitchtally.domain.engine.StitchSlotKind
  * highlighting increase/decrease points in madder-rose against plain linen stitches.
  */
 @Composable
-fun StitchSpacingStrip(
-    slots: List<StitchSlotKind>,
-    modifier: Modifier = Modifier,
-) {
+fun StitchSpacingStrip(slots: List<StitchSlotKind>, modifier: Modifier = Modifier) {
     if (slots.isEmpty()) return
     val baseColor = MaterialTheme.colorScheme.outlineVariant
     val actionColor = MaterialTheme.colorScheme.primary
@@ -26,9 +23,9 @@ fun StitchSpacingStrip(
 
     Canvas(
         modifier =
-            modifier
-                .fillMaxWidth()
-                .height(34.dp),
+        modifier
+            .fillMaxWidth()
+            .height(34.dp),
     ) {
         val midY = size.height / 2f
         drawLine(

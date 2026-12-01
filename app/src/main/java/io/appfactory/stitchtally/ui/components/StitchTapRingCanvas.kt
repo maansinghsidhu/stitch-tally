@@ -166,18 +166,18 @@ private fun TapRingMedallion(
 ) {
     Box(
         modifier =
-            Modifier
-                .size(228.dp)
-                .scale(scale)
-                .clip(CircleShape)
-                .testTag("tap_ring_canvas")
-                .semantics { contentDescription = "Tap ring to count next row. Current row $currentRow" }
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    role = Role.Button,
-                    onClick = onTap,
-                ),
+        Modifier
+            .size(228.dp)
+            .scale(scale)
+            .clip(CircleShape)
+            .testTag("tap_ring_canvas")
+            .semantics { contentDescription = "Tap ring to count next row. Current row $currentRow" }
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                role = Role.Button,
+                onClick = onTap,
+            ),
         contentAlignment = Alignment.Center,
     ) {
         TapRingDialCanvas(
@@ -274,10 +274,7 @@ private fun TapRingDialCanvas(
 }
 
 @Composable
-private fun TapRingCenterLabel(
-    currentRow: Int,
-    targetRows: Int,
-) {
+private fun TapRingCenterLabel(currentRow: Int, targetRows: Int) {
     val colors = MaterialTheme.colorScheme
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(

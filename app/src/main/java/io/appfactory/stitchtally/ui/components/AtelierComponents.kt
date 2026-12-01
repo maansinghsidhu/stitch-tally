@@ -27,10 +27,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun ProBadgePill(
-    label: String = "PRO",
-    modifier: Modifier = Modifier,
-) {
+fun ProBadgePill(label: String = "PRO", modifier: Modifier = Modifier) {
     Surface(
         modifier = modifier,
         color = MaterialTheme.colorScheme.tertiaryContainer,

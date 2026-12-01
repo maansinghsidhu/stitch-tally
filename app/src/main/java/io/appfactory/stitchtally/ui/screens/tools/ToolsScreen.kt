@@ -75,7 +75,7 @@ fun ToolsScreen(
                     SizeChartRow(
                         metricMm = entry.metricMm,
                         usLabel =
-                            if (state.sizeChartCraft == CraftType.KNITTING) entry.usKnitting else entry.usCrochet,
+                        if (state.sizeChartCraft == CraftType.KNITTING) entry.usKnitting else entry.usCrochet,
                         ukLabel = entry.ukSize,
                         weightHint = entry.yarnWeightHint,
                     )
@@ -88,11 +88,11 @@ fun ToolsScreen(
                             title = "Yarn Sub & AI Pattern Helper",
                             description = "Estimate exact skeins across yarn weights and translate shaping math.",
                             highlights =
-                                listOf(
-                                    "Grist (m/100g) compatibility check & 10% dye-lot buffer",
-                                    "AI Pattern & Yarn-Sub Helper (Gemini on Play / Offline Engine on FOSS)",
-                                    "100% offline fallback with zero account required",
-                                ),
+                            listOf(
+                                "Grist (m/100g) compatibility check & 10% dye-lot buffer",
+                                "AI Pattern & Yarn-Sub Helper (Gemini on Play / Offline Engine on FOSS)",
+                                "100% offline fallback with zero account required",
+                            ),
                             onEnableProPreview = onEnableProPreview,
                         )
                     } else {
@@ -110,11 +110,7 @@ fun ToolsScreen(
 }
 
 @Composable
-private fun ToolsHeaderTabs(
-    tabs: List<String>,
-    selectedTab: Int,
-    onSelect: (Int) -> Unit,
-) {
+private fun ToolsHeaderTabs(tabs: List<String>, selectedTab: Int, onSelect: (Int) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
             text = "Atelier Calculators",
@@ -138,10 +134,7 @@ private fun ToolsHeaderTabs(
 }
 
 @Composable
-private fun SpacingCalculatorSection(
-    state: ToolsUiState,
-    onUpdate: (CraftType, ShapingMode, String, String) -> Unit,
-) {
+private fun SpacingCalculatorSection(state: ToolsUiState, onUpdate: (CraftType, ShapingMode, String, String) -> Unit) {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         shape = MaterialTheme.shapes.large,
@@ -228,10 +221,7 @@ private fun SpacingResultBox(result: StitchSpacingResult) {
 }
 
 @Composable
-private fun GaugeSwatchSection(
-    state: ToolsUiState,
-    onUpdateForm: ((ToolsUiState) -> ToolsUiState) -> Unit,
-) {
+private fun GaugeSwatchSection(state: ToolsUiState, onUpdateForm: ((ToolsUiState) -> ToolsUiState) -> Unit) {
     val unitLabel = state.unit.shortLabel
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
@@ -313,10 +303,7 @@ private fun GaugeSummaryBanner(gauge: GaugeCalculationResult) {
 }
 
 @Composable
-private fun SizeChartFilterSection(
-    state: ToolsUiState,
-    onUpdateForm: ((ToolsUiState) -> ToolsUiState) -> Unit,
-) {
+private fun SizeChartFilterSection(state: ToolsUiState, onUpdateForm: ((ToolsUiState) -> ToolsUiState) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("US · Metric · UK Size Chart", style = MaterialTheme.typography.titleLarge)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -339,12 +326,7 @@ private fun SizeChartFilterSection(
 }
 
 @Composable
-private fun SizeChartRow(
-    metricMm: Double,
-    usLabel: String,
-    ukLabel: String,
-    weightHint: String,
-) {
+private fun SizeChartRow(metricMm: Double, usLabel: String, ukLabel: String, weightHint: String) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         shape = MaterialTheme.shapes.small,

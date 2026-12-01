@@ -54,10 +54,10 @@ object OfflinePatternAiHeuristic {
                 headline = "Adjust Shaping Numbers First",
                 plainInstructions = spacing.errorMessage ?: "Check stitch count and shaping count.",
                 tips =
-                    listOf(
-                        "Ensure stitch decreases do not exceed half your current stitch count.",
-                        "Double-check your live stitch count before starting a shaping row.",
-                    ),
+                listOf(
+                    "Ensure stitch decreases do not exceed half your current stitch count.",
+                    "Double-check your live stitch count before starting a shaping row.",
+                ),
                 sourceLabel = sourceLabel,
             )
         }
@@ -89,8 +89,8 @@ object OfflinePatternAiHeuristic {
 
         return AiAdvisorResponse(
             headline =
-                "${request.craftType.label} Row Translation " +
-                    "(${spacing.startStitches} -> ${spacing.endStitches} sts)",
+            "${request.craftType.label} Row Translation " +
+                "(${spacing.startStitches} -> ${spacing.endStitches} sts)",
             plainInstructions = plainRow,
             tips = tips,
             sourceLabel = sourceLabel,
@@ -136,16 +136,16 @@ object OfflinePatternAiHeuristic {
         return AiAdvisorResponse(
             headline = "${estimate.compatibility.label} — Buy ${estimate.skeinsToBuy} Skeins",
             plainInstructions =
-                "Your pattern calls for ${estimate.totalPatternMeters} m of ${request.patternWeight.label}. " +
-                    "With a 10% dye-lot buffer (${estimate.adjustedSubMeters} m), pick up ${estimate.skeinsToBuy} " +
-                    "skeins of ${request.subWeight.label} (${request.subMetersPerSkein} m/skein). " +
-                    estimate.drapeGuidance,
+            "Your pattern calls for ${estimate.totalPatternMeters} m of ${request.patternWeight.label}. " +
+                "With a 10% dye-lot buffer (${estimate.adjustedSubMeters} m), pick up ${estimate.skeinsToBuy} " +
+                "skeins of ${request.subWeight.label} (${request.subMetersPerSkein} m/skein). " +
+                estimate.drapeGuidance,
             tips =
-                listOf(
-                    fiberTip,
-                    "Buy all ${estimate.skeinsToBuy} skeins from the same dye lot, or alternate skeins every 2 rows.",
-                    "Recommended needle/hook starting range: ${request.subWeight.recommendedNeedleMm}.",
-                ),
+            listOf(
+                fiberTip,
+                "Buy all ${estimate.skeinsToBuy} skeins from the same dye lot, or alternate skeins every 2 rows.",
+                "Recommended needle/hook starting range: ${request.subWeight.recommendedNeedleMm}.",
+            ),
             sourceLabel = sourceLabel,
         )
     }

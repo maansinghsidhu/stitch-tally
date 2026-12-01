@@ -28,9 +28,7 @@ data class StitchPreferences(
     val seededStarterData: Boolean = false,
 )
 
-class StitchPreferencesRepository(
-    private val dataStore: DataStore<Preferences>,
-) {
+class StitchPreferencesRepository(private val dataStore: DataStore<Preferences>) {
     constructor(context: Context) : this(context.stitchPrefsDataStore)
 
     private object Keys {
@@ -49,17 +47,17 @@ class StitchPreferencesRepository(
         dataStore.data.map { prefs ->
             StitchPreferences(
                 themePreference =
-                    runCatching {
-                        ThemePreference.valueOf(prefs[Keys.THEME] ?: ThemePreference.SYSTEM.name)
-                    }.getOrDefault(ThemePreference.SYSTEM),
+                runCatching {
+                    ThemePreference.valueOf(prefs[Keys.THEME] ?: ThemePreference.SYSTEM.name)
+                }.getOrDefault(ThemePreference.SYSTEM),
                 useDynamicColor = prefs[Keys.DYNAMIC_COLOR] ?: false,
                 keepScreenAwake = prefs[Keys.KEEP_SCREEN_AWAKE] ?: true,
                 volumeKeyCounting = prefs[Keys.VOLUME_KEY_COUNTING] ?: false,
                 hapticsEnabled = prefs[Keys.HAPTICS_ENABLED] ?: true,
                 preferredUnit =
-                    runCatching {
-                        MeasurementUnit.valueOf(prefs[Keys.PREFERRED_UNIT] ?: MeasurementUnit.METRIC_CM.name)
-                    }.getOrDefault(MeasurementUnit.METRIC_CM),
+                runCatching {
+                    MeasurementUnit.valueOf(prefs[Keys.PREFERRED_UNIT] ?: MeasurementUnit.METRIC_CM.name)
+                }.getOrDefault(MeasurementUnit.METRIC_CM),
                 onboardingTipDismissed = prefs[Keys.ONBOARDING_DISMISSED] ?: false,
                 activeProjectId = prefs[Keys.ACTIVE_PROJECT_ID] ?: -1L,
                 seededStarterData = prefs[Keys.SEEDED_STARTER] ?: false,

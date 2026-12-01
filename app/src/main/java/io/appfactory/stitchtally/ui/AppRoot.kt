@@ -158,10 +158,7 @@ private fun AppRootSideEffects(
 }
 
 @Composable
-private fun StitchBottomBar(
-    current: StitchDestination,
-    onSelect: (StitchDestination) -> Unit,
-) {
+private fun StitchBottomBar(current: StitchDestination, onSelect: (StitchDestination) -> Unit) {
     NavigationBar {
         StitchDestination.entries.forEach { dest ->
             NavigationBarItem(

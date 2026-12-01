@@ -3,9 +3,7 @@ package io.appfactory.stitchtally.domain.model
 import kotlinx.serialization.Serializable
 
 @Serializable
-enum class CraftType(
-    val label: String,
-) {
+enum class CraftType(val label: String) {
     KNITTING("Knitting"),
     CROCHET("Crochet"),
 }
@@ -29,18 +27,13 @@ enum class YarnWeightCategory(
 }
 
 @Serializable
-enum class MeasurementUnit(
-    val label: String,
-    val shortLabel: String,
-) {
+enum class MeasurementUnit(val label: String, val shortLabel: String) {
     METRIC_CM("Metric (cm / m)", "cm"),
     IMPERIAL_IN("Imperial (in / yd)", "in"),
 }
 
 @Serializable
-enum class ThemePreference(
-    val label: String,
-) {
+enum class ThemePreference(val label: String) {
     SYSTEM("System"),
     LIGHT("Light"),
     DARK("Dark"),
@@ -108,7 +101,4 @@ data class YarnSkein(
     }
 }
 
-data class RowChangeSnapshot(
-    val previousRow: Int,
-    val previousCounters: List<LinkedCounter>,
-)
+data class RowChangeSnapshot(val previousRow: Int, val previousCounters: List<LinkedCounter>)

@@ -56,10 +56,10 @@ object MultiCounterLinkEngine {
                 }
             CounterStepResult(
                 project =
-                    project.copy(
-                        currentRow = nextRow,
-                        updatedAtEpochMs = if (nowEpochMs > 0L) nowEpochMs else project.updatedAtEpochMs,
-                    ),
+                project.copy(
+                    currentRow = nextRow,
+                    updatedAtEpochMs = if (nowEpochMs > 0L) nowEpochMs else project.updatedAtEpochMs,
+                ),
                 linkedCounters = updatedCounters,
                 triggeredMilestones = triggered,
                 wrappedCounterNames = wrappedNames,
@@ -67,31 +67,24 @@ object MultiCounterLinkEngine {
         }
     }
 
-    fun stepSingleCounter(
-        counter: LinkedCounter,
-        delta: Int,
-    ): LinkedCounter = stepCounterInternal(counter, delta).first
+    fun stepSingleCounter(counter: LinkedCounter, delta: Int): LinkedCounter = stepCounterInternal(counter, delta).first
 
     fun resetCounter(counter: LinkedCounter): LinkedCounter = counter.copy(currentValue = 0, completedRepeats = 0)
 
-    private fun stepCounterInternal(
-        counter: LinkedCounter,
-        delta: Int,
-    ): Pair<LinkedCounter, Boolean> =
-        when {
-            delta == 0 -> counter to false
-            !counter.resetOnRepeat || counter.repeatLength <= 0 -> {
-                val nextValue = (counter.currentValue + delta).coerceAtLeast(0)
-                counter.copy(currentValue = nextValue) to false
-            }
-            else -> {
-                val repeat = counter.repeatLength
-                val totalBefore = (counter.completedRepeats * repeat) + counter.currentValue
-                val totalAfter = (totalBefore + delta).coerceAtLeast(0)
-                val newRepeats = totalAfter / repeat
-                val newValue = totalAfter % repeat
-                val wrappedForward = delta > 0 && newRepeats > counter.completedRepeats
-                counter.copy(currentValue = newValue, completedRepeats = newRepeats) to wrappedForward
-            }
+    private fun stepCounterInternal(counter: LinkedCounter, delta: Int): Pair<LinkedCounter, Boolean> = when {
+        delta == 0 -> counter to false
+        !counter.resetOnRepeat || counter.repeatLength <= 0 -> {
+            val nextValue = (counter.currentValue + delta).coerceAtLeast(0)
+            counter.copy(currentValue = nextValue) to false
         }
+        else -> {
+            val repeat = counter.repeatLength
+            val totalBefore = (counter.completedRepeats * repeat) + counter.currentValue
+            val totalAfter = (totalBefore + delta).coerceAtLeast(0)
+            val newRepeats = totalAfter / repeat
+            val newValue = totalAfter % repeat
+            val wrappedForward = delta > 0 && newRepeats > counter.completedRepeats
+            counter.copy(currentValue = newValue, completedRepeats = newRepeats) to wrappedForward
+        }
+    }
 }

@@ -71,10 +71,7 @@ class StitchTallyRepository(
         return stepProjectPrimaryRow(project.id, delta)
     }
 
-    suspend fun stepProjectPrimaryRow(
-        projectId: Long,
-        delta: Int,
-    ): CounterStepResult? {
+    suspend fun stepProjectPrimaryRow(projectId: Long, delta: Int): CounterStepResult? {
         val entity = projectDao.getProjectById(projectId) ?: return null
         val project = entity.toDomain()
         val counters = linkedCounterDao.getLinkedCountersSync(projectId).map { it.toDomain() }
@@ -92,11 +89,7 @@ class StitchTallyRepository(
         return result
     }
 
-    suspend fun restoreRowSnapshot(
-        projectId: Long,
-        previousRow: Int,
-        previousCounters: List<LinkedCounter>,
-    ) {
+    suspend fun restoreRowSnapshot(projectId: Long, previousRow: Int, previousCounters: List<LinkedCounter>) {
         val entity = projectDao.getProjectById(projectId) ?: return
         projectDao.updateProject(
             entity.copy(
@@ -113,14 +106,13 @@ class StitchTallyRepository(
         return (byId ?: projectDao.getProjectsSync().firstOrNull())?.toDomain()
     }
 
-    suspend fun buildBackupPayload(): StitchTallyBackupPayload =
-        StitchTallyBackupPayload(
-            exportedAtEpochMs = System.currentTimeMillis(),
-            projects = projectDao.getProjectsSync().map { it.toDomain() },
-            linkedCounters = linkedCounterDao.getAllLinkedCountersSync().map { it.toDomain() },
-            milestones = milestoneDao.getAllMilestonesSync().map { it.toDomain() },
-            yarnStash = yarnStashDao.getAllYarnSync().map { it.toDomain() },
-        )
+    suspend fun buildBackupPayload(): StitchTallyBackupPayload = StitchTallyBackupPayload(
+        exportedAtEpochMs = System.currentTimeMillis(),
+        projects = projectDao.getProjectsSync().map { it.toDomain() },
+        linkedCounters = linkedCounterDao.getAllLinkedCountersSync().map { it.toDomain() },
+        milestones = milestoneDao.getAllMilestonesSync().map { it.toDomain() },
+        yarnStash = yarnStashDao.getAllYarnSync().map { it.toDomain() },
+    )
 }
 
 private suspend fun seedStarterCountersAndNotes(
@@ -174,10 +166,7 @@ private suspend fun seedStarterCountersAndNotes(
     )
 }
 
-private suspend fun seedStarterYarn(
-    yarnStashDao: YarnStashDao,
-    projectId: Long,
-) {
+private suspend fun seedStarterYarn(yarnStashDao: YarnStashDao, projectId: Long) {
     yarnStashDao.insertSkein(
         YarnSkein(
             brandName = "Atelier Merino",

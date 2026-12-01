@@ -192,17 +192,16 @@ class ToolsViewModel(
     }
 
     companion object {
-        fun factory(context: Context): ViewModelProvider.Factory =
-            object : ViewModelProvider.Factory {
-                @Suppress("UNCHECKED_CAST")
-                override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                    val container = AppContainer.from(context)
-                    return ToolsViewModel(
-                        preferencesRepository = container.preferencesRepository,
-                        entitlementRepository = container.entitlementRepository,
-                        aiAdvisorRepository = container.aiAdvisorRepository,
-                    ) as T
-                }
+        fun factory(context: Context): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                val container = AppContainer.from(context)
+                return ToolsViewModel(
+                    preferencesRepository = container.preferencesRepository,
+                    entitlementRepository = container.entitlementRepository,
+                    aiAdvisorRepository = container.aiAdvisorRepository,
+                ) as T
             }
+        }
     }
 }

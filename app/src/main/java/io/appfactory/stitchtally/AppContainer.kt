@@ -14,9 +14,7 @@ import io.appfactory.stitchtally.platform.LocalPreviewEntitlementRepository
 /**
  * Lightweight manual dependency container for fast builds and zero annotation bloat.
  */
-class AppContainer(
-    context: Context,
-) {
+class AppContainer(context: Context) {
     private val appContext: Context = context.applicationContext
 
     val database: StitchTallyDatabase by lazy { StitchTallyDatabase.build(appContext) }
@@ -51,9 +49,8 @@ class AppContainer(
         @Volatile
         private var instance: AppContainer? = null
 
-        fun from(context: Context): AppContainer =
-            instance ?: synchronized(this) {
-                instance ?: AppContainer(context).also { instance = it }
-            }
+        fun from(context: Context): AppContainer = instance ?: synchronized(this) {
+            instance ?: AppContainer(context).also { instance = it }
+        }
     }
 }

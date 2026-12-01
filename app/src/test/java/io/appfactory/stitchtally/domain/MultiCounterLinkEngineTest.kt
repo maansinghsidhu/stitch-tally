@@ -277,18 +277,14 @@ class MultiCounterLinkEngineTest {
         assertEquals(6, reset.repeatLength)
     }
 
-    private fun sampleProject(
-        currentRow: Int = 0,
-        updatedAtEpochMs: Long = 0L,
-    ): CounterProject =
-        CounterProject(
-            id = 1L,
-            title = "Nordic Sweater",
-            craftType = CraftType.KNITTING,
-            currentRow = currentRow,
-            targetRows = 60,
-            updatedAtEpochMs = updatedAtEpochMs,
-        )
+    private fun sampleProject(currentRow: Int = 0, updatedAtEpochMs: Long = 0L): CounterProject = CounterProject(
+        id = 1L,
+        title = "Nordic Sweater",
+        craftType = CraftType.KNITTING,
+        currentRow = currentRow,
+        targetRows = 60,
+        updatedAtEpochMs = updatedAtEpochMs,
+    )
 
     @Suppress("LongParameterList")
     private fun sampleCounter(
@@ -300,16 +296,15 @@ class MultiCounterLinkEngineTest {
         isLinkedToPrimary: Boolean = true,
         stepPerRow: Int = 1,
         resetOnRepeat: Boolean = true,
-    ): LinkedCounter =
-        LinkedCounter(
-            id = id,
-            projectId = 1L,
-            name = name,
-            currentValue = currentValue,
-            repeatLength = repeatLength,
-            completedRepeats = completedRepeats,
-            isLinkedToPrimary = isLinkedToPrimary,
-            stepPerRow = stepPerRow,
-            resetOnRepeat = resetOnRepeat,
-        )
+    ): LinkedCounter = LinkedCounter(
+        id = id,
+        projectId = 1L,
+        name = name,
+        currentValue = currentValue,
+        repeatLength = repeatLength,
+        completedRepeats = completedRepeats,
+        isLinkedToPrimary = isLinkedToPrimary,
+        stepPerRow = stepPerRow,
+        resetOnRepeat = resetOnRepeat,
+    )
 }

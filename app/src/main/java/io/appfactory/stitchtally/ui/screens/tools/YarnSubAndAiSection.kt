@@ -56,10 +56,7 @@ fun YarnSubAndAiSection(
 }
 
 @Composable
-private fun YarnSubEstimatorCard(
-    state: ToolsUiState,
-    onUpdateForm: ((ToolsUiState) -> ToolsUiState) -> Unit,
-) {
+private fun YarnSubEstimatorCard(state: ToolsUiState, onUpdateForm: ((ToolsUiState) -> ToolsUiState) -> Unit) {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         shape = MaterialTheme.shapes.large,

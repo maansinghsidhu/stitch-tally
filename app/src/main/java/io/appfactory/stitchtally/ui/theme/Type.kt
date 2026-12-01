@@ -45,89 +45,89 @@ val TabularMetricStyle =
 val StitchTallyTypography =
     Typography(
         displaySmall =
-            TextStyle(
-                fontFamily = LoraFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 32.sp,
-                lineHeight = 38.sp,
-            ),
+        TextStyle(
+            fontFamily = LoraFontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 32.sp,
+            lineHeight = 38.sp,
+        ),
         headlineMedium =
-            TextStyle(
-                fontFamily = LoraFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 24.sp,
-                lineHeight = 30.sp,
-            ),
+        TextStyle(
+            fontFamily = LoraFontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 24.sp,
+            lineHeight = 30.sp,
+        ),
         headlineSmall =
-            TextStyle(
-                fontFamily = LoraFontFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 20.sp,
-                lineHeight = 26.sp,
-            ),
+        TextStyle(
+            fontFamily = LoraFontFamily,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 20.sp,
+            lineHeight = 26.sp,
+        ),
         titleLarge =
-            TextStyle(
-                fontFamily = LoraFontFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 18.sp,
-                lineHeight = 24.sp,
-            ),
+        TextStyle(
+            fontFamily = LoraFontFamily,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 18.sp,
+            lineHeight = 24.sp,
+        ),
         titleMedium =
-            TextStyle(
-                fontFamily = NunitoFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 16.sp,
-                lineHeight = 22.sp,
-            ),
+        TextStyle(
+            fontFamily = NunitoFontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 16.sp,
+            lineHeight = 22.sp,
+        ),
         titleSmall =
-            TextStyle(
-                fontFamily = NunitoFontFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 14.sp,
-                lineHeight = 20.sp,
-            ),
+        TextStyle(
+            fontFamily = NunitoFontFamily,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 14.sp,
+            lineHeight = 20.sp,
+        ),
         bodyLarge =
-            TextStyle(
-                fontFamily = NunitoFontFamily,
-                fontWeight = FontWeight.Normal,
-                fontSize = 16.sp,
-                lineHeight = 22.sp,
-            ),
+        TextStyle(
+            fontFamily = NunitoFontFamily,
+            fontWeight = FontWeight.Normal,
+            fontSize = 16.sp,
+            lineHeight = 22.sp,
+        ),
         bodyMedium =
-            TextStyle(
-                fontFamily = NunitoFontFamily,
-                fontWeight = FontWeight.Normal,
-                fontSize = 14.sp,
-                lineHeight = 20.sp,
-            ),
+        TextStyle(
+            fontFamily = NunitoFontFamily,
+            fontWeight = FontWeight.Normal,
+            fontSize = 14.sp,
+            lineHeight = 20.sp,
+        ),
         bodySmall =
-            TextStyle(
-                fontFamily = NunitoFontFamily,
-                fontWeight = FontWeight.Normal,
-                fontSize = 12.sp,
-                lineHeight = 16.sp,
-            ),
+        TextStyle(
+            fontFamily = NunitoFontFamily,
+            fontWeight = FontWeight.Normal,
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
+        ),
         labelLarge =
-            TextStyle(
-                fontFamily = NunitoFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 14.sp,
-                lineHeight = 20.sp,
-            ),
+        TextStyle(
+            fontFamily = NunitoFontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 14.sp,
+            lineHeight = 20.sp,
+        ),
         labelMedium =
-            TextStyle(
-                fontFamily = NunitoFontFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 12.sp,
-                lineHeight = 16.sp,
-                fontFeatureSettings = "tnum",
-            ),
+        TextStyle(
+            fontFamily = NunitoFontFamily,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
+            fontFeatureSettings = "tnum",
+        ),
         labelSmall =
-            TextStyle(
-                fontFamily = NunitoFontFamily,
-                fontWeight = FontWeight.Medium,
-                fontSize = 11.sp,
-                lineHeight = 14.sp,
-                fontFeatureSettings = "tnum",
-            ),
+        TextStyle(
+            fontFamily = NunitoFontFamily,
+            fontWeight = FontWeight.Medium,
+            fontSize = 11.sp,
+            lineHeight = 14.sp,
+            fontFeatureSettings = "tnum",
+        ),
     )

@@ -89,106 +89,98 @@ data class YarnSkeinEntity(
     val notes: String,
 )
 
-fun ProjectEntity.toDomain(): CounterProject =
-    CounterProject(
-        id = id,
-        title = title,
-        craftType = runCatching { CraftType.valueOf(craftType) }.getOrDefault(CraftType.KNITTING),
-        currentRow = currentRow,
-        targetRows = targetRows,
-        currentStitches = currentStitches,
-        needleOrHookLabel = needleOrHookLabel,
-        yarnLabel = yarnLabel,
-        updatedAtEpochMs = updatedAtEpochMs,
-    )
+fun ProjectEntity.toDomain(): CounterProject = CounterProject(
+    id = id,
+    title = title,
+    craftType = runCatching { CraftType.valueOf(craftType) }.getOrDefault(CraftType.KNITTING),
+    currentRow = currentRow,
+    targetRows = targetRows,
+    currentStitches = currentStitches,
+    needleOrHookLabel = needleOrHookLabel,
+    yarnLabel = yarnLabel,
+    updatedAtEpochMs = updatedAtEpochMs,
+)
 
-fun CounterProject.toEntity(): ProjectEntity =
-    ProjectEntity(
-        id = id,
-        title = title,
-        craftType = craftType.name,
-        currentRow = currentRow,
-        targetRows = targetRows,
-        currentStitches = currentStitches,
-        needleOrHookLabel = needleOrHookLabel,
-        yarnLabel = yarnLabel,
-        updatedAtEpochMs = updatedAtEpochMs,
-    )
+fun CounterProject.toEntity(): ProjectEntity = ProjectEntity(
+    id = id,
+    title = title,
+    craftType = craftType.name,
+    currentRow = currentRow,
+    targetRows = targetRows,
+    currentStitches = currentStitches,
+    needleOrHookLabel = needleOrHookLabel,
+    yarnLabel = yarnLabel,
+    updatedAtEpochMs = updatedAtEpochMs,
+)
 
-fun LinkedCounterEntity.toDomain(): LinkedCounter =
-    LinkedCounter(
-        id = id,
-        projectId = projectId,
-        name = name,
-        currentValue = currentValue,
-        repeatLength = repeatLength,
-        completedRepeats = completedRepeats,
-        isLinkedToPrimary = isLinkedToPrimary,
-        stepPerRow = stepPerRow,
-        resetOnRepeat = resetOnRepeat,
-    )
+fun LinkedCounterEntity.toDomain(): LinkedCounter = LinkedCounter(
+    id = id,
+    projectId = projectId,
+    name = name,
+    currentValue = currentValue,
+    repeatLength = repeatLength,
+    completedRepeats = completedRepeats,
+    isLinkedToPrimary = isLinkedToPrimary,
+    stepPerRow = stepPerRow,
+    resetOnRepeat = resetOnRepeat,
+)
 
-fun LinkedCounter.toEntity(): LinkedCounterEntity =
-    LinkedCounterEntity(
-        id = id,
-        projectId = projectId,
-        name = name,
-        currentValue = currentValue,
-        repeatLength = repeatLength,
-        completedRepeats = completedRepeats,
-        isLinkedToPrimary = isLinkedToPrimary,
-        stepPerRow = stepPerRow,
-        resetOnRepeat = resetOnRepeat,
-    )
+fun LinkedCounter.toEntity(): LinkedCounterEntity = LinkedCounterEntity(
+    id = id,
+    projectId = projectId,
+    name = name,
+    currentValue = currentValue,
+    repeatLength = repeatLength,
+    completedRepeats = completedRepeats,
+    isLinkedToPrimary = isLinkedToPrimary,
+    stepPerRow = stepPerRow,
+    resetOnRepeat = resetOnRepeat,
+)
 
-fun MilestoneNoteEntity.toDomain(): RowMilestoneNote =
-    RowMilestoneNote(
-        id = id,
-        projectId = projectId,
-        triggerRow = triggerRow,
-        title = title,
-        instruction = instruction,
-        isCompleted = isCompleted,
-    )
+fun MilestoneNoteEntity.toDomain(): RowMilestoneNote = RowMilestoneNote(
+    id = id,
+    projectId = projectId,
+    triggerRow = triggerRow,
+    title = title,
+    instruction = instruction,
+    isCompleted = isCompleted,
+)
 
-fun RowMilestoneNote.toEntity(): MilestoneNoteEntity =
-    MilestoneNoteEntity(
-        id = id,
-        projectId = projectId,
-        triggerRow = triggerRow,
-        title = title,
-        instruction = instruction,
-        isCompleted = isCompleted,
-    )
+fun RowMilestoneNote.toEntity(): MilestoneNoteEntity = MilestoneNoteEntity(
+    id = id,
+    projectId = projectId,
+    triggerRow = triggerRow,
+    title = title,
+    instruction = instruction,
+    isCompleted = isCompleted,
+)
 
-fun YarnSkeinEntity.toDomain(): YarnSkein =
-    YarnSkein(
-        id = id,
-        brandName = brandName,
-        colorway = colorway,
-        dyeLot = dyeLot,
-        weightCategory = runCatching { YarnWeightCategory.valueOf(weightCategory) }.getOrDefault(YarnWeightCategory.DK),
-        fiberContent = fiberContent,
-        totalSkeins = totalSkeins,
-        remainingSkeins = remainingSkeins,
-        metersPerSkein = metersPerSkein,
-        gramsPerSkein = gramsPerSkein,
-        allocatedProjectId = allocatedProjectId,
-        notes = notes,
-    )
+fun YarnSkeinEntity.toDomain(): YarnSkein = YarnSkein(
+    id = id,
+    brandName = brandName,
+    colorway = colorway,
+    dyeLot = dyeLot,
+    weightCategory = runCatching { YarnWeightCategory.valueOf(weightCategory) }.getOrDefault(YarnWeightCategory.DK),
+    fiberContent = fiberContent,
+    totalSkeins = totalSkeins,
+    remainingSkeins = remainingSkeins,
+    metersPerSkein = metersPerSkein,
+    gramsPerSkein = gramsPerSkein,
+    allocatedProjectId = allocatedProjectId,
+    notes = notes,
+)
 
-fun YarnSkein.toEntity(): YarnSkeinEntity =
-    YarnSkeinEntity(
-        id = id,
-        brandName = brandName,
-        colorway = colorway,
-        dyeLot = dyeLot,
-        weightCategory = weightCategory.name,
-        fiberContent = fiberContent,
-        totalSkeins = totalSkeins,
-        remainingSkeins = remainingSkeins,
-        metersPerSkein = metersPerSkein,
-        gramsPerSkein = gramsPerSkein,
-        allocatedProjectId = allocatedProjectId,
-        notes = notes,
-    )
+fun YarnSkein.toEntity(): YarnSkeinEntity = YarnSkeinEntity(
+    id = id,
+    brandName = brandName,
+    colorway = colorway,
+    dyeLot = dyeLot,
+    weightCategory = weightCategory.name,
+    fiberContent = fiberContent,
+    totalSkeins = totalSkeins,
+    remainingSkeins = remainingSkeins,
+    metersPerSkein = metersPerSkein,
+    gramsPerSkein = gramsPerSkein,
+    allocatedProjectId = allocatedProjectId,
+    notes = notes,
+)

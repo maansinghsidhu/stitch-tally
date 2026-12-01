@@ -87,11 +87,11 @@ fun YarnStashScreen(
                     title = "Offline Yarn Stash & Dye-Lot Vault",
                     description = "Track every skein, dye lot, fiber weight, remaining yardage, and allocation.",
                     highlights =
-                        listOf(
-                            "Filter inventory by yarn weight (Lace to Super Bulky)",
-                            "Tap -0.5 / +0.5 skein buttons as you knit or crochet",
-                            "Export Printable Project Card PDF & full JSON backups",
-                        ),
+                    listOf(
+                        "Filter inventory by yarn weight (Lace to Super Bulky)",
+                        "Tap -0.5 / +0.5 skein buttons as you knit or crochet",
+                        "Export Printable Project Card PDF & full JSON backups",
+                    ),
                     onEnableProPreview = onEnableProPreview,
                 )
             }
@@ -137,10 +137,7 @@ fun YarnStashScreen(
 }
 
 @Composable
-private fun StashHeaderRow(
-    isPro: Boolean,
-    onAddClick: () -> Unit,
-) {
+private fun StashHeaderRow(isPro: Boolean, onAddClick: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -170,10 +167,7 @@ private fun StashHeaderRow(
 }
 
 @Composable
-private fun StashWeightFilterRow(
-    selected: YarnWeightCategory?,
-    onSelect: (YarnWeightCategory?) -> Unit,
-) {
+private fun StashWeightFilterRow(selected: YarnWeightCategory?, onSelect: (YarnWeightCategory?) -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -194,11 +188,7 @@ private fun StashWeightFilterRow(
 }
 
 @Composable
-private fun StashSummaryCard(
-    totalSkeins: Double,
-    totalDistanceLabel: String,
-    onExportPdfCard: () -> Unit,
-) {
+private fun StashSummaryCard(totalSkeins: Double, totalDistanceLabel: String, onExportPdfCard: () -> Unit) {
     Surface(
         color = MaterialTheme.colorScheme.secondaryContainer,
         shape = MaterialTheme.shapes.large,
@@ -323,11 +313,7 @@ private fun SkeinMetaAndActions(
 }
 
 @Composable
-private fun AddYarnSkeinDialog(
-    activeProjectId: Long?,
-    onDismiss: () -> Unit,
-    onAdd: (NewYarnSkeinDraft) -> Unit,
-) {
+private fun AddYarnSkeinDialog(activeProjectId: Long?, onDismiss: () -> Unit, onAdd: (NewYarnSkeinDraft) -> Unit) {
     var brand by remember { mutableStateOf("") }
     var colorway by remember { mutableStateOf("") }
     var dyeLot by remember { mutableStateOf("") }

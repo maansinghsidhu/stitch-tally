@@ -18,9 +18,7 @@ import kotlinx.coroutines.withContext
  * Automatically falls back to the deterministic local [OfflinePatternAiHeuristic] when
  * `src/play/google-services.json` is not yet provisioned or the device is offline.
  */
-class PlatformAiAdvisorRepository(
-    private val context: Context,
-) : AiAdvisorRepository {
+class PlatformAiAdvisorRepository(private val context: Context) : AiAdvisorRepository {
     private val isFirebaseReady: Boolean
         get() = FirebaseApp.getApps(context).isNotEmpty()
 
@@ -69,10 +67,7 @@ class PlatformAiAdvisorRepository(
         return generateWithGeminiOrFallback(prompt, localBaseline)
     }
 
-    private suspend fun generateWithGeminiOrFallback(
-        prompt: String,
-        fallback: AiAdvisorResponse,
-    ): AiAdvisorResponse =
+    private suspend fun generateWithGeminiOrFallback(prompt: String, fallback: AiAdvisorResponse): AiAdvisorResponse =
         withContext(Dispatchers.IO) {
             runCatching {
                 val model =
