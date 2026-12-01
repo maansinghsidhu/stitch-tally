@@ -1,0 +1,13 @@
+package io.appfactory.stitchtally.platform
+
+import android.content.Context
+
+object FlavorPlatformFactory {
+    fun createAccountAuthRepository(context: Context): AccountAuthRepository {
+        @Suppress("UNUSED_EXPRESSION")
+        context
+        return PlatformAccountAuthRepository()
+    }
+
+    fun createAiAdvisorRepository(context: Context): AiAdvisorRepository = PlatformAiAdvisorRepository(context)
+}

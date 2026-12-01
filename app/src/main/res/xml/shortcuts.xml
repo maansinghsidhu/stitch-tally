@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="resume_project"
+        android:enabled="true"
+        android:icon="@android:drawable/ic_media_play"
+        android:shortcutShortLabel="@string/shortcut_resume_short"
+        android:shortcutLongLabel="@string/shortcut_resume_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="io.appfactory.stitchtally"
+            android:targetClass="io.appfactory.stitchtally.MainActivity">
+            <extra android:name="io.appfactory.stitchtally.EXTRA_START_TAB" android:value="counter" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="gauge_calc"
+        android:enabled="true"
+        android:icon="@android:drawable/ic_menu_edit"
+        android:shortcutShortLabel="@string/shortcut_gauge_short"
+        android:shortcutLongLabel="@string/shortcut_gauge_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="io.appfactory.stitchtally"
+            android:targetClass="io.appfactory.stitchtally.MainActivity">
+            <extra android:name="io.appfactory.stitchtally.EXTRA_START_TAB" android:value="tools" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="yarn_stash"
+        android:enabled="true"
+        android:icon="@android:drawable/ic_menu_agenda"
+        android:shortcutShortLabel="@string/shortcut_stash_short"
+        android:shortcutLongLabel="@string/shortcut_stash_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="io.appfactory.stitchtally"
+            android:targetClass="io.appfactory.stitchtally.MainActivity">
+            <extra android:name="io.appfactory.stitchtally.EXTRA_START_TAB" android:value="stash" />
+        </intent>
+    </shortcut>
+</shortcuts>

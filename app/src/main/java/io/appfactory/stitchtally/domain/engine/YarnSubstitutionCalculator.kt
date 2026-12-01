@@ -1,0 +1,106 @@
+package io.appfactory.stitchtally.domain.engine
+
+import io.appfactory.stitchtally.domain.model.YarnWeightCategory
+import kotlin.math.abs
+import kotlin.math.ceil
+
+enum class CompatibilityRating(val label: String) {
+    EXACT_MATCH("Exact Weight Match"),
+    CLOSE_SWATCH("Close Match — Swatch First"),
+    HOLD_DOUBLE("Consider Holding Double"),
+    MISMATCH("Significant Weight Mismatch"),
+}
+
+data class YarnSubInput(
+    val patternWeight: YarnWeightCategory,
+    val patternMetersPerSkein: Int,
+    val patternSkeinsRequired: Double,
+    val patternMetersPer100g: Int = patternWeight.typicalMetersPer100g,
+    val subWeight: YarnWeightCategory,
+    val subMetersPerSkein: Int,
+    val subMetersPer100g: Int = subWeight.typicalMetersPer100g,
+    val includeSafetyBuffer: Boolean = true,
+)
+
+data class YarnSubResult(
+    val isValid: Boolean,
+    val errorMessage: String? = null,
+    val totalPatternMeters: Int = 0,
+    val adjustedSubMeters: Int = 0,
+    val skeinsToBuy: Int = 0,
+    val gristRatioPercent: Double = 100.0,
+    val compatibility: CompatibilityRating = CompatibilityRating.EXACT_MATCH,
+    val drapeGuidance: String = "",
+)
+
+/**
+ * Pure-Kotlin Yarn Substitution & Total Project Yardage Estimator (Pro Feature).
+ * Compares yarn grist (meters per 100g) and calculates exact skeins needed with optional 10% buffer.
+ */
+object YarnSubstitutionCalculator {
+    private const val SAFETY_BUFFER_PERCENT = 110
+
+    fun estimate(input: YarnSubInput): YarnSubResult {
+        if (!hasValidPositiveInputs(input)) {
+            return YarnSubResult(
+                isValid = false,
+                errorMessage = "Enter positive skein counts and meterage values.",
+            )
+        }
+
+        val totalPatternMeters = ceil(input.patternMetersPerSkein * input.patternSkeinsRequired).toInt()
+        val gristRatio = input.subMetersPer100g.toDouble() / input.patternMetersPer100g.toDouble()
+        val gristPercent = gristRatio * 100.0
+
+        val adjustedMeters =
+            if (input.includeSafetyBuffer) {
+                ((totalPatternMeters * SAFETY_BUFFER_PERCENT) + 99) / 100
+            } else {
+                totalPatternMeters
+            }
+        val skeinsToBuy = ceil(adjustedMeters.toDouble() / input.subMetersPerSkein.toDouble()).toInt().coerceAtLeast(1)
+
+        val (rating, guidance) = evaluateCompatibility(gristRatio, input.patternWeight, input.subWeight)
+
+        return YarnSubResult(
+            isValid = true,
+            totalPatternMeters = totalPatternMeters,
+            adjustedSubMeters = adjustedMeters,
+            skeinsToBuy = skeinsToBuy,
+            gristRatioPercent = gristPercent,
+            compatibility = rating,
+            drapeGuidance = guidance,
+        )
+    }
+
+    private fun hasValidPositiveInputs(input: YarnSubInput): Boolean {
+        val patternValid =
+            input.patternMetersPerSkein > 0 &&
+                input.patternSkeinsRequired > 0.0 &&
+                input.patternMetersPer100g > 0
+        val subValid = input.subMetersPerSkein > 0 && input.subMetersPer100g > 0
+        return patternValid && subValid
+    }
+
+    private fun evaluateCompatibility(
+        gristRatio: Double,
+        patternWeight: YarnWeightCategory,
+        subWeight: YarnWeightCategory,
+    ): Pair<CompatibilityRating, String> {
+        val diffFromOne = abs(gristRatio - 1.0)
+        return when {
+            diffFromOne <= 0.12 && abs(patternWeight.code - subWeight.code) <= 1 ->
+                CompatibilityRating.EXACT_MATCH to
+                    "Grist closely matches (${(gristRatio * 100).toInt()}%). Expect nearly identical stitch definition."
+            gristRatio in 1.75..2.35 ->
+                CompatibilityRating.HOLD_DOUBLE to
+                    "Substitute yarn is ~2x finer — hold two strands together (double total meterage) to hit gauge."
+            diffFromOne <= 0.28 ->
+                CompatibilityRating.CLOSE_SWATCH to
+                    "Moderate grist difference (${(gristRatio * 100).toInt()}%). Swatch and adjust needle size 0.5 mm."
+            else ->
+                CompatibilityRating.MISMATCH to
+                    "Large weight gap between ${patternWeight.label} and ${subWeight.label}. Recalculate garment gauge."
+        }
+    }
+}
