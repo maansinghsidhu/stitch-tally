@@ -7,6 +7,7 @@ import io.appfactory.stitchtally.data.repository.CraftExtrasRepository
 import io.appfactory.stitchtally.data.repository.StitchTallyRepository
 import io.appfactory.stitchtally.platform.AccountAuthRepository
 import io.appfactory.stitchtally.platform.AiAdvisorRepository
+import io.appfactory.stitchtally.platform.CloudSyncRepository
 import io.appfactory.stitchtally.platform.EntitlementRepository
 import io.appfactory.stitchtally.platform.FlavorPlatformFactory
 import io.appfactory.stitchtally.platform.LocalPreviewEntitlementRepository
@@ -40,6 +41,9 @@ class AppContainer(context: Context) {
     }
     val accountAuthRepository: AccountAuthRepository by lazy {
         FlavorPlatformFactory.createAccountAuthRepository(appContext)
+    }
+    val cloudSyncRepository: CloudSyncRepository by lazy {
+        FlavorPlatformFactory.createCloudSyncRepository(appContext)
     }
     val aiAdvisorRepository: AiAdvisorRepository by lazy {
         FlavorPlatformFactory.createAiAdvisorRepository(appContext)

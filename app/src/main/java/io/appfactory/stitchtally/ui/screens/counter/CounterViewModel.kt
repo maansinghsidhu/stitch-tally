@@ -49,6 +49,7 @@ enum class CounterUiFlag {
     TOGGLE_KEEP_AWAKE,
     DISMISS_TIP,
     DISMISS_BANNER,
+    DELETE_ACTIVE_PROJECT,
 }
 
 data class CounterUiState(
@@ -267,6 +268,14 @@ class CounterViewModel(
                 CounterUiFlag.DISMISS_BANNER -> {
                     milestoneBanner.value = null
                     toastMessage.value = null
+                }
+                CounterUiFlag.DELETE_ACTIVE_PROJECT -> {
+                    val project = uiState.value.activeProject ?: return@launch
+                    undoStack.value = emptyList()
+                    milestoneBanner.value = null
+                    stitchRepository.deleteProject(project.id)
+                    toastMessage.value = "Deleted \"${project.title}\""
+                    refreshWidget()
                 }
             }
         }

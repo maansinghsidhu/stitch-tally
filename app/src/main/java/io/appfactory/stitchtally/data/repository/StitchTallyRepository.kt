@@ -118,6 +118,89 @@ class StitchTallyRepository(
         milestones = milestoneDao.getAllMilestonesSync().map { it.toDomain() },
         yarnStash = yarnStashDao.getAllYarnSync().map { it.toDomain() },
     )
+
+    suspend fun restoreFromBackupPayload(payload: StitchTallyBackupPayload): Int = rowMutationMutex.withLock {
+        val (projectIdMap, insertedProjectIds, restoredProjects) = restoreProjects(projectDao, payload)
+        restoreCountersAndMilestones(linkedCounterDao, milestoneDao, payload, projectIdMap, insertedProjectIds)
+        val restoredSkeins = restoreYarnSkeins(yarnStashDao, payload, projectIdMap)
+
+        val currentActive = preferencesRepository.getSync().activeProjectId
+        if (currentActive <= 0L) {
+            projectDao.getProjectsSync().firstOrNull()?.let { first ->
+                preferencesRepository.setActiveProjectId(first.id)
+            }
+        }
+        restoredProjects + restoredSkeins
+    }
+}
+
+private suspend fun restoreProjects(
+    projectDao: ProjectDao,
+    payload: StitchTallyBackupPayload,
+): Triple<Map<Long, Long>, Set<Long>, Int> {
+    val existingProjects = projectDao.getProjectsSync()
+    val projectIdMap = mutableMapOf<Long, Long>()
+    val insertedProjectIds = mutableSetOf<Long>()
+    var restored = 0
+    payload.projects.forEach { project ->
+        val duplicate =
+            existingProjects.firstOrNull {
+                it.title == project.title && it.updatedAtEpochMs == project.updatedAtEpochMs
+            }
+        if (duplicate != null) {
+            projectIdMap[project.id] = duplicate.id
+        } else {
+            val newId = projectDao.insertProject(project.copy(id = 0L).toEntity())
+            projectIdMap[project.id] = newId
+            insertedProjectIds += project.id
+            restored += 1
+        }
+    }
+    return Triple(projectIdMap, insertedProjectIds, restored)
+}
+
+private suspend fun restoreCountersAndMilestones(
+    linkedCounterDao: LinkedCounterDao,
+    milestoneDao: MilestoneDao,
+    payload: StitchTallyBackupPayload,
+    projectIdMap: Map<Long, Long>,
+    insertedProjectIds: Set<Long>,
+) {
+    payload.linkedCounters.forEach { counter ->
+        val mappedId = projectIdMap[counter.projectId]
+        if (mappedId != null && counter.projectId in insertedProjectIds) {
+            linkedCounterDao.insertLinkedCounter(counter.copy(id = 0L, projectId = mappedId).toEntity())
+        }
+    }
+    payload.milestones.forEach { note ->
+        val mappedId = projectIdMap[note.projectId]
+        if (mappedId != null && note.projectId in insertedProjectIds) {
+            milestoneDao.insertMilestone(note.copy(id = 0L, projectId = mappedId).toEntity())
+        }
+    }
+}
+
+private suspend fun restoreYarnSkeins(
+    yarnStashDao: YarnStashDao,
+    payload: StitchTallyBackupPayload,
+    projectIdMap: Map<Long, Long>,
+): Int {
+    val existingSkeins = yarnStashDao.getAllYarnSync()
+    var restored = 0
+    payload.yarnStash.forEach { skein ->
+        val duplicate =
+            existingSkeins.any {
+                it.brandName == skein.brandName &&
+                    it.colorway == skein.colorway &&
+                    it.dyeLot == skein.dyeLot
+            }
+        if (!duplicate) {
+            val mappedProject = skein.allocatedProjectId?.let { projectIdMap[it] }
+            yarnStashDao.insertSkein(skein.copy(id = 0L, allocatedProjectId = mappedProject).toEntity())
+            restored += 1
+        }
+    }
+    return restored
 }
 
 private suspend fun seedStarterCountersAndNotes(

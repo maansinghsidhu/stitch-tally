@@ -2,22 +2,23 @@ StitchTally is the ultimate offline knitting and crochet companion designed for 
 
 Key Features - Free Tier:
 • Unlimited offline projects with custom tracking
-• Linked repeat and shaping counters
 • Giant Tactile Stitch-Tap Ring with haptics and undo
+• Linked repeat and shaping counters
 • Screen-awake and volume-key hands-free mode
 • Even Increase/Decrease Stitch Spacing Calculator
 • Gauge Swatch & US-Metric-UK Hook/Needle Converter
 • Glance Home Screen Widget and App Shortcuts
+• JSON Backup & Import
 
-Key Features - Pro Tier (Free vs Pro Preview in Settings):
+Key Features - Pro Tier:
 • Row-by-Row Pattern Notes and Milestone Alerts
-• Offline Yarn Stash Inventory and tracking
-• Yarn Substitution and Yardage Estimator
-• Printable Project Card PDF/JSON Backup Export
+• Yarn Stash & Dye-Lot Vault
+• Yarn Substitution Estimator and Yardage Calculator
+• Printable PDF Project Cards Export
 • AI Pattern & Yarn-Sub Helper
 
 Privacy & Open Source Guarantee:
-• 100% offline functionality with zero mandatory sign-up
+• 100% offline core functionality with zero mandatory sign-up
 • Zero ads, zero trackers, zero telemetry
 • Apache 2.0 open-source codebase
-• Dual foss and play flavor builds
+• Dual `foss` (100% offline F-Droid build) and `play` flavors (with optional Google Sign-In / encrypted cloud backup and Gemini AI assistance)

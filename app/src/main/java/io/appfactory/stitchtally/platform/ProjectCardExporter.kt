@@ -98,6 +98,20 @@ object ProjectCardExporter {
         }
     }
 
+    suspend fun clearExportCache(context: Context): Int = withContext(Dispatchers.IO) {
+        val exportDir = File(context.cacheDir, "exports")
+        if (!exportDir.exists()) {
+            0
+        } else {
+            val files = exportDir.listFiles().orEmpty()
+            var removed = 0
+            files.forEach { file ->
+                if (file.delete()) removed += 1
+            }
+            removed
+        }
+    }
+
     fun buildShareIntent(context: Context, file: File, mimeType: String, title: String): Intent {
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
         val sendIntent =

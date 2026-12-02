@@ -10,8 +10,25 @@ appId: io.appfactory.stitchtally
 - extendedWaitUntil:
     visible: "Atelier Settings"
     timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: "section_developer_preview"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: "section_developer_preview"
+- scrollUntilVisible:
+    element:
+      id: "pro_preview_switch"
+    direction: DOWN
+    timeout: 10000
 - tapOn:
     id: "pro_preview_switch"
+- scrollUntilVisible:
+    element:
+      id: "chip_theme_dark"
+    direction: UP
+    timeout: 15000
 - tapOn:
     id: "chip_theme_dark"
 - tapOn:

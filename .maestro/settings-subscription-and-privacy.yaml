@@ -1,0 +1,58 @@
+appId: io.appfactory.stitchtally
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "StitchTally"
+    timeout: 30000
+- tapOn:
+    id: "nav_settings"
+- extendedWaitUntil:
+    visible: "Atelier Settings"
+    timeout: 10000
+- assertVisible: "Offline Atelier & Local Privacy"
+- scrollUntilVisible:
+    element:
+      id: "btn_open_subscription"
+    direction: DOWN
+    timeout: 10000
+- assertVisible: "Manage Plan & Compare Features"
+- tapOn:
+    id: "btn_open_subscription"
+- extendedWaitUntil:
+    visible: "StitchTally Plans"
+    timeout: 10000
+- assertVisible: "Included in Free Forever"
+- scrollUntilVisible:
+    element: "Unlocked with StitchTally Pro"
+    direction: DOWN
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: "btn_sub_privacy"
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: "btn_sub_privacy"
+- extendedWaitUntil:
+    visible:
+      id: "btn_close_legal_dialog"
+    timeout: 10000
+- assertVisible: "Privacy Policy"
+- tapOn:
+    id: "btn_close_legal_dialog"
+- extendedWaitUntil:
+    notVisible:
+      id: "btn_close_legal_dialog"
+    timeout: 5000
+- takeScreenshot: "06-subscription-plans"
+- scrollUntilVisible:
+    element:
+      id: "btn_subscription_back"
+    direction: UP
+    timeout: 10000
+- tapOn:
+    id: "btn_subscription_back"
+- extendedWaitUntil:
+    visible: "Atelier Settings"
+    timeout: 10000

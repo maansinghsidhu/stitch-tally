@@ -2,6 +2,7 @@ package io.appfactory.stitchtally.ui.screens.settings
 
 import android.app.Activity
 import android.content.Context
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -18,14 +19,23 @@ import io.appfactory.stitchtally.domain.model.YarnWeightCategory
 import io.appfactory.stitchtally.platform.AccountAuthRepository
 import io.appfactory.stitchtally.platform.AccountState
 import io.appfactory.stitchtally.platform.AppTier
+import io.appfactory.stitchtally.platform.AuthMethod
+import io.appfactory.stitchtally.platform.CloudSyncRepository
+import io.appfactory.stitchtally.platform.CloudSyncStatus
 import io.appfactory.stitchtally.platform.EntitlementRepository
-import io.appfactory.stitchtally.platform.ProjectCardExporter
+import io.appfactory.stitchtally.platform.EntitlementSource
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+
+enum class LegalDocumentType(val title: String) {
+    PRIVACY_POLICY("Privacy Policy"),
+    TERMS_OF_SERVICE("Terms of Service"),
+    OPEN_SOURCE_LICENSES("Open-Source Licenses"),
+}
 
 data class NewYarnSkeinDraft(
     val brandName: String,
@@ -52,12 +62,59 @@ sealed interface SettingsPreferenceAction {
     data class SetUnit(val unit: MeasurementUnit) : SettingsPreferenceAction
 }
 
+sealed interface DataExportAction {
+    data class ExportJson(val context: Context) : DataExportAction
+
+    data class ImportJson(val context: Context, val uri: Uri) : DataExportAction
+
+    data class ExportPdfCard(val context: Context) : DataExportAction
+
+    data class ClearCache(val context: Context) : DataExportAction
+}
+
+sealed interface AuthAction {
+    data class SignInWithGoogle(val activity: Activity?) : AuthAction
+
+    data class SignInWithEmail(val email: String, val password: String) : AuthAction
+
+    data class SignUpWithEmail(val email: String, val password: String, val displayName: String) : AuthAction
+
+    data class SendPasswordReset(val email: String) : AuthAction
+
+    data object SyncCloudNow : AuthAction
+
+    data class RestoreCloudBackup(val context: Context? = null) : AuthAction
+
+    data object SignOut : AuthAction
+
+    data object RequestDeleteAccount : AuthAction
+
+    data class ReauthAndDelete(val activity: Activity?, val password: String = "") : AuthAction
+
+    data object DismissReauth : AuthAction
+
+    data object ClearAuthMessages : AuthAction
+}
+
+data class AuthUiFlags(
+    val isBusy: Boolean = false,
+    val errorMessage: String? = null,
+    val infoMessage: String? = null,
+    val pendingReauthMethod: AuthMethod? = null,
+    val authCompletedEvent: Int = 0,
+)
+
 data class AtelierSettingsUiState(
     val projects: List<CounterProject> = emptyList(),
     val yarnStash: List<YarnSkein> = emptyList(),
     val preferences: StitchPreferences = StitchPreferences(),
     val tier: AppTier = AppTier.FREE,
+    val entitlementSource: EntitlementSource = EntitlementSource.DEFAULT_FREE,
+    val isBillingLive: Boolean = false,
     val accountState: AccountState = AccountState.SignedOut,
+    val syncStatus: CloudSyncStatus = CloudSyncStatus.Idle,
+    val supportsCloudAuth: Boolean = false,
+    val authFlags: AuthUiFlags = AuthUiFlags(),
     val statusMessage: String? = null,
 )
 
@@ -66,9 +123,20 @@ class AtelierSettingsViewModel(
     private val craftExtrasRepository: CraftExtrasRepository,
     private val preferencesRepository: StitchPreferencesRepository,
     private val entitlementRepository: EntitlementRepository,
-    private val accountAuthRepository: AccountAuthRepository,
+    accountAuthRepository: AccountAuthRepository,
+    cloudSyncRepository: CloudSyncRepository,
 ) : ViewModel() {
     private val statusMessage = MutableStateFlow<String?>(null)
+    private val authFlags = MutableStateFlow(AuthUiFlags())
+    private val authCoordinator =
+        AtelierAuthCoordinator(
+            scope = viewModelScope,
+            stitchRepository = stitchRepository,
+            accountAuthRepository = accountAuthRepository,
+            cloudSyncRepository = cloudSyncRepository,
+            authFlags = authFlags,
+            statusMessage = statusMessage,
+        )
 
     private val coreFlow =
         combine(
@@ -79,25 +147,39 @@ class AtelierSettingsViewModel(
             Triple(projects, stash, prefs)
         }
 
-    val uiState: StateFlow<AtelierSettingsUiState> =
+    private val platformFlow =
         combine(
-            coreFlow,
             entitlementRepository.tier,
+            entitlementRepository.source,
             accountAuthRepository.accountState,
-            statusMessage,
-        ) { core, tier, account, status ->
+            cloudSyncRepository.syncStatus,
+        ) { tier, source, account, sync ->
+            PlatformSnapshot(tier, source, account, sync)
+        }
+
+    val uiState: StateFlow<AtelierSettingsUiState> =
+        combine(coreFlow, platformFlow, authFlags, statusMessage) { core, platform, flags, status ->
             AtelierSettingsUiState(
                 projects = core.first,
                 yarnStash = core.second,
                 preferences = core.third,
-                tier = tier,
-                accountState = account,
+                tier = platform.tier,
+                entitlementSource = platform.source,
+                isBillingLive = entitlementRepository.isBillingLive,
+                accountState = platform.account,
+                syncStatus = platform.sync,
+                supportsCloudAuth = accountAuthRepository.supportsCloudAuth,
+                authFlags = flags,
                 statusMessage = status,
             )
         }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000L),
-            initialValue = AtelierSettingsUiState(),
+            initialValue =
+            AtelierSettingsUiState(
+                supportsCloudAuth = accountAuthRepository.supportsCloudAuth,
+                isBillingLive = entitlementRepository.isBillingLive,
+            ),
         )
 
     fun addYarnSkein(draft: NewYarnSkeinDraft) {
@@ -125,13 +207,27 @@ class AtelierSettingsViewModel(
     fun mutateSkein(skein: YarnSkein, delta: Double = 0.0, delete: Boolean = false) {
         viewModelScope.launch {
             craftExtrasRepository.mutateYarnSkein(skein = skein, deltaSkeins = delta, delete = delete)
+            if (delete) statusMessage.value = "Removed ${skein.brandName} from Yarn Stash"
         }
     }
 
     fun setProPreviewEnabled(enabled: Boolean) {
         viewModelScope.launch {
             entitlementRepository.setPreviewTier(if (enabled) AppTier.PRO else AppTier.FREE)
-            statusMessage.value = if (enabled) "Pro Preview enabled" else "Switched to Free tier"
+            statusMessage.value = if (enabled) "StitchTally Pro unlocked" else "Switched to StitchTally Free"
+        }
+    }
+
+    fun restorePurchases() {
+        viewModelScope.launch {
+            entitlementRepository.refreshEntitlements()
+            val tier = entitlementRepository.tier.value
+            statusMessage.value =
+                if (tier == AppTier.PRO) {
+                    "StitchTally Pro access restored on this device."
+                } else {
+                    "No active Play subscription found yet."
+                }
         }
     }
 
@@ -148,71 +244,31 @@ class AtelierSettingsViewModel(
         }
     }
 
-    fun handleAccountAction(signIn: Boolean, activity: Activity? = null) {
-        viewModelScope.launch {
-            if (signIn) {
-                accountAuthRepository
-                    .signIn(activity)
-                    .onSuccess { statusMessage.value = "Signed in as ${it.displayName}" }
-                    .onFailure { statusMessage.value = "Sign-in unavailable: ${it.message ?: "offline"}" }
-            } else {
-                accountAuthRepository.signOut()
-                statusMessage.value = "Signed out of optional profile"
-            }
-        }
+    fun handleAuthAction(action: AuthAction) {
+        authCoordinator.handleAction(action)
     }
 
-    fun exportJsonBackup(context: Context) {
+    fun handleExportAction(action: DataExportAction) {
         viewModelScope.launch {
-            val payload = stitchRepository.buildBackupPayload()
-            ProjectCardExporter
-                .exportJsonBackup(context, payload)
-                .onSuccess { file ->
-                    val intent =
-                        ProjectCardExporter.buildShareIntent(
-                            context = context,
-                            file = file,
-                            mimeType = "application/json",
-                            title = "Export StitchTally JSON Backup",
-                        )
-                    runCatching { context.startActivity(intent) }
-                    statusMessage.value = "Exported JSON backup (${payload.projects.size} projects)"
-                }.onFailure { statusMessage.value = "Backup export failed: ${it.message}" }
-        }
-    }
-
-    fun exportActiveProjectCardPdf(context: Context) {
-        viewModelScope.launch {
-            val project = stitchRepository.getActiveProjectSync() ?: return@launch
-            val counters = craftExtrasRepository.getLinkedCountersSync(project.id)
-            val milestones = craftExtrasRepository.getMilestonesSync(project.id)
-            val allocated = craftExtrasRepository.getAllYarnSync().filter { it.allocatedProjectId == project.id }
-            ProjectCardExporter
-                .exportPrintableProjectCardPdf(
-                    context = context,
-                    project = project,
-                    counters = counters,
-                    milestones = milestones,
-                    allocatedYarn = allocated,
-                ).onSuccess { file ->
-                    val intent =
-                        ProjectCardExporter.buildShareIntent(
-                            context = context,
-                            file = file,
-                            mimeType = "application/pdf",
-                            title = "Share ${project.title} Project Card PDF",
-                        )
-                    runCatching { context.startActivity(intent) }
-                    statusMessage.value = "Generated PDF card for ${project.title}"
-                }.onFailure {
-                    statusMessage.value = "PDF export failed: ${it.message}"
-                }
+            AtelierExportHelper.handleAction(
+                action = action,
+                stitchRepository = stitchRepository,
+                craftExtrasRepository = craftExtrasRepository,
+                statusMessage = statusMessage,
+            )
         }
     }
 
     fun clearStatusMessage() {
         statusMessage.value = null
     }
+
+    private data class PlatformSnapshot(
+        val tier: AppTier,
+        val source: EntitlementSource,
+        val account: AccountState,
+        val sync: CloudSyncStatus,
+    )
 
     companion object {
         fun factory(context: Context): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
@@ -225,6 +281,7 @@ class AtelierSettingsViewModel(
                     preferencesRepository = container.preferencesRepository,
                     entitlementRepository = container.entitlementRepository,
                     accountAuthRepository = container.accountAuthRepository,
+                    cloudSyncRepository = container.cloudSyncRepository,
                 ) as T
             }
         }

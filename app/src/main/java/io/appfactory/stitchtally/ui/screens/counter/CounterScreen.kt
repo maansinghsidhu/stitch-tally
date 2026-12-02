@@ -27,6 +27,7 @@ import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -46,8 +47,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.appfactory.stitchtally.domain.model.CounterProject
@@ -64,6 +68,7 @@ fun CounterScreen(
     state: CounterUiState,
     onSelectProject: (Long) -> Unit,
     onCreateProject: (NewProjectDraft) -> Unit,
+    onDeleteActiveProject: () -> Unit,
     onStepRow: (Int) -> Unit,
     onUndo: () -> Unit,
     onAddLinkedCounter: (String, Int, Boolean) -> Unit,
@@ -75,6 +80,7 @@ fun CounterScreen(
     modifier: Modifier = Modifier,
 ) {
     var showNewProjectDialog by rememberSaveable { mutableStateOf(false) }
+    var showDeleteProjectDialog by rememberSaveable { mutableStateOf(false) }
     var showAddCounterDialog by rememberSaveable { mutableStateOf(false) }
     var showAddMilestoneDialog by rememberSaveable { mutableStateOf(false) }
 
@@ -112,6 +118,7 @@ fun CounterScreen(
                     onEnableProPreview = onEnableProPreview,
                     onOpenAddCounter = { showAddCounterDialog = true },
                     onOpenAddMilestone = { showAddMilestoneDialog = true },
+                    onOpenDeleteProject = { showDeleteProjectDialog = true },
                 )
             activeProjectItems(
                 state = state,
@@ -121,19 +128,86 @@ fun CounterScreen(
         }
     }
 
+    CounterDialogsHost(
+        state = state,
+        showNewProjectDialog = showNewProjectDialog,
+        showDeleteProjectDialog = showDeleteProjectDialog,
+        showAddCounterDialog = showAddCounterDialog,
+        showAddMilestoneDialog = showAddMilestoneDialog,
+        onDismissNew = { showNewProjectDialog = false },
+        onCreateProject = onCreateProject,
+        onDismissDelete = { showDeleteProjectDialog = false },
+        onConfirmDelete = {
+            showDeleteProjectDialog = false
+            onDeleteActiveProject()
+        },
+        onDismissAddCounter = { showAddCounterDialog = false },
+        onAddLinkedCounter = onAddLinkedCounter,
+        onDismissAddMilestone = { showAddMilestoneDialog = false },
+        onAddMilestone = onAddMilestone,
+    )
+}
+
+@Composable
+private fun CounterDialogsHost(
+    state: CounterUiState,
+    showNewProjectDialog: Boolean,
+    showDeleteProjectDialog: Boolean,
+    showAddCounterDialog: Boolean,
+    showAddMilestoneDialog: Boolean,
+    onDismissNew: () -> Unit,
+    onCreateProject: (NewProjectDraft) -> Unit,
+    onDismissDelete: () -> Unit,
+    onConfirmDelete: () -> Unit,
+    onDismissAddCounter: () -> Unit,
+    onAddLinkedCounter: (String, Int, Boolean) -> Unit,
+    onDismissAddMilestone: () -> Unit,
+    onAddMilestone: (Int, String, String) -> Unit,
+) {
     if (showNewProjectDialog) {
-        NewProjectDialog(onDismiss = { showNewProjectDialog = false }, onCreate = onCreateProject)
+        NewProjectDialog(onDismiss = onDismissNew, onCreate = onCreateProject)
+    }
+    if (showDeleteProjectDialog && state.activeProject != null) {
+        DeleteProjectConfirmDialog(
+            projectTitle = state.activeProject.title,
+            onDismiss = onDismissDelete,
+            onConfirm = onConfirmDelete,
+        )
     }
     if (showAddCounterDialog) {
-        AddLinkedCounterDialog(onDismiss = { showAddCounterDialog = false }, onAdd = onAddLinkedCounter)
+        AddLinkedCounterDialog(onDismiss = onDismissAddCounter, onAdd = onAddLinkedCounter)
     }
     if (showAddMilestoneDialog && state.activeProject != null && state.tier == AppTier.PRO) {
         AddMilestoneDialog(
             defaultRow = state.activeProject.currentRow,
-            onDismiss = { showAddMilestoneDialog = false },
+            onDismiss = onDismissAddMilestone,
             onAdd = onAddMilestone,
         )
     }
+}
+
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+private fun DeleteProjectConfirmDialog(projectTitle: String, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    AlertDialog(
+        modifier = Modifier.semantics { testTagsAsResourceId = true },
+        onDismissRequest = onDismiss,
+        title = { Text("Delete Project?") },
+        text = {
+            Text(
+                "Remove \"$projectTitle\" and its linked repeat counters and row notes?",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = onConfirm, modifier = Modifier.testTag("btn_confirm_delete_project")) {
+                Text("Delete", color = MaterialTheme.colorScheme.error)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        },
+    )
 }
 
 private data class ActiveProjectCallbacks(
@@ -145,6 +219,7 @@ private data class ActiveProjectCallbacks(
     val onEnableProPreview: () -> Unit,
     val onOpenAddCounter: () -> Unit,
     val onOpenAddMilestone: () -> Unit,
+    val onOpenDeleteProject: () -> Unit,
 )
 
 private fun LazyListScope.activeProjectItems(
@@ -167,6 +242,7 @@ private fun LazyListScope.activeProjectItems(
             project = activeProject,
             keepAwake = state.preferences.keepScreenAwake,
             onToggleKeepAwake = { callbacks.onUiFlag(CounterUiFlag.TOGGLE_KEEP_AWAKE) },
+            onDeleteProject = callbacks.onOpenDeleteProject,
         )
     }
     if (matchingMilestone != null) {
@@ -300,7 +376,12 @@ private fun AtelierOnboardingTip(onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun ActiveProjectMetaStrip(project: CounterProject, keepAwake: Boolean, onToggleKeepAwake: () -> Unit) {
+private fun ActiveProjectMetaStrip(
+    project: CounterProject,
+    keepAwake: Boolean,
+    onToggleKeepAwake: () -> Unit,
+    onDeleteProject: () -> Unit,
+) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -327,6 +408,9 @@ private fun ActiveProjectMetaStrip(project: CounterProject, keepAwake: Boolean, 
             leadingIcon = { Icon(Icons.Rounded.LightMode, contentDescription = null, modifier = Modifier.size(16.dp)) },
             modifier = Modifier.testTag("chip_keep_awake"),
         )
+        IconButton(onClick = onDeleteProject, modifier = Modifier.size(48.dp).testTag("btn_delete_project")) {
+            Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete ${project.title}")
+        }
     }
 }
 
@@ -388,6 +472,7 @@ private fun LinkedCounterCard(counter: LinkedCounter, onAction: (LinkedCounterAc
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
                 Text(
@@ -461,7 +546,12 @@ private fun MilestonesSection(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Pattern Row Notes", style = MaterialTheme.typography.titleLarge, maxLines = 1)
+                Text(
+                    text = "Pattern Row Notes",
+                    style = MaterialTheme.typography.titleLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 ProBadgePill()
             }
             if (tier == AppTier.PRO) {

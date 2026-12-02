@@ -1,1 +1,1 @@
-Offline knitting & crochet row counter, repeat tracker, gauge calc & yarn stash.
+Precision offline knitting row counter, repeat tracker & yarn stash.
