@@ -8,7 +8,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToKey
-import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import io.appfactory.stitchtally.domain.engine.StitchTallyBackupPayload
 import io.appfactory.stitchtally.domain.model.CounterProject
 import io.appfactory.stitchtally.platform.AccountState
@@ -33,16 +33,14 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
-import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h891dp")
 class PlayAuthAndCloudSyncTest {
     @get:Rule
     val composeRule = createComposeRule()
 
     @Test
-    fun authScreenPlayModeSupportsGoogleEmailToggleResetAndOfflineEscape() {
+    fun authScreenPlayModeSupportsGoogleEmailSignInAndOfflineEscape() {
         val dispatched = mutableListOf<AuthAction>()
         var dismissedOffline = false
 
@@ -61,8 +59,8 @@ class PlayAuthAndCloudSyncTest {
         assertTrue(dispatched.any { it is AuthAction.SignInWithGoogle })
 
         composeRule.onNodeWithTag("input_auth_name").assertDoesNotExist()
-        composeRule.onNodeWithTag("input_auth_email").performScrollTo().performTextInput("crafter@stitch.test")
-        composeRule.onNodeWithTag("input_auth_password").performScrollTo().performTextInput("yarn1234")
+        composeRule.onNodeWithTag("input_auth_email").performScrollTo().performTextReplacement("crafter@stitch.test")
+        composeRule.onNodeWithTag("input_auth_password").performScrollTo().performTextReplacement("yarn1234")
         composeRule.onNodeWithTag("btn_auth_submit_email").performScrollTo().performClick()
         assertTrue(
             dispatched.any {
@@ -72,30 +70,65 @@ class PlayAuthAndCloudSyncTest {
             },
         )
 
-        composeRule.onNodeWithTag("btn_forgot_password").performScrollTo().performClick()
-        composeRule.onNodeWithText("Reset Password").assertIsDisplayed()
-        composeRule.onNodeWithTag("btn_confirm_reset_password").performClick()
-        assertTrue(
-            dispatched.any {
-                it is AuthAction.SendPasswordReset && it.email == "crafter@stitch.test"
-            },
-        )
+        composeRule.onNodeWithTag("btn_continue_offline").performScrollTo().performClick()
+        assertTrue(dismissedOffline)
+    }
+
+    @Test
+    fun authScreenPlayModeSupportsCreateAccountToggleAndSubmit() {
+        val dispatched = mutableListOf<AuthAction>()
+
+        composeRule.setContent {
+            StitchTallyTheme {
+                AuthScreen(
+                    supportsCloudAuth = true,
+                    authFlags = AuthUiFlags(),
+                    onAuthAction = { dispatched += it },
+                    onDismissOffline = {},
+                )
+            }
+        }
 
         composeRule.onNodeWithTag("auth_mode_sign_up").performScrollTo().performClick()
-        composeRule.waitForIdle()
         composeRule.onNodeWithTag("auth_mode_sign_up").assertIsSelected()
-        composeRule.onNodeWithTag("input_auth_name").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("btn_forgot_password").assertDoesNotExist()
-        composeRule.onNodeWithTag("input_auth_name").performTextInput("Merino Maker")
+        composeRule.onNodeWithTag("input_auth_name").performScrollTo().performTextReplacement("Merino Maker")
+        composeRule.onNodeWithTag("input_auth_email").performScrollTo().performTextReplacement("maker@stitch.test")
+        composeRule.onNodeWithTag("input_auth_password").performScrollTo().performTextReplacement("yarn1234")
         composeRule.onNodeWithTag("btn_auth_submit_email").performScrollTo().performClick()
         assertTrue(
             dispatched.any {
-                it is AuthAction.SignUpWithEmail && it.displayName == "Merino Maker"
+                it is AuthAction.SignUpWithEmail &&
+                    it.displayName == "Merino Maker" &&
+                    it.email == "maker@stitch.test"
             },
         )
+    }
 
-        composeRule.onNodeWithTag("btn_continue_offline").performScrollTo().performClick()
-        assertTrue(dismissedOffline)
+    @Test
+    fun authScreenPlayModeSupportsForgotPasswordDialog() {
+        val dispatched = mutableListOf<AuthAction>()
+
+        composeRule.setContent {
+            StitchTallyTheme {
+                AuthScreen(
+                    supportsCloudAuth = true,
+                    authFlags = AuthUiFlags(),
+                    onAuthAction = { dispatched += it },
+                    onDismissOffline = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("btn_forgot_password").performScrollTo().performClick()
+        composeRule.onNodeWithText("Reset Password").assertIsDisplayed()
+        composeRule.onNodeWithTag("input_reset_email").performTextReplacement("reset@stitch.test")
+        composeRule.onNodeWithTag("btn_confirm_reset_password").performClick()
+        assertTrue(
+            dispatched.any {
+                it is AuthAction.SendPasswordReset && it.email == "reset@stitch.test"
+            },
+        )
     }
 
     @Test
