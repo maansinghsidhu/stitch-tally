@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -34,15 +35,13 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -286,23 +285,38 @@ private fun OrDivider() {
 
 @Composable
 private fun AuthModeSelector(isCreateAccount: Boolean, onSelectMode: (Boolean) -> Unit) {
-    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-        SegmentedButton(
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        FilterChip(
             selected = !isCreateAccount,
             onClick = { onSelectMode(false) },
-            shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-            modifier = Modifier.testTag("auth_mode_sign_in"),
-        ) {
-            Text("Sign In", maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        SegmentedButton(
+            label = {
+                Text(
+                    text = "Sign In",
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            },
+            modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("auth_mode_sign_in"),
+        )
+        FilterChip(
             selected = isCreateAccount,
             onClick = { onSelectMode(true) },
-            shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-            modifier = Modifier.testTag("auth_mode_sign_up"),
-        ) {
-            Text("Create Account", maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
+            label = {
+                Text(
+                    text = "Create Account",
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            },
+            modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("auth_mode_sign_up"),
+        )
     }
 }
 
