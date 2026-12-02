@@ -89,13 +89,16 @@ fun YarnStashScreen(
             selectedWeight = selectedWeight,
             isMetric = isMetric,
             totalLabel = totalLabel,
-            onSelectWeight = { selectedWeight = it },
-            onAddClick = { showAddDialog = true },
-            onExportPdfCard = onExportPdfCard,
-            onEnableProPreview = onEnableProPreview,
-            onMutate = { skein, delta, delete ->
-                if (delete) pendingDeleteSkein = skein else onMutateSkein(skein, delta, false)
-            },
+            callbacks =
+            StashListCallbacks(
+                onSelectWeight = { selectedWeight = it },
+                onAddClick = { showAddDialog = true },
+                onExportPdfCard = onExportPdfCard,
+                onEnableProPreview = onEnableProPreview,
+                onMutate = { skein, delta, delete ->
+                    if (delete) pendingDeleteSkein = skein else onMutateSkein(skein, delta, false)
+                },
+            ),
         )
     }
 
@@ -138,20 +141,24 @@ private fun YarnStashDialogs(
     }
 }
 
+private data class StashListCallbacks(
+    val onSelectWeight: (YarnWeightCategory?) -> Unit,
+    val onAddClick: () -> Unit,
+    val onExportPdfCard: () -> Unit,
+    val onEnableProPreview: () -> Unit,
+    val onMutate: (YarnSkein, Double, Boolean) -> Unit,
+)
+
 private fun androidx.compose.foundation.lazy.LazyListScope.stashListContent(
     state: AtelierSettingsUiState,
     filtered: List<YarnSkein>,
     selectedWeight: YarnWeightCategory?,
     isMetric: Boolean,
     totalLabel: String,
-    onSelectWeight: (YarnWeightCategory?) -> Unit,
-    onAddClick: () -> Unit,
-    onExportPdfCard: () -> Unit,
-    onEnableProPreview: () -> Unit,
-    onMutate: (YarnSkein, Double, Boolean) -> Unit,
+    callbacks: StashListCallbacks,
 ) {
     item(key = "stash_header") {
-        StashHeaderRow(isPro = state.tier == AppTier.PRO, onAddClick = onAddClick)
+        StashHeaderRow(isPro = state.tier == AppTier.PRO, onAddClick = callbacks.onAddClick)
     }
     if (state.tier != AppTier.PRO) {
         item(key = "stash_pro_gate") {
@@ -164,7 +171,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.stashListContent(
                     "Tap -0.5 / +0.5 skein buttons as you knit or crochet",
                     "Export Printable Project Card PDF & full JSON backups",
                 ),
-                onEnableProPreview = onEnableProPreview,
+                onEnableProPreview = callbacks.onEnableProPreview,
             )
         }
     } else {
@@ -172,11 +179,11 @@ private fun androidx.compose.foundation.lazy.LazyListScope.stashListContent(
             StashSummaryCard(
                 totalSkeins = filtered.sumOf { it.remainingSkeins },
                 totalDistanceLabel = totalLabel,
-                onExportPdfCard = onExportPdfCard,
+                onExportPdfCard = callbacks.onExportPdfCard,
             )
         }
         item(key = "stash_weight_filter") {
-            StashWeightFilterRow(selected = selectedWeight, onSelect = onSelectWeight)
+            StashWeightFilterRow(selected = selectedWeight, onSelect = callbacks.onSelectWeight)
         }
         if (filtered.isEmpty()) {
             item(key = "stash_empty") {
@@ -192,7 +199,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.stashListContent(
                     skein = skein,
                     allocatedProjectTitle = state.projects.firstOrNull { it.id == skein.allocatedProjectId }?.title,
                     isMetric = isMetric,
-                    onMutate = { delta, delete -> onMutate(skein, delta, delete) },
+                    onMutate = { delta, delete -> callbacks.onMutate(skein, delta, delete) },
                 )
             }
         }

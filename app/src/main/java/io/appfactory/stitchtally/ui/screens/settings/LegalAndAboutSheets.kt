@@ -31,12 +31,6 @@ import io.appfactory.stitchtally.BuildConfig
 import io.appfactory.stitchtally.platform.AuthMethod
 import io.appfactory.stitchtally.platform.DistributionInfo
 
-enum class LegalDocumentType(val title: String) {
-    PRIVACY_POLICY("Privacy Policy"),
-    TERMS_OF_SERVICE("Terms of Service"),
-    OPEN_SOURCE_LICENSES("Open-Source Licenses"),
-}
-
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun LegalDocumentDialog(type: LegalDocumentType, onDismiss: () -> Unit) {

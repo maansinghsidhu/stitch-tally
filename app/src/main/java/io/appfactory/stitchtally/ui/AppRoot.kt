@@ -38,6 +38,7 @@ import io.appfactory.stitchtally.ui.screens.counter.CounterViewModel
 import io.appfactory.stitchtally.ui.screens.settings.AtelierSettingsUiState
 import io.appfactory.stitchtally.ui.screens.settings.AtelierSettingsViewModel
 import io.appfactory.stitchtally.ui.screens.settings.AuthAction
+import io.appfactory.stitchtally.ui.screens.settings.DataExportAction
 import io.appfactory.stitchtally.ui.screens.settings.LegalDocumentDialog
 import io.appfactory.stitchtally.ui.screens.settings.LegalDocumentType
 import io.appfactory.stitchtally.ui.screens.settings.SettingsScreen
@@ -47,12 +48,6 @@ import io.appfactory.stitchtally.ui.screens.tools.ToolsScreen
 import io.appfactory.stitchtally.ui.screens.tools.ToolsUiState
 import io.appfactory.stitchtally.ui.screens.tools.ToolsViewModel
 import io.appfactory.stitchtally.ui.theme.StitchTallyTheme
-
-enum class AtelierModalRoute {
-    NONE,
-    AUTH,
-    SUBSCRIPTION,
-}
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -309,7 +304,7 @@ private fun StitchDestinationHost(
                 state = counterState,
                 onSelectProject = counterVm::selectProject,
                 onCreateProject = counterVm::createProject,
-                onDeleteActiveProject = counterVm::deleteActiveProject,
+                onDeleteActiveProject = { counterVm.handleUiFlag(CounterUiFlag.DELETE_ACTIVE_PROJECT) },
                 onStepRow = counterVm::stepPrimaryRow,
                 onUndo = counterVm::undoLastRowStep,
                 onAddLinkedCounter = counterVm::addLinkedCounter,
@@ -335,7 +330,7 @@ private fun StitchDestinationHost(
                 state = settingsState,
                 onAddSkein = settingsVm::addYarnSkein,
                 onMutateSkein = settingsVm::mutateSkein,
-                onExportPdfCard = { settingsVm.exportActiveProjectCardPdf(context) },
+                onExportPdfCard = { settingsVm.handleExportAction(DataExportAction.ExportPdfCard(context)) },
                 onEnableProPreview = onOpenSubscription,
                 modifier = modifier,
             )
@@ -347,10 +342,10 @@ private fun StitchDestinationHost(
                 onAuthAction = settingsVm::handleAuthAction,
                 onOpenAuth = onOpenAuth,
                 onOpenSubscription = onOpenSubscription,
-                onExportJson = { settingsVm.exportJsonBackup(context) },
-                onImportJson = { uri -> settingsVm.importJsonBackup(context, uri) },
-                onExportPdf = { settingsVm.exportActiveProjectCardPdf(context) },
-                onClearCache = { settingsVm.clearExportCache(context) },
+                onExportJson = { settingsVm.handleExportAction(DataExportAction.ExportJson(context)) },
+                onImportJson = { uri -> settingsVm.handleExportAction(DataExportAction.ImportJson(context, uri)) },
+                onExportPdf = { settingsVm.handleExportAction(DataExportAction.ExportPdfCard(context)) },
+                onClearCache = { settingsVm.handleExportAction(DataExportAction.ClearCache(context)) },
                 onOpenLegal = onOpenLegal,
                 modifier = modifier,
             )

@@ -11,7 +11,6 @@ import io.appfactory.stitchtally.data.preferences.StitchPreferences
 import io.appfactory.stitchtally.data.preferences.StitchPreferencesRepository
 import io.appfactory.stitchtally.data.repository.CraftExtrasRepository
 import io.appfactory.stitchtally.data.repository.StitchTallyRepository
-import io.appfactory.stitchtally.domain.engine.ProjectBackupSerializer
 import io.appfactory.stitchtally.domain.model.CounterProject
 import io.appfactory.stitchtally.domain.model.MeasurementUnit
 import io.appfactory.stitchtally.domain.model.ThemePreference
@@ -25,16 +24,18 @@ import io.appfactory.stitchtally.platform.CloudSyncRepository
 import io.appfactory.stitchtally.platform.CloudSyncStatus
 import io.appfactory.stitchtally.platform.EntitlementRepository
 import io.appfactory.stitchtally.platform.EntitlementSource
-import io.appfactory.stitchtally.platform.ProjectCardExporter
-import io.appfactory.stitchtally.platform.StitchTallyWidgetUpdater
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+
+enum class LegalDocumentType(val title: String) {
+    PRIVACY_POLICY("Privacy Policy"),
+    TERMS_OF_SERVICE("Terms of Service"),
+    OPEN_SOURCE_LICENSES("Open-Source Licenses"),
+}
 
 data class NewYarnSkeinDraft(
     val brandName: String,
@@ -59,6 +60,16 @@ sealed interface SettingsPreferenceAction {
     data class SetHaptics(val enabled: Boolean) : SettingsPreferenceAction
 
     data class SetUnit(val unit: MeasurementUnit) : SettingsPreferenceAction
+}
+
+sealed interface DataExportAction {
+    data class ExportJson(val context: Context) : DataExportAction
+
+    data class ImportJson(val context: Context, val uri: Uri) : DataExportAction
+
+    data class ExportPdfCard(val context: Context) : DataExportAction
+
+    data class ClearCache(val context: Context) : DataExportAction
 }
 
 sealed interface AuthAction {
@@ -147,12 +158,7 @@ class AtelierSettingsViewModel(
         }
 
     val uiState: StateFlow<AtelierSettingsUiState> =
-        combine(
-            coreFlow,
-            platformFlow,
-            authFlags,
-            statusMessage,
-        ) { core, platform, flags, status ->
+        combine(coreFlow, platformFlow, authFlags, statusMessage) { core, platform, flags, status ->
             AtelierSettingsUiState(
                 projects = core.first,
                 yarnStash = core.second,
@@ -201,17 +207,14 @@ class AtelierSettingsViewModel(
     fun mutateSkein(skein: YarnSkein, delta: Double = 0.0, delete: Boolean = false) {
         viewModelScope.launch {
             craftExtrasRepository.mutateYarnSkein(skein = skein, deltaSkeins = delta, delete = delete)
-            if (delete) {
-                statusMessage.value = "Removed ${skein.brandName} from Yarn Stash"
-            }
+            if (delete) statusMessage.value = "Removed ${skein.brandName} from Yarn Stash"
         }
     }
 
     fun setProPreviewEnabled(enabled: Boolean) {
         viewModelScope.launch {
             entitlementRepository.setPreviewTier(if (enabled) AppTier.PRO else AppTier.FREE)
-            statusMessage.value =
-                if (enabled) "StitchTally Pro unlocked" else "Switched to StitchTally Free"
+            statusMessage.value = if (enabled) "StitchTally Pro unlocked" else "Switched to StitchTally Free"
         }
     }
 
@@ -245,88 +248,14 @@ class AtelierSettingsViewModel(
         authCoordinator.handleAction(action)
     }
 
-    fun exportJsonBackup(context: Context) {
+    fun handleExportAction(action: DataExportAction) {
         viewModelScope.launch {
-            val payload = stitchRepository.buildBackupPayload()
-            ProjectCardExporter
-                .exportJsonBackup(context, payload)
-                .onSuccess { file ->
-                    val intent =
-                        ProjectCardExporter.buildShareIntent(
-                            context = context,
-                            file = file,
-                            mimeType = "application/json",
-                            title = "Export StitchTally JSON Backup",
-                        )
-                    runCatching { context.startActivity(intent) }
-                    statusMessage.value = "Exported JSON backup (${payload.projects.size} projects)"
-                }.onFailure { statusMessage.value = "Backup export failed: ${it.message}" }
-        }
-    }
-
-    fun importJsonBackup(context: Context, uri: Uri) {
-        viewModelScope.launch {
-            val rawText =
-                withContext(Dispatchers.IO) {
-                    runCatching {
-                        context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-                    }.getOrNull()
-                }
-            if (rawText.isNullOrBlank()) {
-                statusMessage.value = "Could not read selected backup file."
-                return@launch
-            }
-            ProjectBackupSerializer
-                .decodeBackup(rawText)
-                .onSuccess { payload ->
-                    val restored = stitchRepository.restoreFromBackupPayload(payload)
-                    StitchTallyWidgetUpdater.refreshAll(context)
-                    statusMessage.value =
-                        if (restored > 0) {
-                            "Restored $restored item(s) from JSON backup"
-                        } else {
-                            "All projects and skeins in this backup are already on device"
-                        }
-                }.onFailure {
-                    statusMessage.value = "Invalid StitchTally backup JSON file."
-                }
-        }
-    }
-
-    fun exportActiveProjectCardPdf(context: Context) {
-        viewModelScope.launch {
-            val project = stitchRepository.getActiveProjectSync() ?: return@launch
-            val counters = craftExtrasRepository.getLinkedCountersSync(project.id)
-            val milestones = craftExtrasRepository.getMilestonesSync(project.id)
-            val allocated = craftExtrasRepository.getAllYarnSync().filter { it.allocatedProjectId == project.id }
-            ProjectCardExporter
-                .exportPrintableProjectCardPdf(
-                    context = context,
-                    project = project,
-                    counters = counters,
-                    milestones = milestones,
-                    allocatedYarn = allocated,
-                ).onSuccess { file ->
-                    val intent =
-                        ProjectCardExporter.buildShareIntent(
-                            context = context,
-                            file = file,
-                            mimeType = "application/pdf",
-                            title = "Share ${project.title} Project Card PDF",
-                        )
-                    runCatching { context.startActivity(intent) }
-                    statusMessage.value = "Generated PDF card for ${project.title}"
-                }.onFailure {
-                    statusMessage.value = "PDF export failed: ${it.message}"
-                }
-        }
-    }
-
-    fun clearExportCache(context: Context) {
-        viewModelScope.launch {
-            val removed = ProjectCardExporter.clearExportCache(context)
-            statusMessage.value =
-                if (removed > 0) "Cleared $removed temporary export file(s)" else "Export cache is already clean"
+            AtelierExportHelper.handleAction(
+                action = action,
+                stitchRepository = stitchRepository,
+                craftExtrasRepository = craftExtrasRepository,
+                statusMessage = statusMessage,
+            )
         }
     }
 

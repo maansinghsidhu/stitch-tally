@@ -14,3 +14,9 @@ enum class StitchDestination(val route: String, val label: String, val icon: Ima
     STASH(LaunchExtras.TAB_STASH, "Stash", Icons.Rounded.Inventory2, "nav_stash"),
     SETTINGS(LaunchExtras.TAB_SETTINGS, "Settings", Icons.Rounded.Settings, "nav_settings"),
 }
+
+enum class AtelierModalRoute {
+    NONE,
+    AUTH,
+    SUBSCRIPTION,
+}
