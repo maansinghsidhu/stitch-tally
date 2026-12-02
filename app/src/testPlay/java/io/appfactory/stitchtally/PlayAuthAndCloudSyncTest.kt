@@ -1,6 +1,7 @@
 package io.appfactory.stitchtally
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -32,8 +33,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w411dp-h891dp")
 class PlayAuthAndCloudSyncTest {
     @get:Rule
     val composeRule = createComposeRule()
@@ -80,6 +83,7 @@ class PlayAuthAndCloudSyncTest {
 
         composeRule.onNodeWithTag("auth_mode_sign_up").performScrollTo().performClick()
         composeRule.waitForIdle()
+        composeRule.onNodeWithTag("auth_mode_sign_up").assertIsSelected()
         composeRule.onNodeWithTag("input_auth_name").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("btn_forgot_password").assertDoesNotExist()
         composeRule.onNodeWithTag("input_auth_name").performTextInput("Merino Maker")
