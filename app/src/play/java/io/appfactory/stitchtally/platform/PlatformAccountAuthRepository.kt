@@ -197,7 +197,9 @@ class PlatformAccountAuthRepository(private val context: Context) : AccountAuthR
         if (isFirebaseConfigured) {
             runCatching { tenantAuth().signOut() }
         }
-        clearCredentialStateBestEffort(context)
+        if (isGoogleSignInConfigured) {
+            clearCredentialStateBestEffort(context)
+        }
         _accountState.value = AccountState.SignedOut
     }
 

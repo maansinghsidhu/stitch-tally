@@ -79,6 +79,7 @@ class PlayAuthAndCloudSyncTest {
         )
 
         composeRule.onNodeWithTag("auth_mode_sign_up").performScrollTo().performClick()
+        composeRule.waitForIdle()
         composeRule.onNodeWithTag("input_auth_name").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("btn_forgot_password").assertDoesNotExist()
         composeRule.onNodeWithTag("input_auth_name").performTextInput("Merino Maker")

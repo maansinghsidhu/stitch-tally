@@ -20,6 +20,7 @@ import com.google.firebase.auth.FirebaseAuthWeakPasswordException
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeoutOrNull
 
 internal object FirebaseAuthHelpers {
     const val MIN_PASSWORD_LENGTH = 6
@@ -38,8 +39,10 @@ internal object FirebaseAuthHelpers {
     }
 
     suspend fun clearCredentialStateBestEffort(context: Context) {
-        runCatching {
-            CredentialManager.create(context).clearCredentialState(ClearCredentialStateRequest())
+        withTimeoutOrNull(1_500L) {
+            runCatching {
+                CredentialManager.create(context).clearCredentialState(ClearCredentialStateRequest())
+            }
         }
     }
 
