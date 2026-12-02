@@ -70,10 +70,7 @@ class AtelierSettingsViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun createSubject(
-        scope: CoroutineScope,
-        eventLog: MutableList<String> = mutableListOf(),
-    ): SubjectBundle {
+    private fun createSubject(scope: CoroutineScope, eventLog: MutableList<String> = mutableListOf()): SubjectBundle {
         val prefsStore =
             PreferenceDataStoreFactory.create(scope = scope) {
                 File(tempDir, "prefs.preferences_pb")

@@ -12,9 +12,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-class FakeAccountAuthRepository(
-    private val eventLog: MutableList<String> = mutableListOf(),
-) : AccountAuthRepository {
+class FakeAccountAuthRepository(private val eventLog: MutableList<String> = mutableListOf()) : AccountAuthRepository {
     private val _accountState = MutableStateFlow<AccountState>(AccountState.SignedOut)
     override val accountState: StateFlow<AccountState> = _accountState.asStateFlow()
     override val isFirebaseConfigured: Boolean = true
@@ -107,9 +105,7 @@ class FakeAccountAuthRepository(
     }
 }
 
-class FakeCloudSyncRepository(
-    private val eventLog: MutableList<String> = mutableListOf(),
-) : CloudSyncRepository {
+class FakeCloudSyncRepository(private val eventLog: MutableList<String> = mutableListOf()) : CloudSyncRepository {
     private val _syncStatus = MutableStateFlow<CloudSyncStatus>(CloudSyncStatus.Idle)
     override val syncStatus: StateFlow<CloudSyncStatus> = _syncStatus.asStateFlow()
     override val isCloudSyncSupported: Boolean = true
