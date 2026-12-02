@@ -71,32 +71,37 @@ private fun YarnSubEstimatorCard(state: ToolsUiState, onUpdateForm: ((ToolsUiSta
                 )
                 ProBadgePill()
             }
-            Text("Pattern Weight", style = MaterialTheme.typography.labelMedium)
-            Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                YarnWeightCategory.entries.forEach { weight ->
-                    FilterChip(
-                        selected = state.subPatternWeight == weight,
-                        onClick = { onUpdateForm { it.copy(subPatternWeight = weight) } },
-                        label = { Text(weight.name.lowercase().replaceFirstChar(Char::uppercase), maxLines = 1) },
-                    )
-                }
-            }
+            YarnWeightFilterStrip(
+                label = "Pattern Weight",
+                selected = state.subPatternWeight,
+                onSelect = { w -> onUpdateForm { it.copy(subPatternWeight = w) } },
+            )
+            YarnWeightFilterStrip(
+                label = "Substitute Yarn Weight",
+                selected = state.subAltWeight,
+                onSelect = { w -> onUpdateForm { it.copy(subAltWeight = w) } },
+            )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = state.subPatternSkeins,
                     onValueChange = { v -> onUpdateForm { it.copy(subPatternSkeins = v) } },
-                    label = { Text("Pattern Skeins") },
+                    label = { Text("Pat Skeins") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    singleLine = true,
+                    modifier = Modifier.weight(1f),
+                )
+                OutlinedTextField(
+                    value = state.subPatternMeters,
+                    onValueChange = { v -> onUpdateForm { it.copy(subPatternMeters = v.filter(Char::isDigit)) } },
+                    label = { Text("Pat m/sk") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
                     modifier = Modifier.weight(1f),
                 )
                 OutlinedTextField(
                     value = state.subAltMeters,
                     onValueChange = { v -> onUpdateForm { it.copy(subAltMeters = v.filter(Char::isDigit)) } },
-                    label = { Text("Sub m/skein") },
+                    label = { Text("Sub m/sk") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
                     modifier = Modifier.weight(1f),
@@ -123,6 +128,27 @@ private fun YarnSubEstimatorCard(state: ToolsUiState, onUpdateForm: ((ToolsUiSta
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun YarnWeightFilterStrip(
+    label: String,
+    selected: YarnWeightCategory,
+    onSelect: (YarnWeightCategory) -> Unit,
+) {
+    Text(label, style = MaterialTheme.typography.labelMedium)
+    Row(
+        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        YarnWeightCategory.entries.forEach { weight ->
+            FilterChip(
+                selected = selected == weight,
+                onClick = { onSelect(weight) },
+                label = { Text(weight.name.lowercase().replaceFirstChar(Char::uppercase), maxLines = 1) },
+            )
         }
     }
 }

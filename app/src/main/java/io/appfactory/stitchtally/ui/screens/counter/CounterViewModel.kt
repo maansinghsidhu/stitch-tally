@@ -166,6 +166,17 @@ class CounterViewModel(
         }
     }
 
+    fun deleteActiveProject() {
+        val project = uiState.value.activeProject ?: return
+        viewModelScope.launch {
+            undoStack.value = emptyList()
+            milestoneBanner.value = null
+            stitchRepository.deleteProject(project.id)
+            toastMessage.value = "Deleted \"${project.title}\""
+            refreshWidget()
+        }
+    }
+
     fun stepPrimaryRow(delta: Int) {
         val state = uiState.value
         val project = state.activeProject ?: return

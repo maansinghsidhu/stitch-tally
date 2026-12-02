@@ -70,6 +70,7 @@ fun YarnStashScreen(
 ) {
     var selectedWeight by rememberSaveable { mutableStateOf<YarnWeightCategory?>(null) }
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
+    var pendingDeleteSkein by remember { mutableStateOf<YarnSkein?>(null) }
 
     val filtered =
         if (selectedWeight == null) state.yarnStash else state.yarnStash.filter { it.weightCategory == selectedWeight }
@@ -82,65 +83,144 @@ fun YarnStashScreen(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item(key = "stash_header") {
-            StashHeaderRow(isPro = state.tier == AppTier.PRO, onAddClick = { showAddDialog = true })
-        }
-        if (state.tier != AppTier.PRO) {
-            item(key = "stash_pro_gate") {
-                ProPreviewGateCard(
-                    title = "Offline Yarn Stash & Dye-Lot Vault",
-                    description = "Track every skein, dye lot, fiber weight, remaining yardage, and allocation.",
-                    highlights =
-                    listOf(
-                        "Filter inventory by yarn weight (Lace to Super Bulky)",
-                        "Tap -0.5 / +0.5 skein buttons as you knit or crochet",
-                        "Export Printable Project Card PDF & full JSON backups",
-                    ),
-                    onEnableProPreview = onEnableProPreview,
-                )
-            }
-        } else {
-            item(key = "stash_summary") {
-                StashSummaryCard(
-                    totalSkeins = filtered.sumOf { it.remainingSkeins },
-                    totalDistanceLabel = totalLabel,
-                    onExportPdfCard = onExportPdfCard,
-                )
-            }
-            item(key = "stash_weight_filter") {
-                StashWeightFilterRow(selected = selectedWeight, onSelect = { selectedWeight = it })
-            }
-            if (filtered.isEmpty()) {
-                item(key = "stash_empty") {
-                    Text(
-                        text = "No skeins in this filter yet. Tap Add Yarn to log your first dye lot.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            } else {
-                items(items = filtered, key = { "skein_${it.id}" }) { skein ->
-                    YarnSkeinCard(
-                        skein = skein,
-                        allocatedProjectTitle = state.projects.firstOrNull { it.id == skein.allocatedProjectId }?.title,
-                        isMetric = isMetric,
-                        onMutate = { delta, delete -> onMutateSkein(skein, delta, delete) },
-                    )
-                }
-            }
-        }
+        stashListContent(
+            state = state,
+            filtered = filtered,
+            selectedWeight = selectedWeight,
+            isMetric = isMetric,
+            totalLabel = totalLabel,
+            onSelectWeight = { selectedWeight = it },
+            onAddClick = { showAddDialog = true },
+            onExportPdfCard = onExportPdfCard,
+            onEnableProPreview = onEnableProPreview,
+            onMutate = { skein, delta, delete ->
+                if (delete) pendingDeleteSkein = skein else onMutateSkein(skein, delta, false)
+            },
+        )
     }
 
+    YarnStashDialogs(
+        state = state,
+        showAddDialog = showAddDialog,
+        pendingDeleteSkein = pendingDeleteSkein,
+        onDismissAdd = { showAddDialog = false },
+        onAddSkein = onAddSkein,
+        onDismissDelete = { pendingDeleteSkein = null },
+        onConfirmDelete = { target ->
+            onMutateSkein(target, 0.0, true)
+            pendingDeleteSkein = null
+        },
+    )
+}
+
+@Composable
+private fun YarnStashDialogs(
+    state: AtelierSettingsUiState,
+    showAddDialog: Boolean,
+    pendingDeleteSkein: YarnSkein?,
+    onDismissAdd: () -> Unit,
+    onAddSkein: (NewYarnSkeinDraft) -> Unit,
+    onDismissDelete: () -> Unit,
+    onConfirmDelete: (YarnSkein) -> Unit,
+) {
     if (showAddDialog && state.tier == AppTier.PRO) {
         val activeProjId =
             state.projects.firstOrNull { it.id == state.preferences.activeProjectId }?.id
                 ?: state.projects.firstOrNull()?.id
-        AddYarnSkeinDialog(
-            activeProjectId = activeProjId,
-            onDismiss = { showAddDialog = false },
-            onAdd = onAddSkein,
+        AddYarnSkeinDialog(activeProjectId = activeProjId, onDismiss = onDismissAdd, onAdd = onAddSkein)
+    }
+    pendingDeleteSkein?.let { target ->
+        DeleteSkeinConfirmDialog(
+            skein = target,
+            onDismiss = onDismissDelete,
+            onConfirm = { onConfirmDelete(target) },
         )
     }
+}
+
+private fun androidx.compose.foundation.lazy.LazyListScope.stashListContent(
+    state: AtelierSettingsUiState,
+    filtered: List<YarnSkein>,
+    selectedWeight: YarnWeightCategory?,
+    isMetric: Boolean,
+    totalLabel: String,
+    onSelectWeight: (YarnWeightCategory?) -> Unit,
+    onAddClick: () -> Unit,
+    onExportPdfCard: () -> Unit,
+    onEnableProPreview: () -> Unit,
+    onMutate: (YarnSkein, Double, Boolean) -> Unit,
+) {
+    item(key = "stash_header") {
+        StashHeaderRow(isPro = state.tier == AppTier.PRO, onAddClick = onAddClick)
+    }
+    if (state.tier != AppTier.PRO) {
+        item(key = "stash_pro_gate") {
+            ProPreviewGateCard(
+                title = "Offline Yarn Stash & Dye-Lot Vault",
+                description = "Track every skein, dye lot, fiber weight, remaining yardage, and allocation.",
+                highlights =
+                listOf(
+                    "Filter inventory by yarn weight (Lace to Super Bulky)",
+                    "Tap -0.5 / +0.5 skein buttons as you knit or crochet",
+                    "Export Printable Project Card PDF & full JSON backups",
+                ),
+                onEnableProPreview = onEnableProPreview,
+            )
+        }
+    } else {
+        item(key = "stash_summary") {
+            StashSummaryCard(
+                totalSkeins = filtered.sumOf { it.remainingSkeins },
+                totalDistanceLabel = totalLabel,
+                onExportPdfCard = onExportPdfCard,
+            )
+        }
+        item(key = "stash_weight_filter") {
+            StashWeightFilterRow(selected = selectedWeight, onSelect = onSelectWeight)
+        }
+        if (filtered.isEmpty()) {
+            item(key = "stash_empty") {
+                Text(
+                    text = "No skeins in this filter yet. Tap Add Yarn to log your first dye lot.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        } else {
+            items(items = filtered, key = { "skein_${it.id}" }) { skein ->
+                YarnSkeinCard(
+                    skein = skein,
+                    allocatedProjectTitle = state.projects.firstOrNull { it.id == skein.allocatedProjectId }?.title,
+                    isMetric = isMetric,
+                    onMutate = { delta, delete -> onMutate(skein, delta, delete) },
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+private fun DeleteSkeinConfirmDialog(skein: YarnSkein, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    AlertDialog(
+        modifier = Modifier.semantics { testTagsAsResourceId = true },
+        onDismissRequest = onDismiss,
+        title = { Text("Remove Yarn Skein?") },
+        text = {
+            Text(
+                "Remove ${skein.brandName} · ${skein.colorway} from your yarn stash?",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = onConfirm, modifier = Modifier.testTag("btn_confirm_delete_skein")) {
+                Text("Remove", color = MaterialTheme.colorScheme.error)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        },
+    )
 }
 
 @Composable
@@ -304,6 +384,9 @@ private fun SkeinMetaAndActions(
         Text(
             text = String.format(Locale.US, "%.1f / %.1f skeins left", skein.remainingSkeins, skein.totalSkeins),
             style = MaterialTheme.typography.labelMedium,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
         )
         Row {
             IconButton(onClick = { onMutate(-0.5, false) }) {

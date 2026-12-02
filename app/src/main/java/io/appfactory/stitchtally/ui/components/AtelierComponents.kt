@@ -100,7 +100,7 @@ fun ProPreviewGateCard(
                 Icon(Icons.Rounded.LockOpen, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "Enable Pro Preview (Free Local Toggle)",
+                    text = "Explore StitchTally Pro",
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )

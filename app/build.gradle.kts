@@ -47,7 +47,7 @@ android {
             buildConfigField(
                 "String",
                 "FIREBASE_TENANT_ID",
-                "\"${project.findProperty("FIREBASE_TENANT_ID") ?: ""}\"",
+                "\"${project.findProperty("FIREBASE_TENANT_ID") ?: "stitch-tally-bsqw3"}\"",
             )
             buildConfigField(
                 "String",
@@ -168,6 +168,7 @@ dependencies {
     "playImplementation"(libs.google.identity.googleid)
     "playImplementation"(platform(libs.firebase.bom))
     "playImplementation"(libs.firebase.auth)
+    "playImplementation"(libs.firebase.firestore)
     "playImplementation"(libs.firebase.ai)
     "playImplementation"(libs.kotlinx.coroutines.play.services)
 

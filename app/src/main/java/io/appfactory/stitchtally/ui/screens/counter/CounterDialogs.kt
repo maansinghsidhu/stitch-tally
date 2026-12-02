@@ -163,7 +163,10 @@ fun AddLinkedCounterDialog(onDismiss: () -> Unit, onAdd: (String, Int, Boolean) 
         onDismissRequest = onDismiss,
         title = { Text("Add Repeat / Shaping Counter") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
@@ -215,7 +218,10 @@ fun AddMilestoneDialog(defaultRow: Int, onDismiss: () -> Unit, onAdd: (Int, Stri
         onDismissRequest = onDismiss,
         title = { Text("Add Row Milestone Note") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
                 OutlinedTextField(
                     value = triggerRow,
                     onValueChange = { triggerRow = it.filter(Char::isDigit) },

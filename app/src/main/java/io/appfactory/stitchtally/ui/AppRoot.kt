@@ -1,6 +1,8 @@
 package io.appfactory.stitchtally.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
@@ -13,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -27,18 +30,29 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.appfactory.stitchtally.domain.model.ThemePreference
+import io.appfactory.stitchtally.ui.screens.auth.AuthScreen
 import io.appfactory.stitchtally.ui.screens.counter.CounterScreen
 import io.appfactory.stitchtally.ui.screens.counter.CounterUiFlag
 import io.appfactory.stitchtally.ui.screens.counter.CounterUiState
 import io.appfactory.stitchtally.ui.screens.counter.CounterViewModel
 import io.appfactory.stitchtally.ui.screens.settings.AtelierSettingsUiState
 import io.appfactory.stitchtally.ui.screens.settings.AtelierSettingsViewModel
+import io.appfactory.stitchtally.ui.screens.settings.AuthAction
+import io.appfactory.stitchtally.ui.screens.settings.LegalDocumentDialog
+import io.appfactory.stitchtally.ui.screens.settings.LegalDocumentType
 import io.appfactory.stitchtally.ui.screens.settings.SettingsScreen
 import io.appfactory.stitchtally.ui.screens.stash.YarnStashScreen
+import io.appfactory.stitchtally.ui.screens.subscription.SubscriptionScreen
 import io.appfactory.stitchtally.ui.screens.tools.ToolsScreen
 import io.appfactory.stitchtally.ui.screens.tools.ToolsUiState
 import io.appfactory.stitchtally.ui.screens.tools.ToolsViewModel
 import io.appfactory.stitchtally.ui.theme.StitchTallyTheme
+
+enum class AtelierModalRoute {
+    NONE,
+    AUTH,
+    SUBSCRIPTION,
+}
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -62,6 +76,8 @@ fun AppRoot(
     val settingsState by settingsVm.uiState.collectAsStateWithLifecycle()
 
     var currentDestination by rememberSaveable { mutableStateOf(StitchDestination.COUNTER) }
+    var modalRoute by rememberSaveable { mutableStateOf(AtelierModalRoute.NONE) }
+    var activeLegalDoc by rememberSaveable { mutableStateOf<LegalDocumentType?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
 
     val darkTheme =
@@ -71,17 +87,30 @@ fun AppRoot(
             ThemePreference.DARK -> true
         }
 
+    BackHandler(enabled = modalRoute != AtelierModalRoute.NONE) {
+        modalRoute = AtelierModalRoute.NONE
+    }
+
     AppRootSideEffects(
         requestedTab = requestedTab,
         requestedTabEventId = requestedTabEventId,
         darkTheme = darkTheme,
-        currentDestination = currentDestination,
+        volumeControlsActive =
+        settingsState.preferences.volumeKeyCounting &&
+            currentDestination == StitchDestination.COUNTER &&
+            modalRoute == AtelierModalRoute.NONE,
+        volumeEnabled = settingsState.preferences.volumeKeyCounting,
         counterState = counterState,
         settingsState = settingsState,
+        modalRoute = modalRoute,
         volumeStepEvents = volumeStepEvents,
         lastVolumeDelta = lastVolumeDelta,
         snackbarHostState = snackbarHostState,
-        onDestinationChange = { currentDestination = it },
+        onDestinationChange = {
+            currentDestination = it
+            modalRoute = AtelierModalRoute.NONE
+        },
+        onCloseAuthModal = { modalRoute = AtelierModalRoute.NONE },
         onDarkThemeChanged = onDarkThemeChanged,
         onKeepScreenAwakeChanged = onKeepScreenAwakeChanged,
         onVolumeKeyStateChanged = onVolumeKeyStateChanged,
@@ -90,30 +119,95 @@ fun AppRoot(
         onClearSettingsStatus = settingsVm::clearStatusMessage,
     )
 
-    StitchTallyTheme(
-        darkTheme = darkTheme,
-        dynamicColor = settingsState.preferences.useDynamicColor,
-    ) {
+    StitchTallyTheme(darkTheme = darkTheme, dynamicColor = settingsState.preferences.useDynamicColor) {
+        AppRootScaffold(
+            modifier = modifier,
+            currentDestination = currentDestination,
+            modalRoute = modalRoute,
+            activeLegalDoc = activeLegalDoc,
+            counterState = counterState,
+            toolsState = toolsState,
+            settingsState = settingsState,
+            counterVm = counterVm,
+            toolsVm = toolsVm,
+            settingsVm = settingsVm,
+            snackbarHostState = snackbarHostState,
+            onSelectDestination = { currentDestination = it },
+            onSetModalRoute = { modalRoute = it },
+            onSetLegalDoc = { activeLegalDoc = it },
+        )
+    }
+}
+
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+private fun AppRootScaffold(
+    modifier: Modifier,
+    currentDestination: StitchDestination,
+    modalRoute: AtelierModalRoute,
+    activeLegalDoc: LegalDocumentType?,
+    counterState: CounterUiState,
+    toolsState: ToolsUiState,
+    settingsState: AtelierSettingsUiState,
+    counterVm: CounterViewModel,
+    toolsVm: ToolsViewModel,
+    settingsVm: AtelierSettingsViewModel,
+    snackbarHostState: SnackbarHostState,
+    onSelectDestination: (StitchDestination) -> Unit,
+    onSetModalRoute: (AtelierModalRoute) -> Unit,
+    onSetLegalDoc: (LegalDocumentType?) -> Unit,
+) {
+    Box(modifier = modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) {
         Scaffold(
-            modifier = modifier.fillMaxSize().semantics { testTagsAsResourceId = true },
             snackbarHost = { SnackbarHost(snackbarHostState) },
             bottomBar = {
-                StitchBottomBar(
-                    current = currentDestination,
-                    onSelect = { currentDestination = it },
-                )
+                if (modalRoute == AtelierModalRoute.NONE) {
+                    StitchBottomBar(
+                        current = currentDestination,
+                        onSelect = onSelectDestination,
+                    )
+                }
             },
         ) { innerPadding ->
-            StitchDestinationHost(
-                destination = currentDestination,
-                counterState = counterState,
-                toolsState = toolsState,
-                settingsState = settingsState,
-                counterVm = counterVm,
-                toolsVm = toolsVm,
-                settingsVm = settingsVm,
-                modifier = Modifier.fillMaxSize().padding(innerPadding),
-            )
+            when (modalRoute) {
+                AtelierModalRoute.NONE ->
+                    StitchDestinationHost(
+                        destination = currentDestination,
+                        counterState = counterState,
+                        toolsState = toolsState,
+                        settingsState = settingsState,
+                        counterVm = counterVm,
+                        toolsVm = toolsVm,
+                        settingsVm = settingsVm,
+                        onOpenAuth = {
+                            settingsVm.handleAuthAction(AuthAction.ClearAuthMessages)
+                            onSetModalRoute(AtelierModalRoute.AUTH)
+                        },
+                        onOpenSubscription = { onSetModalRoute(AtelierModalRoute.SUBSCRIPTION) },
+                        onOpenLegal = onSetLegalDoc,
+                        modifier = Modifier.fillMaxSize().padding(innerPadding),
+                    )
+                AtelierModalRoute.AUTH ->
+                    AuthScreen(
+                        supportsCloudAuth = settingsState.supportsCloudAuth,
+                        authFlags = settingsState.authFlags,
+                        onAuthAction = settingsVm::handleAuthAction,
+                        onDismissOffline = { onSetModalRoute(AtelierModalRoute.NONE) },
+                    )
+                AtelierModalRoute.SUBSCRIPTION ->
+                    SubscriptionScreen(
+                        tier = settingsState.tier,
+                        isBillingLive = settingsState.isBillingLive,
+                        onTogglePro = settingsVm::setProPreviewEnabled,
+                        onRestorePurchases = settingsVm::restorePurchases,
+                        onOpenPrivacy = { onSetLegalDoc(LegalDocumentType.PRIVACY_POLICY) },
+                        onOpenTerms = { onSetLegalDoc(LegalDocumentType.TERMS_OF_SERVICE) },
+                        onBack = { onSetModalRoute(AtelierModalRoute.NONE) },
+                    )
+            }
+        }
+        activeLegalDoc?.let { doc ->
+            LegalDocumentDialog(type = doc, onDismiss = { onSetLegalDoc(null) })
         }
     }
 }
@@ -123,13 +217,16 @@ private fun AppRootSideEffects(
     requestedTab: String?,
     requestedTabEventId: Int,
     darkTheme: Boolean,
-    currentDestination: StitchDestination,
+    volumeControlsActive: Boolean,
+    volumeEnabled: Boolean,
     counterState: CounterUiState,
     settingsState: AtelierSettingsUiState,
+    modalRoute: AtelierModalRoute,
     volumeStepEvents: Int,
     lastVolumeDelta: Int,
     snackbarHostState: SnackbarHostState,
     onDestinationChange: (StitchDestination) -> Unit,
+    onCloseAuthModal: () -> Unit,
     onDarkThemeChanged: (Boolean) -> Unit,
     onKeepScreenAwakeChanged: (Boolean) -> Unit,
     onVolumeKeyStateChanged: (Boolean, Boolean) -> Unit,
@@ -137,6 +234,14 @@ private fun AppRootSideEffects(
     onClearCounterToast: () -> Unit,
     onClearSettingsStatus: () -> Unit,
 ) {
+    var lastHandledAuthEvent by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(settingsState.authFlags.authCompletedEvent) {
+        val evt = settingsState.authFlags.authCompletedEvent
+        if (evt > lastHandledAuthEvent) {
+            lastHandledAuthEvent = evt
+            if (modalRoute == AtelierModalRoute.AUTH) onCloseAuthModal()
+        }
+    }
     LaunchedEffect(requestedTabEventId) {
         if (requestedTabEventId > 0 && requestedTab != null) {
             StitchDestination.entries.firstOrNull { it.route == requestedTab }?.let(onDestinationChange)
@@ -148,11 +253,8 @@ private fun AppRootSideEffects(
     LaunchedEffect(settingsState.preferences.keepScreenAwake) {
         onKeepScreenAwakeChanged(settingsState.preferences.keepScreenAwake)
     }
-    LaunchedEffect(settingsState.preferences.volumeKeyCounting, currentDestination) {
-        onVolumeKeyStateChanged(
-            settingsState.preferences.volumeKeyCounting,
-            currentDestination == StitchDestination.COUNTER,
-        )
+    LaunchedEffect(volumeEnabled, volumeControlsActive) {
+        onVolumeKeyStateChanged(volumeEnabled, volumeControlsActive)
     }
     LaunchedEffect(volumeStepEvents) {
         if (volumeStepEvents > 0 && lastVolumeDelta != 0) onStepVolume(lastVolumeDelta)
@@ -195,6 +297,9 @@ private fun StitchDestinationHost(
     counterVm: CounterViewModel,
     toolsVm: ToolsViewModel,
     settingsVm: AtelierSettingsViewModel,
+    onOpenAuth: () -> Unit,
+    onOpenSubscription: () -> Unit,
+    onOpenLegal: (LegalDocumentType) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -204,6 +309,7 @@ private fun StitchDestinationHost(
                 state = counterState,
                 onSelectProject = counterVm::selectProject,
                 onCreateProject = counterVm::createProject,
+                onDeleteActiveProject = counterVm::deleteActiveProject,
                 onStepRow = counterVm::stepPrimaryRow,
                 onUndo = counterVm::undoLastRowStep,
                 onAddLinkedCounter = counterVm::addLinkedCounter,
@@ -211,7 +317,7 @@ private fun StitchDestinationHost(
                 onAddMilestone = counterVm::addMilestone,
                 onUpdateMilestone = counterVm::updateMilestone,
                 onUiFlag = counterVm::handleUiFlag,
-                onEnableProPreview = { settingsVm.setProPreviewEnabled(true) },
+                onEnableProPreview = onOpenSubscription,
                 modifier = modifier,
             )
         StitchDestination.TOOLS ->
@@ -221,7 +327,7 @@ private fun StitchDestinationHost(
                 onUpdateForm = toolsVm::updateForm,
                 onAskAiShaping = toolsVm::requestAiShapingAdvice,
                 onAskAiYarnSub = toolsVm::requestAiYarnSubAdvice,
-                onEnableProPreview = { settingsVm.setProPreviewEnabled(true) },
+                onEnableProPreview = onOpenSubscription,
                 modifier = modifier,
             )
         StitchDestination.STASH ->
@@ -230,7 +336,7 @@ private fun StitchDestinationHost(
                 onAddSkein = settingsVm::addYarnSkein,
                 onMutateSkein = settingsVm::mutateSkein,
                 onExportPdfCard = { settingsVm.exportActiveProjectCardPdf(context) },
-                onEnableProPreview = { settingsVm.setProPreviewEnabled(true) },
+                onEnableProPreview = onOpenSubscription,
                 modifier = modifier,
             )
         StitchDestination.SETTINGS ->
@@ -238,9 +344,14 @@ private fun StitchDestinationHost(
                 state = settingsState,
                 onToggleProPreview = settingsVm::setProPreviewEnabled,
                 onPreferenceAction = settingsVm::updatePreference,
-                onAccountAction = settingsVm::handleAccountAction,
+                onAuthAction = settingsVm::handleAuthAction,
+                onOpenAuth = onOpenAuth,
+                onOpenSubscription = onOpenSubscription,
                 onExportJson = { settingsVm.exportJsonBackup(context) },
+                onImportJson = { uri -> settingsVm.importJsonBackup(context, uri) },
                 onExportPdf = { settingsVm.exportActiveProjectCardPdf(context) },
+                onClearCache = { settingsVm.clearExportCache(context) },
+                onOpenLegal = onOpenLegal,
                 modifier = modifier,
             )
     }

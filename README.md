@@ -11,14 +11,17 @@ Offline knitting & crochet row counter, repeat tracker, gauge calculator, and ya
 ### Free Tier
 - Unlimited offline projects & repeat counters
 - Giant Tactile Stitch-Tap Ring with haptics & undo
+- Linked repeat counters for complex patterns
 - Screen-awake & volume-key hands-free mode
 - Stitch Spacing Calculator & Gauge Swatch Converter
-- Glance Home Screen Widget
+- Glance Home Screen Widget & App Shortcuts
+- JSON Backup & Import
 
-### Pro Tier (Testable via Free ↔ Pro Preview)
+### Pro Tier
 - Row-by-Row Pattern Notes & Milestone Alerts
-- Offline Yarn Stash Inventory & Yardage Estimator
-- Printable Project Card PDF/JSON Backup
+- Yarn Stash & Dye-Lot Vault
+- Yarn Substitution Estimator & Yardage Calculator
+- Printable PDF Project Cards
 - AI Pattern & Yarn-Sub Helper
 
 ## Architecture & Tech Stack
@@ -26,14 +29,14 @@ Offline knitting & crochet row counter, repeat tracker, gauge calculator, and ya
 - **UI**: Jetpack Compose & Material 3 (Merino Wool Atelier design identity)
 - **Persistence**: Room Database & DataStore
 - **Widgets**: Glance App Widgets
-- **Flavors**: Dual oss (zero trackers) & play (optional Google services) flavors
+- **Flavors**: Dual `foss` (100% offline/F-Droid with zero trackers) & `play` (with optional Google Sign-In/Email Cloud Sync isolated to StitchTally's tenant & database + Gemini AI fallback)
 
 ## Building from Source
-`ash
+```bash
 git clone https://github.com/maansinghsidhu/stitch-tally.git
 cd stitch-tally
 ./gradlew assembleFossDebug
-`
+```
 
 ## License
 Apache License 2.0 - see [LICENSE](LICENSE) for details.

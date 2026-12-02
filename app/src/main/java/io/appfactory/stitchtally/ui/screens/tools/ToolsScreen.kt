@@ -266,6 +266,32 @@ private fun GaugeSwatchSection(state: ToolsUiState, onUpdateForm: ((ToolsUiState
                     modifier = Modifier.weight(1f),
                 )
             }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = state.gaugeSwatchW,
+                    onValueChange = { v -> onUpdateForm { it.copy(gaugeSwatchW = v) } },
+                    label = { Text("Swatch W ($unitLabel)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    singleLine = true,
+                    modifier = Modifier.weight(1f),
+                )
+                OutlinedTextField(
+                    value = state.gaugeSwatchH,
+                    onValueChange = { v -> onUpdateForm { it.copy(gaugeSwatchH = v) } },
+                    label = { Text("Swatch H ($unitLabel)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    singleLine = true,
+                    modifier = Modifier.weight(1f),
+                )
+                OutlinedTextField(
+                    value = state.gaugePatternSts,
+                    onValueChange = { v -> onUpdateForm { it.copy(gaugePatternSts = v) } },
+                    label = { Text("Pat Sts/10cm") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    singleLine = true,
+                    modifier = Modifier.weight(1f),
+                )
+            }
             if (state.gaugeResult.isValid) {
                 GaugeSummaryBanner(gauge = state.gaugeResult)
             }
@@ -342,13 +368,19 @@ private fun SizeChartRow(metricMm: Double, usLabel: String, ukLabel: String, wei
                 style = TabularMetricStyle,
                 color = MaterialTheme.colorScheme.primary,
             )
-            Column(horizontalAlignment = Alignment.End) {
-                Text("$usLabel · $ukLabel", style = MaterialTheme.typography.titleSmall, maxLines = 1)
+            Column(horizontalAlignment = Alignment.End, modifier = Modifier.weight(1f, fill = false)) {
+                Text(
+                    text = "$usLabel · $ukLabel",
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 Text(
                     text = weightHint,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }

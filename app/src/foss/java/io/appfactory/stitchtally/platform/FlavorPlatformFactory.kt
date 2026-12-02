@@ -9,5 +9,11 @@ object FlavorPlatformFactory {
         return PlatformAccountAuthRepository()
     }
 
+    fun createCloudSyncRepository(context: Context): CloudSyncRepository {
+        @Suppress("UNUSED_EXPRESSION")
+        context
+        return PlatformCloudSyncRepository()
+    }
+
     fun createAiAdvisorRepository(context: Context): AiAdvisorRepository = PlatformAiAdvisorRepository(context)
 }
