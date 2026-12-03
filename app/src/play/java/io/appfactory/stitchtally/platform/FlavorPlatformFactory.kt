@@ -8,4 +8,6 @@ object FlavorPlatformFactory {
     fun createCloudSyncRepository(context: Context): CloudSyncRepository = PlatformCloudSyncRepository(context)
 
     fun createAiAdvisorRepository(context: Context): AiAdvisorRepository = PlatformAiAdvisorRepository(context)
+
+    fun createInAppReviewHelper(): InAppReviewHelper = PlatformInAppReviewHelper()
 }
