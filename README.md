@@ -2,6 +2,14 @@
 
 ![StitchTally Feature Graphic](fastlane/metadata/android/en-US/images/featureGraphic.png)
 
+<!-- SCREENSHOTS:START -->
+## Screenshots
+
+| Screen 1 | Screen 2 | Screen 3 | Screen 4 |
+| :---: | :---: | :---: | :---: |
+| <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="210" alt="stitch-tally screenshot 1" /> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="210" alt="stitch-tally screenshot 2" /> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="210" alt="stitch-tally screenshot 3" /> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="210" alt="stitch-tally screenshot 4" /> |
+<!-- SCREENSHOTS:END -->
+
 Offline knitting & crochet row counter, repeat tracker, gauge calculator, and yarn stash inventory. 100% open-source and privacy-first.
 
 - **App Page & Privacy Policy**: [Northfield Software — StitchTally](https://maansinghsidhu.github.io/northfield-software-ltd/apps/stitch-tally.html)
