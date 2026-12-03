@@ -22,10 +22,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import io.appfactory.stitchtally.R
 import io.appfactory.stitchtally.domain.model.CraftType
 
 @Composable
@@ -39,7 +41,7 @@ fun NewProjectDialog(onDismiss: () -> Unit, onCreate: (NewProjectDraft) -> Unit)
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("New Craft Project") },
+        title = { Text(stringResource(R.string.dialog_new_project_title)) },
         text = {
             NewProjectFormFields(
                 title = title,
@@ -74,10 +76,10 @@ fun NewProjectDialog(onDismiss: () -> Unit, onCreate: (NewProjectDraft) -> Unit)
                 enabled = title.isNotBlank(),
                 modifier = Modifier.testTag("btn_confirm_new_project"),
             ) {
-                Text("Create")
+                Text(stringResource(R.string.action_create))
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
 }
 
@@ -103,7 +105,7 @@ private fun NewProjectFormFields(
         OutlinedTextField(
             value = title,
             onValueChange = onTitle,
-            label = { Text("Project Name") },
+            label = { Text(stringResource(R.string.field_project_name)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth().testTag("input_project_title"),
         )
@@ -112,7 +114,7 @@ private fun NewProjectFormFields(
                 FilterChip(
                     selected = craft == option,
                     onClick = { onCraft(option) },
-                    label = { Text(option.label, maxLines = 1) },
+                    label = { Text(stringResource(option.labelRes), maxLines = 1) },
                 )
             }
         }
@@ -120,7 +122,7 @@ private fun NewProjectFormFields(
             OutlinedTextField(
                 value = targetRows,
                 onValueChange = onTargetRows,
-                label = { Text("Target Rows") },
+                label = { Text(stringResource(R.string.field_target_rows)) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,
                 modifier = Modifier.weight(1f),
@@ -128,7 +130,7 @@ private fun NewProjectFormFields(
             OutlinedTextField(
                 value = stitches,
                 onValueChange = onStitches,
-                label = { Text("Stitches") },
+                label = { Text(stringResource(R.string.field_stitches)) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,
                 modifier = Modifier.weight(1f),
@@ -137,14 +139,14 @@ private fun NewProjectFormFields(
         OutlinedTextField(
             value = needle,
             onValueChange = onNeedle,
-            label = { Text("Needle or Hook Size") },
+            label = { Text(stringResource(R.string.field_needle_hook_size)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
         OutlinedTextField(
             value = yarn,
             onValueChange = onYarn,
-            label = { Text("Yarn & Colorway") },
+            label = { Text(stringResource(R.string.field_yarn_colorway)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -161,7 +163,7 @@ fun AddLinkedCounterDialog(onDismiss: () -> Unit, onAdd: (String, Int, Boolean) 
     AlertDialog(
         modifier = Modifier.semantics { testTagsAsResourceId = true },
         onDismissRequest = onDismiss,
-        title = { Text("Add Repeat / Shaping Counter") },
+        title = { Text(stringResource(R.string.dialog_add_counter_title)) },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
@@ -170,14 +172,14 @@ fun AddLinkedCounterDialog(onDismiss: () -> Unit, onAdd: (String, Int, Boolean) 
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("Counter Name (e.g. Cable Twist)") },
+                    label = { Text(stringResource(R.string.field_counter_name)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth().testTag("input_counter_name"),
                 )
                 OutlinedTextField(
                     value = repeatLen,
                     onValueChange = { repeatLen = it.filter(Char::isDigit) },
-                    label = { Text("Repeat Length (rows)") },
+                    label = { Text(stringResource(R.string.field_repeat_length)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth().testTag("input_counter_repeat"),
@@ -187,7 +189,7 @@ fun AddLinkedCounterDialog(onDismiss: () -> Unit, onAdd: (String, Int, Boolean) 
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Text("Auto-advance with primary row", modifier = Modifier.weight(1f))
+                    Text(stringResource(R.string.switch_auto_advance), modifier = Modifier.weight(1f))
                     Switch(checked = linked, onCheckedChange = { linked = it })
                 }
             }
@@ -201,10 +203,10 @@ fun AddLinkedCounterDialog(onDismiss: () -> Unit, onAdd: (String, Int, Boolean) 
                 enabled = name.isNotBlank(),
                 modifier = Modifier.testTag("btn_confirm_linked_counter"),
             ) {
-                Text("Add")
+                Text(stringResource(R.string.action_add))
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
 }
 
@@ -216,7 +218,7 @@ fun AddMilestoneDialog(defaultRow: Int, onDismiss: () -> Unit, onAdd: (Int, Stri
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add Row Milestone Note") },
+        title = { Text(stringResource(R.string.dialog_add_milestone_title)) },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
@@ -225,7 +227,7 @@ fun AddMilestoneDialog(defaultRow: Int, onDismiss: () -> Unit, onAdd: (Int, Stri
                 OutlinedTextField(
                     value = triggerRow,
                     onValueChange = { triggerRow = it.filter(Char::isDigit) },
-                    label = { Text("Trigger Row #") },
+                    label = { Text(stringResource(R.string.field_trigger_row)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth().testTag("input_milestone_row"),
@@ -233,14 +235,14 @@ fun AddMilestoneDialog(defaultRow: Int, onDismiss: () -> Unit, onAdd: (Int, Stri
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
-                    label = { Text("Milestone Title (e.g. Color B)") },
+                    label = { Text(stringResource(R.string.field_milestone_title)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth().testTag("input_milestone_title"),
                 )
                 OutlinedTextField(
                     value = instruction,
                     onValueChange = { instruction = it },
-                    label = { Text("Pattern Instruction") },
+                    label = { Text(stringResource(R.string.field_pattern_instruction)) },
                     maxLines = 3,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -255,9 +257,9 @@ fun AddMilestoneDialog(defaultRow: Int, onDismiss: () -> Unit, onAdd: (Int, Stri
                 enabled = title.isNotBlank(),
                 modifier = Modifier.testTag("btn_confirm_milestone"),
             ) {
-                Text("Save")
+                Text(stringResource(R.string.action_save))
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
 }

@@ -1,0 +1,24 @@
+StitchTally ist der ultimative Offline-Begleiter zum Stricken und Häkeln — entwickelt für Handarbeitsbegeisterte, die Wert auf Datenschutz, taktile Klarheit und Open-Source-Qualität legen. Ob aufwendiges Ajour-Tuch, Pullover oder Decke: StitchTally zählt deine Reihen präzise ohne Internet oder Benutzerkonto.
+
+Hauptfunktionen — Gratis-Tarif:
+• Unbegrenzte Offline-Projekte mit individueller Nachverfolgung
+• Großer taktiler Maschen-Tippring mit Haptik und Rückgängig-Funktion
+• Verknüpfte Mustersatz- und Ab-/Zunahmezähler
+• Freihand-Modus mit Wachbleiben und Lautstärketasten-Zählung
+• Rechner für gleichmäßige Zu- und Abnahmen
+• Maschenproben-Rechner & US-Metrisch-UK Nadelstärken-Umrechner
+• Glance Startbildschirm-Widget und App-Verknüpfungen
+• JSON-Backup und -Import
+
+Hauptfunktionen — Pro-Tarif:
+• Reihenweise Anleitungsnotizen und Meilenstein-Erinnerungen
+• Offline-Wollvorrat & Farbpartien-Tresor
+• Garnersatz-Rechner und Lauflängen-Schätzer
+• Druckbarer Projektkarten-PDF-Export
+• KI-Muster- und Garnersatz-Helfer
+
+Datenschutz & Open-Source-Garantie:
+• 100 % Offline-Kernfunktionen ohne Registrierungszwang
+• Keine Werbung, keine Tracker, keine Telemetrie
+• Open-Source-Codebasis unter Apache 2.0 Lizenz
+• Duale `foss`-Variante (100 % Offline-F-Droid-Build) und `play`-Variante (mit optionalem Google-Login / Cloud-Backup und Gemini-KI-Hilfe)

@@ -35,6 +35,7 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import io.appfactory.stitchtally.AppContainer
 import io.appfactory.stitchtally.MainActivity
+import io.appfactory.stitchtally.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -57,9 +58,10 @@ private object StitchWidgetPalette {
 
 class StitchTallyWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val snapshot = loadSnapshot(context)
+        val localized = AppLocaleManager.wrapContext(context)
+        val snapshot = loadSnapshot(localized)
         provideContent {
-            StitchWidgetContent(context = context, snapshot = snapshot)
+            StitchWidgetContent(context = localized, snapshot = snapshot)
         }
     }
 
@@ -70,7 +72,12 @@ class StitchTallyWidget : GlanceAppWidget() {
             repo.ensureStarterDataSeeded()
             val project = repo.getActiveProjectSync()
             if (project == null) {
-                StitchWidgetSnapshot("StitchTally", 0, 0, "Tap to start a project")
+                StitchWidgetSnapshot(
+                    context.getString(R.string.app_name),
+                    0,
+                    0,
+                    context.getString(R.string.widget_empty_summary),
+                )
             } else {
                 val counters = container.craftExtrasRepository.getLinkedCountersSync(project.id)
                 val firstLinked = counters.firstOrNull { it.isLinkedToPrimary } ?: counters.firstOrNull()
@@ -78,7 +85,7 @@ class StitchTallyWidget : GlanceAppWidget() {
                     if (firstLinked != null) {
                         "${firstLinked.name}: ${firstLinked.currentValue}/${firstLinked.repeatLength}"
                     } else {
-                        "${project.craftType.label} · ${project.needleOrHookLabel}"
+                        "${context.getString(project.craftType.labelRes)} · ${project.needleOrHookLabel}"
                     }
                 StitchWidgetSnapshot(
                     projectTitle = project.title,
@@ -89,7 +96,12 @@ class StitchTallyWidget : GlanceAppWidget() {
             }
         }.getOrElse { error ->
             Log.w(TAG, "Unable to load widget snapshot", error)
-            StitchWidgetSnapshot("StitchTally", 0, 0, "Open app to resume")
+            StitchWidgetSnapshot(
+                context.getString(R.string.app_name),
+                0,
+                0,
+                context.getString(R.string.widget_error_summary),
+            )
         }
     }
 
@@ -108,7 +120,7 @@ class StitchTallyWidget : GlanceAppWidget() {
                 .cornerRadius(22.dp)
                 .padding(12.dp),
         ) {
-            WidgetHeaderRow(snapshot = snapshot, openIntent = openIntent)
+            WidgetHeaderRow(context = context, snapshot = snapshot, openIntent = openIntent)
             Spacer(modifier = GlanceModifier.height(4.dp))
             Text(
                 text = snapshot.linkedSummary,
@@ -116,12 +128,12 @@ class StitchTallyWidget : GlanceAppWidget() {
                 maxLines = 1,
             )
             Spacer(modifier = GlanceModifier.height(10.dp))
-            WidgetStepButtons()
+            WidgetStepButtons(context = context)
         }
     }
 
     @Composable
-    private fun WidgetHeaderRow(snapshot: StitchWidgetSnapshot, openIntent: Intent) {
+    private fun WidgetHeaderRow(context: Context, snapshot: StitchWidgetSnapshot, openIntent: Intent) {
         Row(
             modifier = GlanceModifier.fillMaxWidth().clickable(actionStartActivity(openIntent)),
             verticalAlignment = Alignment.CenterVertically,
@@ -139,9 +151,9 @@ class StitchTallyWidget : GlanceAppWidget() {
             )
             val rowLabel =
                 if (snapshot.targetRows > 0) {
-                    "Row ${snapshot.currentRow}/${snapshot.targetRows}"
+                    context.getString(R.string.widget_row_target, snapshot.currentRow, snapshot.targetRows)
                 } else {
-                    "Row ${snapshot.currentRow}"
+                    context.getString(R.string.widget_row_single, snapshot.currentRow)
                 }
             Text(
                 text = rowLabel,
@@ -157,7 +169,7 @@ class StitchTallyWidget : GlanceAppWidget() {
     }
 
     @Composable
-    private fun WidgetStepButtons() {
+    private fun WidgetStepButtons(context: Context) {
         Row(
             modifier = GlanceModifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -173,7 +185,7 @@ class StitchTallyWidget : GlanceAppWidget() {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text = "-1 Row",
+                    text = context.getString(R.string.widget_btn_decrement),
                     style =
                     TextStyle(
                         color = StitchWidgetPalette.ink,
@@ -194,7 +206,7 @@ class StitchTallyWidget : GlanceAppWidget() {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text = "+1 Row",
+                    text = context.getString(R.string.widget_btn_increment),
                     style =
                     TextStyle(
                         color = StitchWidgetPalette.onPrimary,

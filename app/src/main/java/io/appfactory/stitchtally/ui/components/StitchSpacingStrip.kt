@@ -7,6 +7,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.appfactory.stitchtally.domain.engine.StitchSlotKind
 
@@ -37,8 +38,10 @@ fun StitchSpacingStrip(slots: List<StitchSlotKind>, modifier: Modifier = Modifie
         val count = slots.size
         val usableWidth = (size.width - 20.dp.toPx()).coerceAtLeast(1f)
         val step = if (count > 1) usableWidth / (count - 1) else 0f
+        val isRtl = layoutDirection == LayoutDirection.Rtl
         slots.forEachIndexed { idx, kind ->
-            val x = 10.dp.toPx() + (idx * step)
+            val offset = 10.dp.toPx() + (idx * step)
+            val x = if (isRtl) size.width - offset else offset
             val isAction = kind == StitchSlotKind.ACTION
             drawCircle(
                 color = if (isAction) actionColor else baseColor,

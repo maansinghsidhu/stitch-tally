@@ -1,0 +1,1 @@
+StitchTally v1.0.0 ilk açık kaynak sürümü! Çevrimdışı sıra sayımı, tekrar takibi, ölçü hesaplama, iplik deposu yönetimi ve tam FOSS gizliliğinin keyfini çıkarın.

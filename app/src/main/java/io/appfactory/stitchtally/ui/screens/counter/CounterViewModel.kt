@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import io.appfactory.stitchtally.AppContainer
+import io.appfactory.stitchtally.R
 import io.appfactory.stitchtally.data.preferences.StitchPreferences
 import io.appfactory.stitchtally.data.preferences.StitchPreferencesRepository
 import io.appfactory.stitchtally.data.repository.CraftExtrasRepository
@@ -14,6 +15,7 @@ import io.appfactory.stitchtally.domain.model.CraftType
 import io.appfactory.stitchtally.domain.model.LinkedCounter
 import io.appfactory.stitchtally.domain.model.RowChangeSnapshot
 import io.appfactory.stitchtally.domain.model.RowMilestoneNote
+import io.appfactory.stitchtally.platform.AppLocaleManager
 import io.appfactory.stitchtally.platform.AppTier
 import io.appfactory.stitchtally.platform.EntitlementRepository
 import io.appfactory.stitchtally.platform.StitchTallyWidgetUpdater
@@ -162,7 +164,10 @@ class CounterViewModel(
                     yarnLabel = draft.yarnLabel.ifBlank { "Merino DK" },
                 ),
             )
-            toastMessage.value = "Created \"${draft.title.trim()}\""
+            val trimmed = draft.title.trim()
+            toastMessage.value =
+                AppLocaleManager.resolveString(appContext, R.string.toast_project_created, trimmed)
+                    ?: "Created \"$trimmed\""
             refreshWidget()
         }
     }
@@ -182,7 +187,10 @@ class CounterViewModel(
                 milestoneBanner.value = null
             }
             if (result.wrappedCounterNames.isNotEmpty()) {
-                toastMessage.value = "Repeat completed: ${result.wrappedCounterNames.joinToString()}"
+                val joined = result.wrappedCounterNames.joinToString()
+                toastMessage.value =
+                    AppLocaleManager.resolveString(appContext, R.string.toast_repeat_completed, joined)
+                        ?: "Repeat completed: $joined"
             }
             refreshWidget()
         }
@@ -241,11 +249,17 @@ class CounterViewModel(
                     projectId = project.id,
                     triggerRow = safeRow,
                     title = title.trim(),
-                    instruction = instruction.trim().ifBlank { "Check pattern chart on row $safeRow." },
+                    instruction =
+                    instruction.trim().ifBlank {
+                        AppLocaleManager.resolveString(appContext, R.string.milestone_default_instruction, safeRow)
+                            ?: "Check pattern chart on row $safeRow."
+                    },
                 ),
                 insert = true,
             )
-            toastMessage.value = "Milestone saved for Row $safeRow"
+            toastMessage.value =
+                AppLocaleManager.resolveString(appContext, R.string.toast_milestone_saved, safeRow)
+                    ?: "Milestone saved for Row $safeRow"
         }
     }
 
@@ -274,7 +288,9 @@ class CounterViewModel(
                     undoStack.value = emptyList()
                     milestoneBanner.value = null
                     stitchRepository.deleteProject(project.id)
-                    toastMessage.value = "Deleted \"${project.title}\""
+                    toastMessage.value =
+                        AppLocaleManager.resolveString(appContext, R.string.toast_project_deleted, project.title)
+                            ?: "Deleted \"${project.title}\""
                     refreshWidget()
                 }
             }

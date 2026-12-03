@@ -1,0 +1,24 @@
+StitchTally é o companheiro offline definitivo para tricô e crochê, criado para artesãos que valorizam privacidade, simplicidade tátil e software de código aberto. Seja em um xale rendado complexo, um suéter ajustado ou uma manta simples, o StitchTally mantém suas contagens precisas sem internet ou cadastro.
+
+Recursos principais — Plano Grátis:
+• Projetos offline ilimitados com acompanhamento personalizado
+• Anel Tátil gigante para contagem com vibração e desfazer
+• Contadores vinculados de repetições e modelagem
+• Modo mãos livres com tela ligada e teclas de volume
+• Calculadora de distribuição uniforme de aumentos e diminuições
+• Calculadora de amostra e conversor de agulhas US · Métrico · UK
+• Widget Glance na tela inicial e atalhos rápidos
+• Backup e importação em JSON
+
+Recursos principais — Plano Pro:
+• Notas de receita carreira por carreira e alertas de marcos
+• Estoque de fios offline e controle de lotes de tingimento
+• Estimador de substituição de fios e metragem necessária
+• Exportação de Fichas de Projeto imprimíveis em PDF
+• Assistente de IA para receitas e substituição de fios
+
+Garantia de privacidade e código aberto:
+• Funcionalidades principais 100% offline sem cadastro obrigatório
+• Zero anúncios, zero rastreadores, zero telemetria
+• Código aberto sob licença Apache 2.0
+• Variantes `foss` (build 100% offline para F-Droid) e `play` (com login Google opcional / backup na nuvem e assistência Gemini AI)

@@ -37,9 +37,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.appfactory.stitchtally.R
 import io.appfactory.stitchtally.platform.AccountState
 import io.appfactory.stitchtally.platform.AppTier
 import io.appfactory.stitchtally.platform.CloudSyncStatus
@@ -87,21 +89,19 @@ private fun FossOfflineAccountContent() {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Icon(Icons.Rounded.Shield, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
         Text(
-            text = "Offline Atelier & Local Privacy",
+            text = stringResource(R.string.settings_account_foss_title),
             style = MaterialTheme.typography.titleLarge,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
     }
     Text(
-        text = "Distribution: ${DistributionInfo.CHANNEL}",
+        text = stringResource(R.string.settings_account_distribution, DistributionInfo.CHANNEL),
         style = MaterialTheme.typography.labelMedium,
         color = MaterialTheme.colorScheme.secondary,
     )
     Text(
-        text =
-        "Your projects, repeat counters, and yarn stash live 100% on this device with zero accounts, " +
-            "telemetry, or network calls. Use JSON Backup & Import below anytime.",
+        text = stringResource(R.string.settings_account_foss_desc),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -110,15 +110,13 @@ private fun FossOfflineAccountContent() {
 @Composable
 private fun PlaySignedOutContent(onOpenAuth: () -> Unit) {
     Text(
-        text = "Account & Cloud Sync",
+        text = stringResource(R.string.settings_account_play_title),
         style = MaterialTheme.typography.titleLarge,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
     )
     Text(
-        text =
-        "Optional backup for your projects, milestones, and yarn stash. " +
-            "Core row counting always works 100% offline.",
+        text = stringResource(R.string.settings_account_play_desc),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -128,7 +126,7 @@ private fun PlaySignedOutContent(onOpenAuth: () -> Unit) {
     ) {
         Icon(Icons.Rounded.CloudSync, contentDescription = null, modifier = Modifier.size(18.dp))
         Spacer(modifier = Modifier.width(8.dp))
-        Text("Sign In / Create Account", maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(stringResource(R.string.settings_sign_in_create), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -171,30 +169,11 @@ private fun PlaySignedInContent(
 
     SyncStatusStrip(syncStatus = syncStatus)
 
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-        Button(
-            onClick = onSyncNow,
-            enabled = syncStatus !is CloudSyncStatus.Syncing,
-            modifier = Modifier.weight(1f).testTag("btn_sync_now"),
-        ) {
-            Icon(Icons.Rounded.CloudDone, contentDescription = null, modifier = Modifier.size(16.dp))
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(
-                text = if (syncStatus is CloudSyncStatus.Syncing) "Syncing..." else "Sync Now",
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        OutlinedButton(
-            onClick = onRestoreCloud,
-            enabled = syncStatus !is CloudSyncStatus.Syncing,
-            modifier = Modifier.weight(1f).testTag("btn_restore_cloud"),
-        ) {
-            Icon(Icons.Rounded.CloudDownload, contentDescription = null, modifier = Modifier.size(16.dp))
-            Spacer(modifier = Modifier.width(6.dp))
-            Text("Restore", maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-    }
+    PlaySyncActionButtons(
+        syncStatus = syncStatus,
+        onSyncNow = onSyncNow,
+        onRestoreCloud = onRestoreCloud,
+    )
 
     HorizontalDivider()
 
@@ -206,7 +185,7 @@ private fun PlaySignedInContent(
         OutlinedButton(onClick = onRequestLogout, modifier = Modifier.testTag("btn_logout")) {
             Icon(Icons.AutoMirrored.Rounded.Logout, contentDescription = null, modifier = Modifier.size(16.dp))
             Spacer(modifier = Modifier.width(6.dp))
-            Text("Log Out", maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(stringResource(R.string.settings_log_out), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         TextButton(
             onClick = onRequestDeleteAccount,
@@ -215,7 +194,41 @@ private fun PlaySignedInContent(
         ) {
             Icon(Icons.Rounded.DeleteForever, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.width(4.dp))
-            Text("Delete Account", maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(stringResource(R.string.settings_delete_account), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+@Composable
+private fun PlaySyncActionButtons(syncStatus: CloudSyncStatus, onSyncNow: () -> Unit, onRestoreCloud: () -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+        Button(
+            onClick = onSyncNow,
+            enabled = syncStatus !is CloudSyncStatus.Syncing,
+            modifier = Modifier.weight(1f).testTag("btn_sync_now"),
+        ) {
+            Icon(Icons.Rounded.CloudDone, contentDescription = null, modifier = Modifier.size(16.dp))
+            Spacer(modifier = Modifier.width(6.dp))
+            val syncLabelRes =
+                if (syncStatus is CloudSyncStatus.Syncing) {
+                    R.string.settings_sync_syncing
+                } else {
+                    R.string.settings_sync_now
+                }
+            Text(
+                text = stringResource(syncLabelRes),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        OutlinedButton(
+            onClick = onRestoreCloud,
+            enabled = syncStatus !is CloudSyncStatus.Syncing,
+            modifier = Modifier.weight(1f).testTag("btn_restore_cloud"),
+        ) {
+            Icon(Icons.Rounded.CloudDownload, contentDescription = null, modifier = Modifier.size(16.dp))
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(stringResource(R.string.action_restore), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -251,13 +264,13 @@ private fun SyncStatusStrip(syncStatus: CloudSyncStatus) {
     val context = LocalContext.current
     val label =
         when (syncStatus) {
-            CloudSyncStatus.Disabled -> "Offline device storage"
-            CloudSyncStatus.Idle -> "Ready to sync on demand"
-            CloudSyncStatus.Syncing -> "Backing up to StitchTally Cloud..."
+            CloudSyncStatus.Disabled -> stringResource(R.string.settings_sync_disabled)
+            CloudSyncStatus.Idle -> stringResource(R.string.settings_sync_idle)
+            CloudSyncStatus.Syncing -> stringResource(R.string.settings_sync_backing_up)
             is CloudSyncStatus.Synced -> {
                 val time = DateFormat.getTimeFormat(context).format(Date(syncStatus.lastSyncedEpochMs))
-                val suffix = if (syncStatus.isPreview) " (Preview)" else ""
-                "Last synced $time · ${syncStatus.itemCount} items$suffix"
+                val suffix = if (syncStatus.isPreview) stringResource(R.string.settings_sync_preview_suffix) else ""
+                stringResource(R.string.settings_sync_last, time, syncStatus.itemCount, suffix)
             }
             is CloudSyncStatus.Error -> syncStatus.message
         }
@@ -310,21 +323,19 @@ fun SubscriptionSummaryCard(tier: AppTier, onOpenSubscription: () -> Unit) {
                         modifier = Modifier.size(20.dp),
                     )
                     Text(
-                        text = if (isPro) "StitchTally Pro" else "StitchTally Free",
+                        text = stringResource(if (isPro) R.string.sub_pro_name else R.string.sub_free_name),
                         style = MaterialTheme.typography.titleLarge,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                ProBadgePill(if (isPro) "PRO" else "FREE")
+                ProBadgePill(stringResource(if (isPro) R.string.sub_badge_pro else R.string.sub_badge_free))
             }
             Text(
                 text =
-                if (isPro) {
-                    "Yarn Stash, Row Milestones, Yarn Sub, PDF Project Cards & AI Helper are unlocked."
-                } else {
-                    "Compare Free vs Pro features, explore plans, or restore an existing purchase."
-                },
+                stringResource(
+                    if (isPro) R.string.settings_plan_pro_desc else R.string.settings_plan_free_desc,
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -332,7 +343,7 @@ fun SubscriptionSummaryCard(tier: AppTier, onOpenSubscription: () -> Unit) {
                 onClick = onOpenSubscription,
                 modifier = Modifier.fillMaxWidth().testTag("btn_open_subscription"),
             ) {
-                Text("Manage Plan & Compare Features", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(stringResource(R.string.settings_manage_plan), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }

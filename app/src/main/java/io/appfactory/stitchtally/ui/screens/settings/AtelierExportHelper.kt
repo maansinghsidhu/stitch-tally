@@ -2,9 +2,11 @@ package io.appfactory.stitchtally.ui.screens.settings
 
 import android.content.Context
 import android.net.Uri
+import io.appfactory.stitchtally.R
 import io.appfactory.stitchtally.data.repository.CraftExtrasRepository
 import io.appfactory.stitchtally.data.repository.StitchTallyRepository
 import io.appfactory.stitchtally.domain.engine.ProjectBackupSerializer
+import io.appfactory.stitchtally.platform.AppLocaleManager
 import io.appfactory.stitchtally.platform.ProjectCardExporter
 import io.appfactory.stitchtally.platform.StitchTallyWidgetUpdater
 import kotlinx.coroutines.Dispatchers
@@ -24,9 +26,14 @@ internal object AtelierExportHelper {
             is DataExportAction.ExportPdfCard ->
                 exportPdf(action.context, stitchRepository, craftExtrasRepository, statusMessage)
             is DataExportAction.ClearCache -> {
+                val localized = AppLocaleManager.wrapContext(action.context)
                 val removed = ProjectCardExporter.clearExportCache(action.context)
                 statusMessage.value =
-                    if (removed > 0) "Cleared $removed temporary export file(s)" else "Export cache is already clean"
+                    if (removed > 0) {
+                        localized.getString(R.string.status_cache_cleared, removed)
+                    } else {
+                        localized.getString(R.string.status_cache_already_clean)
+                    }
             }
         }
     }
@@ -36,6 +43,7 @@ internal object AtelierExportHelper {
         stitchRepository: StitchTallyRepository,
         statusMessage: MutableStateFlow<String?>,
     ) {
+        val localized = AppLocaleManager.wrapContext(context)
         val payload = stitchRepository.buildBackupPayload()
         ProjectCardExporter
             .exportJsonBackup(context, payload)
@@ -45,11 +53,13 @@ internal object AtelierExportHelper {
                         context = context,
                         file = file,
                         mimeType = "application/json",
-                        title = "Export StitchTally JSON Backup",
+                        title = localized.getString(R.string.status_export_json_title),
                     )
                 runCatching { context.startActivity(intent) }
-                statusMessage.value = "Exported JSON backup (${payload.projects.size} projects)"
-            }.onFailure { statusMessage.value = "Backup export failed: ${it.message}" }
+                statusMessage.value = localized.getString(R.string.status_exported_json, payload.projects.size)
+            }.onFailure {
+                statusMessage.value = localized.getString(R.string.status_export_failed, it.message.orEmpty())
+            }
     }
 
     private suspend fun importJson(
@@ -58,6 +68,7 @@ internal object AtelierExportHelper {
         stitchRepository: StitchTallyRepository,
         statusMessage: MutableStateFlow<String?>,
     ) {
+        val localized = AppLocaleManager.wrapContext(context)
         val rawText =
             withContext(Dispatchers.IO) {
                 runCatching {
@@ -65,7 +76,7 @@ internal object AtelierExportHelper {
                 }.getOrNull()
             }
         if (rawText.isNullOrBlank()) {
-            statusMessage.value = "Could not read selected backup file."
+            statusMessage.value = localized.getString(R.string.status_import_read_failed)
         } else {
             ProjectBackupSerializer
                 .decodeBackup(rawText)
@@ -74,12 +85,12 @@ internal object AtelierExportHelper {
                     StitchTallyWidgetUpdater.refreshAll(context)
                     statusMessage.value =
                         if (restored > 0) {
-                            "Restored $restored item(s) from JSON backup"
+                            localized.getString(R.string.status_imported_json, restored)
                         } else {
-                            "All projects and skeins in this backup are already on device"
+                            localized.getString(R.string.status_import_already_on_device)
                         }
                 }.onFailure {
-                    statusMessage.value = "Invalid StitchTally backup JSON file."
+                    statusMessage.value = localized.getString(R.string.status_import_invalid)
                 }
         }
     }
@@ -90,6 +101,7 @@ internal object AtelierExportHelper {
         craftExtrasRepository: CraftExtrasRepository,
         statusMessage: MutableStateFlow<String?>,
     ) {
+        val localized = AppLocaleManager.wrapContext(context)
         val project = stitchRepository.getActiveProjectSync() ?: return
         val counters = craftExtrasRepository.getLinkedCountersSync(project.id)
         val milestones = craftExtrasRepository.getMilestonesSync(project.id)
@@ -107,12 +119,12 @@ internal object AtelierExportHelper {
                         context = context,
                         file = file,
                         mimeType = "application/pdf",
-                        title = "Share ${project.title} Project Card PDF",
+                        title = localized.getString(R.string.status_pdf_share_title, project.title),
                     )
                 runCatching { context.startActivity(intent) }
-                statusMessage.value = "Generated PDF card for ${project.title}"
+                statusMessage.value = localized.getString(R.string.status_pdf_generated, project.title)
             }.onFailure {
-                statusMessage.value = "PDF export failed: ${it.message}"
+                statusMessage.value = localized.getString(R.string.status_pdf_failed, it.message.orEmpty())
             }
     }
 }

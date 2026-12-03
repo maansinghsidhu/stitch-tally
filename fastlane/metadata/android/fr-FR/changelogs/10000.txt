@@ -1,0 +1,1 @@
+Première version open source de StitchTally v1.0.0 ! Profitez du comptage de rangs hors ligne, du suivi des répétitions, du calcul d'échantillon, de la gestion du stock de laine et d'une confidentialité FOSS totale.

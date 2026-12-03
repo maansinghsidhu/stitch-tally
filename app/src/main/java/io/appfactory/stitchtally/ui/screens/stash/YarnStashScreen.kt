@@ -43,11 +43,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.appfactory.stitchtally.R
 import io.appfactory.stitchtally.domain.model.MeasurementUnit
 import io.appfactory.stitchtally.domain.model.YarnSkein
 import io.appfactory.stitchtally.domain.model.YarnWeightCategory
@@ -57,7 +59,6 @@ import io.appfactory.stitchtally.ui.components.ProPreviewGateCard
 import io.appfactory.stitchtally.ui.screens.settings.AtelierSettingsUiState
 import io.appfactory.stitchtally.ui.screens.settings.NewYarnSkeinDraft
 import io.appfactory.stitchtally.ui.theme.TabularMetricStyle
-import java.util.Locale
 
 @Composable
 fun YarnStashScreen(
@@ -76,7 +77,11 @@ fun YarnStashScreen(
         if (selectedWeight == null) state.yarnStash else state.yarnStash.filter { it.weightCategory == selectedWeight }
     val isMetric = state.preferences.preferredUnit == MeasurementUnit.METRIC_CM
     val totalLabel =
-        if (isMetric) "${filtered.sumOf { it.remainingMeters }} m" else "${filtered.sumOf { it.remainingYards }} yd"
+        if (isMetric) {
+            stringResource(R.string.stash_unit_meters, filtered.sumOf { it.remainingMeters })
+        } else {
+            stringResource(R.string.stash_unit_yards, filtered.sumOf { it.remainingYards })
+        }
 
     LazyColumn(
         modifier = modifier.fillMaxSize().testTag("stash_screen_list"),
@@ -163,13 +168,13 @@ private fun androidx.compose.foundation.lazy.LazyListScope.stashListContent(
     if (state.tier != AppTier.PRO) {
         item(key = "stash_pro_gate") {
             ProPreviewGateCard(
-                title = "Offline Yarn Stash & Dye-Lot Vault",
-                description = "Track every skein, dye lot, fiber weight, remaining yardage, and allocation.",
+                title = stringResource(R.string.stash_gate_title),
+                description = stringResource(R.string.stash_gate_desc),
                 highlights =
                 listOf(
-                    "Filter inventory by yarn weight (Lace to Super Bulky)",
-                    "Tap -0.5 / +0.5 skein buttons as you knit or crochet",
-                    "Export Printable Project Card PDF & full JSON backups",
+                    stringResource(R.string.stash_gate_h1),
+                    stringResource(R.string.stash_gate_h2),
+                    stringResource(R.string.stash_gate_h3),
                 ),
                 onEnableProPreview = params.onEnableProPreview,
             )
@@ -188,7 +193,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.stashListContent(
         if (filtered.isEmpty()) {
             item(key = "stash_empty") {
                 Text(
-                    text = "No skeins in this filter yet. Tap Add Yarn to log your first dye lot.",
+                    text = stringResource(R.string.stash_empty),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -212,20 +217,20 @@ private fun DeleteSkeinConfirmDialog(skein: YarnSkein, onDismiss: () -> Unit, on
     AlertDialog(
         modifier = Modifier.semantics { testTagsAsResourceId = true },
         onDismissRequest = onDismiss,
-        title = { Text("Remove Yarn Skein?") },
+        title = { Text(stringResource(R.string.dialog_remove_skein_title)) },
         text = {
             Text(
-                "Remove ${skein.brandName} · ${skein.colorway} from your yarn stash?",
+                stringResource(R.string.dialog_remove_skein_body, skein.brandName, skein.colorway),
                 style = MaterialTheme.typography.bodyMedium,
             )
         },
         confirmButton = {
             TextButton(onClick = onConfirm, modifier = Modifier.testTag("btn_confirm_delete_skein")) {
-                Text("Remove", color = MaterialTheme.colorScheme.error)
+                Text(stringResource(R.string.action_remove), color = MaterialTheme.colorScheme.error)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
         },
     )
 }
@@ -243,7 +248,7 @@ private fun StashHeaderRow(isPro: Boolean, onAddClick: () -> Unit) {
             modifier = Modifier.weight(1f),
         ) {
             Text(
-                text = "Yarn Stash",
+                text = stringResource(R.string.stash_title),
                 style = MaterialTheme.typography.headlineMedium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -254,7 +259,7 @@ private fun StashHeaderRow(isPro: Boolean, onAddClick: () -> Unit) {
             OutlinedButton(onClick = onAddClick, modifier = Modifier.testTag("btn_add_yarn_skein")) {
                 Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(4.dp))
-                Text("Add Yarn", maxLines = 1)
+                Text(stringResource(R.string.stash_add_yarn), maxLines = 1)
             }
         }
     }
@@ -269,13 +274,13 @@ private fun StashWeightFilterRow(selected: YarnWeightCategory?, onSelect: (YarnW
         FilterChip(
             selected = selected == null,
             onClick = { onSelect(null) },
-            label = { Text("All Weights", maxLines = 1) },
+            label = { Text(stringResource(R.string.stash_all_weights), maxLines = 1) },
         )
         YarnWeightCategory.entries.forEach { weight ->
             FilterChip(
                 selected = selected == weight,
                 onClick = { onSelect(weight) },
-                label = { Text(weight.name.lowercase().replaceFirstChar(Char::uppercase), maxLines = 1) },
+                label = { Text(stringResource(weight.shortLabelRes), maxLines = 1) },
             )
         }
     }
@@ -295,13 +300,13 @@ private fun StashSummaryCard(totalSkeins: Double, totalDistanceLabel: String, on
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = String.format(Locale.US, "%.1f skeins · %s", totalSkeins, totalDistanceLabel),
+                    text = stringResource(R.string.stash_total_summary, totalSkeins, totalDistanceLabel),
                     style = TabularMetricStyle,
                     color = MaterialTheme.colorScheme.onSecondaryContainer,
                     modifier = Modifier.testTag("stash_total_summary"),
                 )
                 Text(
-                    text = "Offline Atelier Inventory",
+                    text = stringResource(R.string.stash_inventory_subtitle),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSecondaryContainer,
                 )
@@ -309,7 +314,7 @@ private fun StashSummaryCard(totalSkeins: Double, totalDistanceLabel: String, on
             OutlinedButton(onClick = onExportPdfCard, modifier = Modifier.testTag("btn_export_pdf_card")) {
                 Icon(Icons.Rounded.PictureAsPdf, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("PDF Card", maxLines = 1)
+                Text(stringResource(R.string.stash_pdf_card), maxLines = 1)
             }
         }
     }
@@ -322,7 +327,12 @@ private fun YarnSkeinCard(
     isMetric: Boolean,
     onMutate: (Double, Boolean) -> Unit,
 ) {
-    val lengthText = if (isMetric) "${skein.remainingMeters} m" else "${skein.remainingYards} yd"
+    val lengthText =
+        if (isMetric) {
+            stringResource(R.string.stash_unit_meters, skein.remainingMeters)
+        } else {
+            stringResource(R.string.stash_unit_yards, skein.remainingYards)
+        }
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         shape = MaterialTheme.shapes.medium,
@@ -342,7 +352,7 @@ private fun YarnSkeinCard(
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        text = "${skein.weightCategory.label} · ${skein.fiberContent}",
+                        text = "${stringResource(skein.weightCategory.labelRes)} · ${skein.fiberContent}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -366,14 +376,10 @@ private fun SkeinMetaAndActions(
     allocatedProjectTitle: String?,
     onMutate: (Double, Boolean) -> Unit,
 ) {
-    val metaLine =
-        buildString {
-            if (skein.dyeLot.isNotBlank()) append("Dye Lot ${skein.dyeLot}")
-            if (allocatedProjectTitle != null) {
-                if (isNotEmpty()) append(" · ")
-                append("Allocated: $allocatedProjectTitle")
-            }
-        }
+    val dyeLotText = if (skein.dyeLot.isNotBlank()) stringResource(R.string.stash_dye_lot, skein.dyeLot) else ""
+    val allocText =
+        if (allocatedProjectTitle != null) stringResource(R.string.stash_allocated, allocatedProjectTitle) else ""
+    val metaLine = listOf(dyeLotText, allocText).filter { it.isNotBlank() }.joinToString(" · ")
     if (metaLine.isNotBlank()) {
         Text(
             text = metaLine,
@@ -389,7 +395,7 @@ private fun SkeinMetaAndActions(
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Text(
-            text = String.format(Locale.US, "%.1f / %.1f skeins left", skein.remainingSkeins, skein.totalSkeins),
+            text = stringResource(R.string.stash_skeins_left, skein.remainingSkeins, skein.totalSkeins),
             style = MaterialTheme.typography.labelMedium,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
@@ -397,13 +403,13 @@ private fun SkeinMetaAndActions(
         )
         Row {
             IconButton(onClick = { onMutate(-0.5, false) }) {
-                Icon(Icons.Rounded.Remove, contentDescription = "Use half skein")
+                Icon(Icons.Rounded.Remove, contentDescription = stringResource(R.string.stash_use_half_cd))
             }
             IconButton(onClick = { onMutate(0.5, false) }) {
-                Icon(Icons.Rounded.Add, contentDescription = "Add half skein")
+                Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.stash_add_half_cd))
             }
             IconButton(onClick = { onMutate(0.0, true) }) {
-                Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete yarn skein")
+                Icon(Icons.Rounded.DeleteOutline, contentDescription = stringResource(R.string.stash_delete_skein_cd))
             }
         }
     }
@@ -423,7 +429,7 @@ private fun AddYarnSkeinDialog(activeProjectId: Long?, onDismiss: () -> Unit, on
     AlertDialog(
         modifier = Modifier.semantics { testTagsAsResourceId = true },
         onDismissRequest = onDismiss,
-        title = { Text("Add Yarn to Stash") },
+        title = { Text(stringResource(R.string.dialog_add_yarn_title)) },
         text = {
             AddYarnFormFields(
                 brand = brand,
@@ -462,10 +468,10 @@ private fun AddYarnSkeinDialog(activeProjectId: Long?, onDismiss: () -> Unit, on
                 enabled = brand.isNotBlank(),
                 modifier = Modifier.testTag("btn_confirm_add_yarn"),
             ) {
-                Text("Save")
+                Text(stringResource(R.string.action_save))
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
 }
 
@@ -493,21 +499,21 @@ private fun AddYarnFormFields(
         OutlinedTextField(
             value = brand,
             onValueChange = onBrand,
-            label = { Text("Yarn Brand") },
+            label = { Text(stringResource(R.string.field_yarn_brand)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth().testTag("input_yarn_brand"),
         )
         OutlinedTextField(
             value = colorway,
             onValueChange = onColorway,
-            label = { Text("Colorway") },
+            label = { Text(stringResource(R.string.field_colorway)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth().testTag("input_yarn_colorway"),
         )
         OutlinedTextField(
             value = dyeLot,
             onValueChange = onDyeLot,
-            label = { Text("Dye Lot #") },
+            label = { Text(stringResource(R.string.field_dye_lot)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -519,7 +525,7 @@ private fun AddYarnFormFields(
                 FilterChip(
                     selected = weight == cat,
                     onClick = { onWeight(cat) },
-                    label = { Text(cat.name.lowercase().replaceFirstChar(Char::uppercase), maxLines = 1) },
+                    label = { Text(stringResource(cat.shortLabelRes), maxLines = 1) },
                 )
             }
         }
@@ -527,7 +533,7 @@ private fun AddYarnFormFields(
             OutlinedTextField(
                 value = skeins,
                 onValueChange = onSkeins,
-                label = { Text("Skeins") },
+                label = { Text(stringResource(R.string.field_skeins)) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 singleLine = true,
                 modifier = Modifier.weight(1f),
@@ -535,7 +541,7 @@ private fun AddYarnFormFields(
             OutlinedTextField(
                 value = meters,
                 onValueChange = onMeters,
-                label = { Text("Meters / skein") },
+                label = { Text(stringResource(R.string.field_meters_per_skein)) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,
                 modifier = Modifier.weight(1f),
@@ -544,7 +550,7 @@ private fun AddYarnFormFields(
         OutlinedTextField(
             value = fiber,
             onValueChange = onFiber,
-            label = { Text("Fiber Content") },
+            label = { Text(stringResource(R.string.field_fiber_content)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )

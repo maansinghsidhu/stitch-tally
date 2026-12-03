@@ -1,0 +1,24 @@
+StitchTally è il compagno offline definitivo per il lavoro a maglia e all'uncinetto, pensato per chi ama la privacy, la semplicità tattile e l'artigianato open source. Che tu stia lavorando uno scialle traforato, un maglione o una coperta, StitchTally mantiene il conto preciso senza internet né account.
+
+Funzionalità principali — Piano Gratis:
+• Progetti offline illimitati con tracciamento personalizzato
+• Grande Anello Tattile per contare i giri con aptica e Annulla
+• Contatori collegati per ripetizioni e sagomature
+• Modalità a mani libere con schermo attivo e tasti volume
+• Calcolatore per aumenti e diminuzioni uniformi
+• Calcolatore del campione e tabella ferri/uncinetti US · Metrica · UK
+• Widget Glance per schermata home e scorciatoie
+• Backup e importazione JSON
+
+Funzionalità principali — Piano Pro:
+• Note di lavorazione giro per giro e avvisi di tappa
+• Scorta filati offline e archivio bagni di tintura
+• Stimatore di sostituzione filati e calcolo metraggio
+• Esportazione di Schede Progetto stampabili in PDF
+• Assistente IA per schemi e sostituzione filati
+
+Garanzia Privacy & Open Source:
+• Funzionalità principali 100% offline senza registrazione obbligatoria
+• Zero pubblicità, zero tracker, zero telemetria
+• Codice open source con licenza Apache 2.0
+• Doppio flavor `foss` (build F-Droid 100% offline) e `play` (con accesso Google opzionale / backup cloud e supporto Gemini AI)

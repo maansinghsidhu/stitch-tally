@@ -30,9 +30,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.appfactory.stitchtally.R
 import io.appfactory.stitchtally.domain.engine.GaugeAndNeedleCalculator
 import io.appfactory.stitchtally.domain.engine.GaugeCalculationResult
 import io.appfactory.stitchtally.domain.engine.ShapingMode
@@ -55,7 +57,12 @@ fun ToolsScreen(
     modifier: Modifier = Modifier,
 ) {
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
-    val tabs = listOf("Spacing", "Gauge & Sizes", "AI & Sub")
+    val tabs =
+        listOf(
+            stringResource(R.string.tools_tab_spacing),
+            stringResource(R.string.tools_tab_gauge),
+            stringResource(R.string.tools_tab_ai_sub),
+        )
 
     LazyColumn(
         modifier = modifier.fillMaxSize().testTag("tools_screen_list"),
@@ -85,13 +92,13 @@ fun ToolsScreen(
                 item(key = "pro_ai_sub_section") {
                     if (state.tier != AppTier.PRO) {
                         ProPreviewGateCard(
-                            title = "Yarn Sub & AI Pattern Helper",
-                            description = "Estimate exact skeins across yarn weights and translate shaping math.",
+                            title = stringResource(R.string.tools_pro_gate_title),
+                            description = stringResource(R.string.tools_pro_gate_desc),
                             highlights =
                             listOf(
-                                "Grist (m/100g) compatibility check & 10% dye-lot buffer",
-                                "AI Pattern & Yarn-Sub Helper (Gemini on Play / Offline Engine on FOSS)",
-                                "100% offline fallback with zero account required",
+                                stringResource(R.string.tools_pro_gate_h1),
+                                stringResource(R.string.tools_pro_gate_h2),
+                                stringResource(R.string.tools_pro_gate_h3),
                             ),
                             onEnableProPreview = onEnableProPreview,
                         )
@@ -113,7 +120,7 @@ fun ToolsScreen(
 private fun ToolsHeaderTabs(tabs: List<String>, selectedTab: Int, onSelect: (Int) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
-            text = "Atelier Calculators",
+            text = stringResource(R.string.tools_title),
             style = MaterialTheme.typography.headlineMedium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -141,7 +148,7 @@ private fun SpacingCalculatorSection(state: ToolsUiState, onUpdate: (CraftType, 
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Even Increase / Decrease Spacing", style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.tools_spacing_title), style = MaterialTheme.typography.titleLarge)
             Row(
                 modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -150,14 +157,14 @@ private fun SpacingCalculatorSection(state: ToolsUiState, onUpdate: (CraftType, 
                     FilterChip(
                         selected = state.spacingCraft == craft,
                         onClick = { onUpdate(craft, state.spacingMode, state.spacingStitches, state.spacingChange) },
-                        label = { Text(craft.label, maxLines = 1) },
+                        label = { Text(stringResource(craft.labelRes), maxLines = 1) },
                     )
                 }
                 ShapingMode.entries.forEach { mode ->
                     FilterChip(
                         selected = state.spacingMode == mode,
                         onClick = { onUpdate(state.spacingCraft, mode, state.spacingStitches, state.spacingChange) },
-                        label = { Text(mode.label, maxLines = 1) },
+                        label = { Text(stringResource(mode.labelRes), maxLines = 1) },
                         modifier = Modifier.testTag("chip_mode_${mode.name.lowercase()}"),
                     )
                 }
@@ -168,7 +175,7 @@ private fun SpacingCalculatorSection(state: ToolsUiState, onUpdate: (CraftType, 
                     onValueChange = {
                         onUpdate(state.spacingCraft, state.spacingMode, it.filter(Char::isDigit), state.spacingChange)
                     },
-                    label = { Text("Current Stitches") },
+                    label = { Text(stringResource(R.string.tools_current_stitches)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
                     modifier = Modifier.weight(1f).testTag("input_spacing_stitches"),
@@ -178,7 +185,7 @@ private fun SpacingCalculatorSection(state: ToolsUiState, onUpdate: (CraftType, 
                     onValueChange = {
                         onUpdate(state.spacingCraft, state.spacingMode, state.spacingStitches, it.filter(Char::isDigit))
                     },
-                    label = { Text("Stitches +/-") },
+                    label = { Text(stringResource(R.string.tools_stitches_delta)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
                     modifier = Modifier.weight(1f).testTag("input_spacing_change"),
@@ -199,7 +206,7 @@ private fun SpacingResultBox(result: StitchSpacingResult) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (result.isValid) {
                 Text(
-                    text = "${result.startStitches} sts -> ${result.endStitches} sts",
+                    text = stringResource(R.string.tools_stitches_arrow, result.startStitches, result.endStitches),
                     style = TabularMetricStyle,
                     color = MaterialTheme.colorScheme.primary,
                 )
@@ -222,19 +229,19 @@ private fun SpacingResultBox(result: StitchSpacingResult) {
 
 @Composable
 private fun GaugeSwatchSection(state: ToolsUiState, onUpdateForm: ((ToolsUiState) -> ToolsUiState) -> Unit) {
-    val unitLabel = state.unit.shortLabel
+    val unitLabel = stringResource(state.unit.shortLabelRes)
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         shape = MaterialTheme.shapes.large,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Gauge Swatch Calculator", style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.tools_gauge_title), style = MaterialTheme.typography.titleLarge)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = state.gaugeSwatchSts,
                     onValueChange = { v -> onUpdateForm { it.copy(gaugeSwatchSts = v) } },
-                    label = { Text("Swatch Sts") },
+                    label = { Text(stringResource(R.string.tools_swatch_sts)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
                     modifier = Modifier.weight(1f),
@@ -242,7 +249,7 @@ private fun GaugeSwatchSection(state: ToolsUiState, onUpdateForm: ((ToolsUiState
                 OutlinedTextField(
                     value = state.gaugeSwatchRows,
                     onValueChange = { v -> onUpdateForm { it.copy(gaugeSwatchRows = v) } },
-                    label = { Text("Swatch Rows") },
+                    label = { Text(stringResource(R.string.tools_swatch_rows)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
                     modifier = Modifier.weight(1f),
@@ -252,7 +259,7 @@ private fun GaugeSwatchSection(state: ToolsUiState, onUpdateForm: ((ToolsUiState
                 OutlinedTextField(
                     value = state.gaugeTargetW,
                     onValueChange = { v -> onUpdateForm { it.copy(gaugeTargetW = v) } },
-                    label = { Text("Target W ($unitLabel)") },
+                    label = { Text(stringResource(R.string.tools_target_w, unitLabel)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
                     modifier = Modifier.weight(1f),
@@ -260,7 +267,7 @@ private fun GaugeSwatchSection(state: ToolsUiState, onUpdateForm: ((ToolsUiState
                 OutlinedTextField(
                     value = state.gaugeTargetL,
                     onValueChange = { v -> onUpdateForm { it.copy(gaugeTargetL = v) } },
-                    label = { Text("Target L ($unitLabel)") },
+                    label = { Text(stringResource(R.string.tools_target_l, unitLabel)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
                     modifier = Modifier.weight(1f),
@@ -270,7 +277,7 @@ private fun GaugeSwatchSection(state: ToolsUiState, onUpdateForm: ((ToolsUiState
                 OutlinedTextField(
                     value = state.gaugeSwatchW,
                     onValueChange = { v -> onUpdateForm { it.copy(gaugeSwatchW = v) } },
-                    label = { Text("Swatch W ($unitLabel)") },
+                    label = { Text(stringResource(R.string.tools_swatch_w, unitLabel)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
                     modifier = Modifier.weight(1f),
@@ -278,7 +285,7 @@ private fun GaugeSwatchSection(state: ToolsUiState, onUpdateForm: ((ToolsUiState
                 OutlinedTextField(
                     value = state.gaugeSwatchH,
                     onValueChange = { v -> onUpdateForm { it.copy(gaugeSwatchH = v) } },
-                    label = { Text("Swatch H ($unitLabel)") },
+                    label = { Text(stringResource(R.string.tools_swatch_h, unitLabel)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
                     modifier = Modifier.weight(1f),
@@ -286,7 +293,7 @@ private fun GaugeSwatchSection(state: ToolsUiState, onUpdateForm: ((ToolsUiState
                 OutlinedTextField(
                     value = state.gaugePatternSts,
                     onValueChange = { v -> onUpdateForm { it.copy(gaugePatternSts = v) } },
-                    label = { Text("Pat Sts/10cm") },
+                    label = { Text(stringResource(R.string.tools_pattern_sts)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
                     modifier = Modifier.weight(1f),
@@ -308,12 +315,12 @@ private fun GaugeSummaryBanner(gauge: GaugeCalculationResult) {
     ) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
-                text = "Cast On ${gauge.castOnStitches} sts · Work ${gauge.totalRowsNeeded} rows",
+                text = stringResource(R.string.tools_gauge_cast_on, gauge.castOnStitches, gauge.totalRowsNeeded),
                 style = TabularMetricStyle,
                 color = MaterialTheme.colorScheme.onSecondaryContainer,
             )
             val metricGauge =
-                String.format(Locale.US, "%.1f sts x %.1f rows per 10 cm", gauge.stitchesPer10Cm, gauge.rowsPer10Cm)
+                stringResource(R.string.tools_gauge_per_10cm, gauge.stitchesPer10Cm, gauge.rowsPer10Cm)
             Text(
                 text = metricGauge,
                 style = MaterialTheme.typography.bodySmall,
@@ -331,20 +338,20 @@ private fun GaugeSummaryBanner(gauge: GaugeCalculationResult) {
 @Composable
 private fun SizeChartFilterSection(state: ToolsUiState, onUpdateForm: ((ToolsUiState) -> ToolsUiState) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("US · Metric · UK Size Chart", style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(R.string.tools_size_chart_title), style = MaterialTheme.typography.titleLarge)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             CraftType.entries.forEach { craft ->
                 FilterChip(
                     selected = state.sizeChartCraft == craft,
                     onClick = { onUpdateForm { it.copy(sizeChartCraft = craft) } },
-                    label = { Text(craft.label, maxLines = 1) },
+                    label = { Text(stringResource(craft.labelRes), maxLines = 1) },
                 )
             }
         }
         OutlinedTextField(
             value = state.sizeChartQuery,
             onValueChange = { q -> onUpdateForm { it.copy(sizeChartQuery = q) } },
-            label = { Text("Search mm, US, UK, or yarn weight") },
+            label = { Text(stringResource(R.string.tools_size_chart_search)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )

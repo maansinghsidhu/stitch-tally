@@ -3,10 +3,12 @@ package io.appfactory.stitchtally.ui.screens.settings
 import android.app.Activity
 import android.content.Context
 import android.net.Uri
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import io.appfactory.stitchtally.AppContainer
+import io.appfactory.stitchtally.R
 import io.appfactory.stitchtally.data.preferences.StitchPreferences
 import io.appfactory.stitchtally.data.preferences.StitchPreferencesRepository
 import io.appfactory.stitchtally.data.repository.CraftExtrasRepository
@@ -18,6 +20,7 @@ import io.appfactory.stitchtally.domain.model.YarnSkein
 import io.appfactory.stitchtally.domain.model.YarnWeightCategory
 import io.appfactory.stitchtally.platform.AccountAuthRepository
 import io.appfactory.stitchtally.platform.AccountState
+import io.appfactory.stitchtally.platform.AppLocaleManager
 import io.appfactory.stitchtally.platform.AppTier
 import io.appfactory.stitchtally.platform.AuthMethod
 import io.appfactory.stitchtally.platform.CloudSyncRepository
@@ -35,6 +38,16 @@ enum class LegalDocumentType(val title: String) {
     PRIVACY_POLICY("Privacy Policy"),
     TERMS_OF_SERVICE("Terms of Service"),
     OPEN_SOURCE_LICENSES("Open-Source Licenses"),
+    ;
+
+    @get:StringRes
+    val titleRes: Int
+        get() =
+            when (this) {
+                PRIVACY_POLICY -> R.string.legal_title_privacy
+                TERMS_OF_SERVICE -> R.string.legal_title_terms
+                OPEN_SOURCE_LICENSES -> R.string.legal_title_licenses
+            }
 }
 
 data class NewYarnSkeinDraft(
@@ -126,6 +139,7 @@ class AtelierSettingsViewModel(
     accountAuthRepository: AccountAuthRepository,
     cloudSyncRepository: CloudSyncRepository,
 ) : ViewModel() {
+    private var appContext: Context? = null
     private val statusMessage = MutableStateFlow<String?>(null)
     private val authFlags = MutableStateFlow(AuthUiFlags())
     private val authCoordinator =
@@ -134,8 +148,12 @@ class AtelierSettingsViewModel(
             stitchRepository = stitchRepository,
             accountAuthRepository = accountAuthRepository,
             cloudSyncRepository = cloudSyncRepository,
-            authFlags = authFlags,
-            statusMessage = statusMessage,
+            uiBridge =
+            AuthUiBridge(
+                authFlags = authFlags,
+                statusMessage = statusMessage,
+                contextProvider = { appContext },
+            ),
         )
 
     private val coreFlow =
@@ -200,21 +218,32 @@ class AtelierSettingsViewModel(
                 ),
                 insert = true,
             )
-            statusMessage.value = "Added ${draft.brandName.trim()} to Yarn Stash"
+            statusMessage.value =
+                localizedString(R.string.status_added_yarn, draft.brandName.trim())
+                    ?: "Added ${draft.brandName.trim()} to Yarn Stash"
         }
     }
 
     fun mutateSkein(skein: YarnSkein, delta: Double = 0.0, delete: Boolean = false) {
         viewModelScope.launch {
             craftExtrasRepository.mutateYarnSkein(skein = skein, deltaSkeins = delta, delete = delete)
-            if (delete) statusMessage.value = "Removed ${skein.brandName} from Yarn Stash"
+            if (delete) {
+                statusMessage.value =
+                    localizedString(R.string.status_removed_yarn, skein.brandName)
+                        ?: "Removed ${skein.brandName} from Yarn Stash"
+            }
         }
     }
 
     fun setProPreviewEnabled(enabled: Boolean) {
         viewModelScope.launch {
             entitlementRepository.setPreviewTier(if (enabled) AppTier.PRO else AppTier.FREE)
-            statusMessage.value = if (enabled) "StitchTally Pro unlocked" else "Switched to StitchTally Free"
+            statusMessage.value =
+                if (enabled) {
+                    localizedString(R.string.status_pro_unlocked) ?: "StitchTally Pro unlocked"
+                } else {
+                    localizedString(R.string.status_switched_free) ?: "Switched to StitchTally Free"
+                }
         }
     }
 
@@ -224,9 +253,10 @@ class AtelierSettingsViewModel(
             val tier = entitlementRepository.tier.value
             statusMessage.value =
                 if (tier == AppTier.PRO) {
-                    "StitchTally Pro access restored on this device."
+                    localizedString(R.string.status_pro_restored)
+                        ?: "StitchTally Pro access restored on this device."
                 } else {
-                    "No active Play subscription found yet."
+                    localizedString(R.string.status_no_active_sub) ?: "No active Play subscription found yet."
                 }
         }
     }
@@ -263,6 +293,13 @@ class AtelierSettingsViewModel(
         statusMessage.value = null
     }
 
+    private fun localizedString(@StringRes resId: Int, vararg args: Any): String? =
+        AppLocaleManager.resolveString(appContext, resId, *args)
+
+    private fun attachAppContext(context: Context) {
+        appContext = context.applicationContext
+    }
+
     private data class PlatformSnapshot(
         val tier: AppTier,
         val source: EntitlementSource,
@@ -282,7 +319,9 @@ class AtelierSettingsViewModel(
                     entitlementRepository = container.entitlementRepository,
                     accountAuthRepository = container.accountAuthRepository,
                     cloudSyncRepository = container.cloudSyncRepository,
-                ) as T
+                ).apply {
+                    attachAppContext(context)
+                } as T
             }
         }
     }

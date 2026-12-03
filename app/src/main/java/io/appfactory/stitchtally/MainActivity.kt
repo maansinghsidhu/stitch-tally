@@ -1,5 +1,6 @@
 package io.appfactory.stitchtally
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.view.KeyEvent
@@ -12,6 +13,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.view.WindowInsetsControllerCompat
+import io.appfactory.stitchtally.platform.AppLocaleManager
 import io.appfactory.stitchtally.platform.LaunchExtras
 import io.appfactory.stitchtally.ui.AppRoot
 
@@ -22,6 +24,10 @@ class MainActivity : ComponentActivity() {
     private var isCounterTabActive: Boolean = true
     private var volumeStepEvents by mutableIntStateOf(0)
     private var lastVolumeDelta by mutableIntStateOf(0)
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocaleManager.wrapContext(newBase))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

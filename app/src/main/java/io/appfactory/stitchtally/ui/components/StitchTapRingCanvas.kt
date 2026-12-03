@@ -47,11 +47,13 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.appfactory.stitchtally.R
 import io.appfactory.stitchtally.ui.theme.TabularCounterStyle
 import kotlinx.coroutines.delay
 import kotlin.math.PI
@@ -108,8 +110,8 @@ fun StitchTapRingCanvas(
     ) {
         SideStepControl(
             icon = Icons.Rounded.Remove,
-            label = "-1",
-            contentDesc = "Decrement row by one",
+            label = stringResource(R.string.counter_decrement_label),
+            contentDesc = stringResource(R.string.counter_decrement_cd),
             enabled = currentRow > 0,
             testTag = "btn_decrement_row",
             onClick = {
@@ -141,8 +143,8 @@ fun StitchTapRingCanvas(
         )
         SideStepControl(
             icon = Icons.AutoMirrored.Rounded.Undo,
-            label = "Undo",
-            contentDesc = "Undo last row change",
+            label = stringResource(R.string.counter_undo_label),
+            contentDesc = stringResource(R.string.counter_undo_cd),
             enabled = canUndo,
             testTag = "btn_undo_row",
             onClick = {
@@ -164,6 +166,7 @@ private fun TapRingMedallion(
     milestoneActive: Boolean,
     onTap: () -> Unit,
 ) {
+    val tapRingDesc = stringResource(R.string.counter_tap_ring_cd, currentRow)
     Box(
         modifier =
         Modifier
@@ -171,7 +174,7 @@ private fun TapRingMedallion(
             .scale(scale)
             .clip(CircleShape)
             .testTag("tap_ring_canvas")
-            .semantics { contentDescription = "Tap ring to count next row. Current row $currentRow" }
+            .semantics { contentDescription = tapRingDesc }
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -278,7 +281,7 @@ private fun TapRingCenterLabel(currentRow: Int, targetRows: Int) {
     val colors = MaterialTheme.colorScheme
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
-            text = "ROW",
+            text = stringResource(R.string.counter_row_badge),
             style = MaterialTheme.typography.labelMedium,
             color = colors.onSurfaceVariant,
             maxLines = 1,
@@ -308,7 +311,12 @@ private fun TapRingCenterLabel(currentRow: Int, targetRows: Int) {
                 modifier = Modifier.testTag("primary_row_value"),
             )
         }
-        val subLabel = if (targetRows > 0) "of $targetRows · Tap +1" else "Tap anywhere +1"
+        val subLabel =
+            if (targetRows > 0) {
+                stringResource(R.string.counter_sub_with_target, targetRows)
+            } else {
+                stringResource(R.string.counter_sub_no_target)
+            }
         Text(
             text = subLabel,
             style = MaterialTheme.typography.labelSmall,

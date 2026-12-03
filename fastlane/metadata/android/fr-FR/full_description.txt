@@ -1,0 +1,24 @@
+StitchTally est le compagnon hors ligne idéal pour le tricot et le crochet, conçu pour les créateurs qui attachent de l'importance à la confidentialité, à la simplicité tactile et à l'open source. Que vous réalisiez un châle ajouré complexe, un pull ajusté ou une couverture, StitchTally garde vos comptes précis sans internet ni compte obligatoire.
+
+Fonctionnalités clés — Offre Gratuite :
+• Projets hors ligne illimités avec suivi personnalisé
+• Anneau tactile géant de comptage avec retour haptique et annulation
+• Compteurs de répétitions et de façonnage liés
+• Mode mains libres avec écran allumé et touches de volume
+• Calculateur de répartition uniforme d'augmentations/diminutions
+• Calculateur d'échantillon et convertisseur d'aiguilles/crochets US · Métrique · UK
+• Widget d'accueil Glance et raccourcis d'application
+• Sauvegarde et importation JSON
+
+Fonctionnalités clés — Offre Pro :
+• Notes de patron rang par rang et alertes d'étapes
+• Stock de laine hors ligne et gestion des bains de teinture
+• Estimateur de substitution de fil et calculateur de métrage
+• Exportation de Fiches Projet imprimables en PDF
+• Assistant IA pour patrons et remplacement de laine
+
+Garantie confidentialité & open source :
+• Cœur applicatif 100 % hors ligne sans inscription obligatoire
+• Zéro publicité, zéro traceur, zéro télémétrie
+• Code source ouvert sous licence Apache 2.0
+• Variantes `foss` (version F-Droid 100 % hors ligne) et `play` (avec connexion Google optionnelle / sauvegarde cloud et aide Gemini AI)

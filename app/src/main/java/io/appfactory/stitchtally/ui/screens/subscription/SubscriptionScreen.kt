@@ -2,6 +2,7 @@ package io.appfactory.stitchtally.ui.screens.subscription
 
 import android.content.Intent
 import android.net.Uri
+import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -43,17 +44,29 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.appfactory.stitchtally.R
 import io.appfactory.stitchtally.platform.AppTier
 import io.appfactory.stitchtally.platform.DistributionInfo
 import io.appfactory.stitchtally.ui.components.ProBadgePill
 import io.appfactory.stitchtally.ui.theme.TabularMetricStyle
 
-private enum class BillingPlanOption(val title: String, val price: String, val cadence: String, val badge: String?) {
-    MONTHLY("Monthly Atelier", "$2.99", "per month · cancel anytime", null),
-    YEARLY("Annual Pattern Book", "$19.99", "per year · $1.67 / mo", "Save 44%"),
-    LIFETIME("Lifetime Maker Pass", "$39.99", "one-time purchase · yours forever", "Best Value"),
+private enum class BillingPlanOption(
+    @StringRes val titleRes: Int,
+    val price: String,
+    @StringRes val cadenceRes: Int,
+    @StringRes val badgeRes: Int?,
+) {
+    MONTHLY(R.string.sub_plan_monthly_title, "$2.99", R.string.sub_plan_monthly_cadence, null),
+    YEARLY(R.string.sub_plan_yearly_title, "$19.99", R.string.sub_plan_yearly_cadence, R.string.sub_plan_yearly_badge),
+    LIFETIME(
+        R.string.sub_plan_lifetime_title,
+        "$39.99",
+        R.string.sub_plan_lifetime_cadence,
+        R.string.sub_plan_lifetime_badge,
+    ),
 }
 
 @Composable
@@ -121,10 +134,10 @@ private fun SubscriptionTopBar(onBack: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         IconButton(onClick = onBack, modifier = Modifier.size(48.dp).testTag("btn_subscription_back")) {
-            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back to Settings")
+            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.auth_back_cd))
         }
         Text(
-            text = "StitchTally Plans",
+            text = stringResource(R.string.sub_top_title),
             style = MaterialTheme.typography.headlineSmall,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -146,22 +159,22 @@ private fun CurrentPlanCard(isPro: Boolean, isBillingLive: Boolean) {
         Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = if (isPro) "StitchTally Pro" else "StitchTally Free",
+                    text = stringResource(if (isPro) R.string.sub_pro_name else R.string.sub_free_name),
                     style = MaterialTheme.typography.titleLarge,
                     color = contentColor,
                 )
-                ProBadgePill(if (isPro) "ACTIVE" else "FREE TIER")
+                ProBadgePill(
+                    stringResource(if (isPro) R.string.sub_badge_active else R.string.sub_badge_free_tier),
+                )
             }
-            val subtitle =
+            val subtitleRes =
                 when {
-                    isPro && isBillingLive -> "Full access to Yarn Stash, Row Milestones, PDF Cards & AI Helper."
-                    isPro -> "All Pro Atelier tools are active on this device."
-                    DistributionInfo.IS_FOSS ->
-                        "Open-source edition with unlimited counters. Unlock Pro Atelier tools anytime."
-                    else ->
-                        "Free forever for counting, repeats, spacing & gauge tools. Upgrade anytime for Pro Atelier."
+                    isPro && isBillingLive -> R.string.sub_subtitle_pro_live
+                    isPro -> R.string.sub_subtitle_pro_preview
+                    DistributionInfo.IS_FOSS -> R.string.sub_subtitle_free_foss
+                    else -> R.string.sub_subtitle_free_play
                 }
-            Text(text = subtitle, style = MaterialTheme.typography.bodySmall, color = contentColor)
+            Text(text = stringResource(subtitleRes), style = MaterialTheme.typography.bodySmall, color = contentColor)
         }
     }
 }
@@ -169,7 +182,7 @@ private fun CurrentPlanCard(isPro: Boolean, isBillingLive: Boolean) {
 @Composable
 private fun PricingOptionsSection(selected: BillingPlanOption, onSelect: (BillingPlanOption) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Choose Your Plan", style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.sub_choose_plan), style = MaterialTheme.typography.titleMedium)
         BillingPlanOption.entries.forEach { option ->
             val isSelected = option == selected
             Card(
@@ -203,15 +216,15 @@ private fun PricingOptionsSection(selected: BillingPlanOption, onSelect: (Billin
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             Text(
-                                text = option.title,
+                                text = stringResource(option.titleRes),
                                 style = MaterialTheme.typography.titleMedium,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
-                            option.badge?.let { ProBadgePill(it) }
+                            option.badgeRes?.let { ProBadgePill(stringResource(it)) }
                         }
                         Text(
-                            text = option.cadence,
+                            text = stringResource(option.cadenceRes),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -235,11 +248,11 @@ private fun FeatureComparisonCard() {
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Included in Free Forever", style = MaterialTheme.typography.titleMedium)
-            FreeFeatureBullet("Unlimited knitting & crochet projects with Tactile Stitch-Tap Ring")
-            FreeFeatureBullet("Linked cable & raglan repeat counters with auto-wrap & Undo")
-            FreeFeatureBullet("Even Increase/Decrease Spacing Calculator & Gauge Swatch Converter")
-            FreeFeatureBullet("Glance Home Screen Widget, volume-key hands-free mode & JSON backup")
+            Text(stringResource(R.string.sub_free_forever_title), style = MaterialTheme.typography.titleMedium)
+            FreeFeatureBullet(stringResource(R.string.sub_free_b1))
+            FreeFeatureBullet(stringResource(R.string.sub_free_b2))
+            FreeFeatureBullet(stringResource(R.string.sub_free_b3))
+            FreeFeatureBullet(stringResource(R.string.sub_free_b4))
             HorizontalDivider()
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Icon(
@@ -248,13 +261,13 @@ private fun FeatureComparisonCard() {
                     tint = MaterialTheme.colorScheme.tertiary,
                     modifier = Modifier.size(18.dp),
                 )
-                Text("Unlocked with StitchTally Pro", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.sub_pro_unlocked_title), style = MaterialTheme.typography.titleMedium)
             }
-            ProFeatureBullet("Row-by-Row Pattern Milestones with automatic banner & haptic alerts")
-            ProFeatureBullet("Offline Yarn Stash & Dye-Lot Vault with skein allocation")
-            ProFeatureBullet("Yarn Substitution & Grist (m/100g) Yardage Estimator")
-            ProFeatureBullet("Printable Atelier Project Card PDF export")
-            ProFeatureBullet("AI Pattern & Yarn-Sub Helper (Gemini on Play / Offline Engine on FOSS)")
+            ProFeatureBullet(stringResource(R.string.sub_pro_b1))
+            ProFeatureBullet(stringResource(R.string.sub_pro_b2))
+            ProFeatureBullet(stringResource(R.string.sub_pro_b3))
+            ProFeatureBullet(stringResource(R.string.sub_pro_b4))
+            ProFeatureBullet(stringResource(R.string.sub_pro_b5))
         }
     }
 }
@@ -298,18 +311,19 @@ private fun SubscriptionActionsSection(
                 onClick = onActivatePreview,
                 modifier = Modifier.fillMaxWidth().height(50.dp).testTag("btn_subscription_upgrade"),
             ) {
+                val selectedTitle = stringResource(selectedPlan.titleRes)
                 val cta =
                     when {
-                        isBillingLive -> "Upgrade · ${selectedPlan.title} (${selectedPlan.price})"
-                        DistributionInfo.IS_FOSS -> "Unlock Pro Atelier Tools"
-                        else -> "Unlock ${selectedPlan.title} (Preview)"
+                        isBillingLive ->
+                            stringResource(R.string.sub_cta_upgrade_live, selectedTitle, selectedPlan.price)
+                        DistributionInfo.IS_FOSS -> stringResource(R.string.sub_cta_unlock_foss)
+                        else -> stringResource(R.string.sub_cta_unlock_preview, selectedTitle)
                     }
                 Text(cta, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             if (!isBillingLive && !DistributionInfo.IS_FOSS) {
                 Text(
-                    text =
-                    "Store billing activates at public Play launch. Unlock now to preview every Pro tool locally.",
+                    text = stringResource(R.string.sub_preview_note),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -319,7 +333,7 @@ private fun SubscriptionActionsSection(
                 onClick = onSwitchToFree,
                 modifier = Modifier.fillMaxWidth().height(48.dp).testTag("btn_subscription_downgrade"),
             ) {
-                Text("Switch Back to Free Plan", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(stringResource(R.string.sub_switch_free), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
 
@@ -331,7 +345,7 @@ private fun SubscriptionActionsSection(
                 ) {
                     Icon(Icons.Rounded.Restore, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Restore", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(stringResource(R.string.action_restore), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 OutlinedButton(
                     onClick = onManagePlaySub,
@@ -343,7 +357,7 @@ private fun SubscriptionActionsSection(
                         modifier = Modifier.size(16.dp),
                     )
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Manage Sub", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(stringResource(R.string.sub_manage_sub), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -358,11 +372,11 @@ private fun LegalFooterLinks(onOpenPrivacy: () -> Unit, onOpenTerms: () -> Unit)
         verticalAlignment = Alignment.CenterVertically,
     ) {
         TextButton(onClick = onOpenPrivacy, modifier = Modifier.testTag("btn_sub_privacy")) {
-            Text("Privacy Policy", maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(stringResource(R.string.sub_privacy_policy), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Text("·", color = MaterialTheme.colorScheme.outline)
         TextButton(onClick = onOpenTerms, modifier = Modifier.testTag("btn_sub_terms")) {
-            Text("Terms of Service", maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(stringResource(R.string.sub_terms_of_service), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

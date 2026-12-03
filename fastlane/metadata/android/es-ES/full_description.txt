@@ -1,0 +1,24 @@
+StitchTally es el compañero definitivo sin conexión para tejido a dos agujas y ganchillo, diseñado para creadores que valoran la privacidad, la sencillez táctil y el código abierto. Ya estés tejiendo un chal de encaje, un suéter entallado o una manta, StitchTally mantiene tus cuentas exactas sin internet ni cuentas.
+
+Funciones clave — Nivel Gratis:
+• Proyectos ilimitados sin conexión con seguimiento personalizado
+• Anillo táctil gigante de conteo con vibración háptica y deshacer
+• Contadores vinculados de repeticiones y forma (ochos, raglán, rayas)
+• Modo manos libres con pantalla encendida y botones de volumen
+• Calculadora de distribución uniforme de aumentos y menguados
+• Calculadora de muestra y conversor de agujas/ganchillos US · Métrico · UK
+• Widget Glance en pantalla de inicio y accesos directos
+• Copia de seguridad e importación en JSON
+
+Funciones clave — Nivel Pro:
+• Notas de patrón fila por fila y alertas de hitos
+• Inventario de lanas sin conexión y archivo de lotes de tinte
+• Estimador de sustitución de lanas y calculadora de metraje
+• Exportación de Fichas de Proyecto imprimibles en PDF
+• Asistente IA de patrones y sustitución de lanas
+
+Privacidad y código abierto garantizados:
+• Funciones principales 100 % sin conexión y sin registro obligatorio
+• Cero anuncios, cero rastreadores, cero telemetría
+• Código abierto bajo licencia Apache 2.0
+• Variantes `foss` (compilación 100 % offline para F-Droid) y `play` (con inicio de sesión opcional con Google / respaldo cifrado en la nube y asistencia de Gemini AI)

@@ -1,0 +1,1 @@
+Lançamento inicial de código aberto do StitchTally v1.0.0! Aproveite contagem de carreiras offline, controle de repetições, cálculo de amostra, estoque de fios e privacidade FOSS completa.

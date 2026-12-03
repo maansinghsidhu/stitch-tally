@@ -1,0 +1,24 @@
+StitchTally, gizliliğe, dokunsal sadeliğe ve açık kaynak işçiliğine değer veren örgü severler için tasarlanmış en kapsamlı çevrimdışı şiş ve tığ işi yardımcısıdır. İster karmaşık bir dantel şal, ister vücuda oturan bir kazak, ister sade bir battaniye örün; StitchTally internet veya hesap olmadan sayılarınızı hatasız tutar.
+
+Öne Çıkan Özellikler — Ücretsiz Plan:
+• Özel takipli sınırsız çevrimdışı proje
+• Dokunsal titreşim ve Geri Al destekli dev İlmek Halkası
+• Burgu, reglan ve şekillendirme için bağlı tekrar sayaçları
+• Ekranı açık tutma ve ses tuşlarıyla eller serbest sayım modu
+• Eşit Artırma/Eksiltme İlmek Aralığı Hesaplayıcı
+• Örnek Parça Ölçü & US-Metrik-UK Şiş/Tığ Dönüştürücü
+• Glance Ana Ekran Widget\'ı ve Uygulama Kısayolları
+• JSON Yedekleme ve İçe Aktarma
+
+Öne Çıkan Özellikler — Pro Plan:
+• Sıra Sıra Model Notları ve Dönüm Noktası Uyarıları
+• Çevrimdışı İplik Deposu ve Boya Lotu Kasası
+• İplik Değişimi Tahmincisi ve Metraj Hesaplayıcı
+• Yazdırılabilir PDF Proje Kartı Dışa Aktarma
+• YZ Model ve İplik Değişimi Yardımcısı
+
+Gizlilik ve Açık Kaynak Garantisi:
+• Zorunlu üyelik olmadan %100 çevrimdışı temel özellikler
+• Sıfır reklam, sıfır izleyici, sıfır telemetri
+• Apache 2.0 açık kaynak kod tabanı
+• Çift `foss` (%100 çevrimdışı F-Droid sürümü) ve `play` seçeneği (isteğe bağlı Google Girişi / bulut yedekleme ve Gemini YZ desteğiyle)

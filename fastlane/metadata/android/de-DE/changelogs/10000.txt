@@ -1,0 +1,1 @@
+Erstes Open-Source-Release von StitchTally v1.0.0! Freue dich auf Offline-Reihenzähler, Mustersatz-Tracking, Maschenproben-Rechner, Wollvorratsverwaltung und vollständige FOSS-Privatsphäre.

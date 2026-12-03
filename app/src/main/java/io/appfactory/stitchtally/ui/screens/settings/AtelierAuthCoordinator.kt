@@ -2,9 +2,12 @@ package io.appfactory.stitchtally.ui.screens.settings
 
 import android.app.Activity
 import android.content.Context
+import androidx.annotation.StringRes
+import io.appfactory.stitchtally.R
 import io.appfactory.stitchtally.data.repository.StitchTallyRepository
 import io.appfactory.stitchtally.platform.AccountAuthRepository
 import io.appfactory.stitchtally.platform.AccountState
+import io.appfactory.stitchtally.platform.AppLocaleManager
 import io.appfactory.stitchtally.platform.AuthMethod
 import io.appfactory.stitchtally.platform.CloudSyncRepository
 import io.appfactory.stitchtally.platform.DeleteAccountOutcome
@@ -14,14 +17,21 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+internal class AuthUiBridge(
+    val authFlags: MutableStateFlow<AuthUiFlags>,
+    val statusMessage: MutableStateFlow<String?>,
+    val contextProvider: () -> Context?,
+)
+
 internal class AtelierAuthCoordinator(
     private val scope: CoroutineScope,
     private val stitchRepository: StitchTallyRepository,
     private val accountAuthRepository: AccountAuthRepository,
     private val cloudSyncRepository: CloudSyncRepository,
-    private val authFlags: MutableStateFlow<AuthUiFlags>,
-    private val statusMessage: MutableStateFlow<String?>,
+    private val uiBridge: AuthUiBridge,
 ) {
+    private val authFlags: MutableStateFlow<AuthUiFlags> get() = uiBridge.authFlags
+    private val statusMessage: MutableStateFlow<String?> get() = uiBridge.statusMessage
     fun handleAction(action: AuthAction) {
         when (action) {
             is AuthAction.SignInWithGoogle -> runAuthSignIn { accountAuthRepository.signInWithGoogle(action.activity) }
@@ -56,12 +66,16 @@ internal class AtelierAuthCoordinator(
                             authCompletedEvent = it.authCompletedEvent + 1,
                         )
                     }
-                    statusMessage.value = "Signed in as ${signedIn.displayName}"
+                    statusMessage.value =
+                        localizedString(R.string.status_signed_in_as, signedIn.displayName)
+                            ?: "Signed in as ${signedIn.displayName}"
                 }.onFailure { err ->
                     authFlags.update {
                         it.copy(
                             isBusy = false,
-                            errorMessage = err.message ?: "Unable to sign in right now.",
+                            errorMessage =
+                            err.message
+                                ?: (localizedString(R.string.status_sign_in_failed) ?: "Unable to sign in right now."),
                         )
                     }
                 }
@@ -74,17 +88,25 @@ internal class AtelierAuthCoordinator(
             accountAuthRepository
                 .sendPasswordReset(email)
                 .onSuccess {
+                    val trimmed = email.trim()
                     authFlags.update {
                         it.copy(
                             isBusy = false,
-                            infoMessage = "Password reset link sent to ${email.trim()}.",
+                            infoMessage =
+                            localizedString(R.string.status_reset_sent, trimmed)
+                                ?: "Password reset link sent to $trimmed.",
                         )
                     }
                 }.onFailure { err ->
                     authFlags.update {
                         it.copy(
                             isBusy = false,
-                            errorMessage = err.message ?: "Could not send password reset email.",
+                            errorMessage =
+                            err.message
+                                ?: (
+                                    localizedString(R.string.status_reset_failed)
+                                        ?: "Could not send password reset email."
+                                    ),
                         )
                     }
                 }
@@ -98,10 +120,18 @@ internal class AtelierAuthCoordinator(
             cloudSyncRepository
                 .syncBackup(account.uid, payload)
                 .onSuccess { synced ->
-                    val modeTag = if (synced.isPreview) " (Preview)" else ""
-                    statusMessage.value = "Cloud backup synced$modeTag (${synced.itemCount} items)"
+                    val modeTag =
+                        if (synced.isPreview) {
+                            localizedString(R.string.settings_sync_preview_suffix) ?: " (Preview)"
+                        } else {
+                            ""
+                        }
+                    statusMessage.value =
+                        localizedString(R.string.status_cloud_synced, modeTag, synced.itemCount)
+                            ?: "Cloud backup synced$modeTag (${synced.itemCount} items)"
                 }.onFailure { err ->
-                    statusMessage.value = err.message ?: "Cloud backup failed."
+                    statusMessage.value =
+                        err.message ?: (localizedString(R.string.status_cloud_sync_failed) ?: "Cloud backup failed.")
                 }
         }
     }
@@ -113,19 +143,25 @@ internal class AtelierAuthCoordinator(
                 .fetchLatestBackup(account.uid)
                 .onSuccess { payload ->
                     if (payload == null) {
-                        statusMessage.value = "No cloud backup found yet for this account."
+                        statusMessage.value =
+                            localizedString(R.string.status_cloud_no_backup)
+                                ?: "No cloud backup found yet for this account."
                     } else {
                         val restored = stitchRepository.restoreFromBackupPayload(payload)
                         context?.let { StitchTallyWidgetUpdater.refreshAll(it) }
                         statusMessage.value =
                             if (restored > 0) {
-                                "Restored $restored item(s) from cloud backup"
+                                localizedString(R.string.status_cloud_restored, restored)
+                                    ?: "Restored $restored item(s) from cloud backup"
                             } else {
-                                "Cloud backup is already up to date on this device"
+                                localizedString(R.string.status_cloud_up_to_date)
+                                    ?: "Cloud backup is already up to date on this device"
                             }
                     }
                 }.onFailure { err ->
-                    statusMessage.value = err.message ?: "Could not restore cloud backup."
+                    val fallback =
+                        localizedString(R.string.status_cloud_restore_failed) ?: "Could not restore cloud backup."
+                    statusMessage.value = err.message ?: fallback
                 }
         }
     }
@@ -135,7 +171,8 @@ internal class AtelierAuthCoordinator(
             accountAuthRepository.signOut()
             cloudSyncRepository.resetStatus()
             authFlags.update { AuthUiFlags() }
-            statusMessage.value = "Signed out. Your on-device projects stay safe."
+            statusMessage.value =
+                localizedString(R.string.status_signed_out) ?: "Signed out. Your on-device projects stay safe."
         }
     }
 
@@ -151,7 +188,9 @@ internal class AtelierAuthCoordinator(
                 DeleteAccountOutcome.Deleted -> {
                     cloudSyncRepository.resetStatus()
                     authFlags.update { AuthUiFlags() }
-                    statusMessage.value = "Account & cloud backups deleted. On-device projects remain safe."
+                    statusMessage.value =
+                        localizedString(R.string.status_account_deleted)
+                            ?: "Account & cloud backups deleted. On-device projects remain safe."
                 }
                 is DeleteAccountOutcome.RequiresRecentLogin -> {
                     authFlags.update {
@@ -188,10 +227,18 @@ internal class AtelierAuthCoordinator(
                     authFlags.update {
                         it.copy(
                             isBusy = false,
-                            errorMessage = err.message ?: "Verification failed. Please try again.",
+                            errorMessage =
+                            err.message
+                                ?: (
+                                    localizedString(R.string.status_reauth_failed)
+                                        ?: "Verification failed. Please try again."
+                                    ),
                         )
                     }
                 }
         }
     }
+
+    private fun localizedString(@StringRes resId: Int, vararg args: Any): String? =
+        AppLocaleManager.resolveString(uiBridge.contextProvider(), resId, *args)
 }

@@ -1,11 +1,22 @@
 package io.appfactory.stitchtally.domain.model
 
+import androidx.annotation.StringRes
+import io.appfactory.stitchtally.R
 import kotlinx.serialization.Serializable
 
 @Serializable
 enum class CraftType(val label: String) {
     KNITTING("Knitting"),
     CROCHET("Crochet"),
+    ;
+
+    @get:StringRes
+    val labelRes: Int
+        get() =
+            when (this) {
+                KNITTING -> R.string.craft_knitting
+                CROCHET -> R.string.craft_crochet
+            }
 }
 
 @Serializable
@@ -24,12 +35,58 @@ enum class YarnWeightCategory(
     ARAN(4, "Aran / Heavy Worsted (4)", 160, 16, "5.0–5.5 mm"),
     BULKY(5, "Bulky / Chunky (5)", 120, 14, "5.5–8.0 mm"),
     SUPER_BULKY(6, "Super Bulky (6)", 80, 9, "8.0–12.0 mm"),
+    ;
+
+    @get:StringRes
+    val labelRes: Int
+        get() =
+            when (this) {
+                LACE -> R.string.yarn_weight_lace
+                FINGERING -> R.string.yarn_weight_fingering
+                SPORT -> R.string.yarn_weight_sport
+                DK -> R.string.yarn_weight_dk
+                WORSTED -> R.string.yarn_weight_worsted
+                ARAN -> R.string.yarn_weight_aran
+                BULKY -> R.string.yarn_weight_bulky
+                SUPER_BULKY -> R.string.yarn_weight_super_bulky
+            }
+
+    @get:StringRes
+    val shortLabelRes: Int
+        get() =
+            when (this) {
+                LACE -> R.string.yarn_weight_short_lace
+                FINGERING -> R.string.yarn_weight_short_fingering
+                SPORT -> R.string.yarn_weight_short_sport
+                DK -> R.string.yarn_weight_short_dk
+                WORSTED -> R.string.yarn_weight_short_worsted
+                ARAN -> R.string.yarn_weight_short_aran
+                BULKY -> R.string.yarn_weight_short_bulky
+                SUPER_BULKY -> R.string.yarn_weight_short_super_bulky
+            }
 }
 
 @Serializable
 enum class MeasurementUnit(val label: String, val shortLabel: String) {
     METRIC_CM("Metric (cm / m)", "cm"),
     IMPERIAL_IN("Imperial (in / yd)", "in"),
+    ;
+
+    @get:StringRes
+    val labelRes: Int
+        get() =
+            when (this) {
+                METRIC_CM -> R.string.unit_metric
+                IMPERIAL_IN -> R.string.unit_imperial
+            }
+
+    @get:StringRes
+    val shortLabelRes: Int
+        get() =
+            when (this) {
+                METRIC_CM -> R.string.unit_short_cm
+                IMPERIAL_IN -> R.string.unit_short_in
+            }
 }
 
 @Serializable
@@ -37,6 +94,16 @@ enum class ThemePreference(val label: String) {
     SYSTEM("System"),
     LIGHT("Light"),
     DARK("Dark"),
+    ;
+
+    @get:StringRes
+    val labelRes: Int
+        get() =
+            when (this) {
+                SYSTEM -> R.string.theme_system
+                LIGHT -> R.string.theme_light
+                DARK -> R.string.theme_dark
+            }
 }
 
 @Serializable

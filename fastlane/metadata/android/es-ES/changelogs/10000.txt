@@ -1,0 +1,1 @@
+¡Lanzamiento inicial de código abierto de StitchTally v1.0.0! Disfruta de conteo de filas sin conexión, seguimiento de repeticiones, cálculo de muestra, gestión de reserva de lanas y privacidad FOSS total.

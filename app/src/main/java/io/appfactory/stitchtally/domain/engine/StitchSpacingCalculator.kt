@@ -1,11 +1,22 @@
 package io.appfactory.stitchtally.domain.engine
 
+import androidx.annotation.StringRes
+import io.appfactory.stitchtally.R
 import io.appfactory.stitchtally.domain.model.CraftType
 import kotlin.math.abs
 
 enum class ShapingMode(val label: String) {
     INCREASE("Increase Evenly"),
     DECREASE("Decrease Evenly"),
+    ;
+
+    @get:StringRes
+    val labelRes: Int
+        get() =
+            when (this) {
+                INCREASE -> R.string.shaping_increase
+                DECREASE -> R.string.shaping_decrease
+            }
 }
 
 enum class StitchSlotKind {

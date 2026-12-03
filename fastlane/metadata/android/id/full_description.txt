@@ -1,0 +1,24 @@
+StitchTally adalah pendamping rajut dan crochet offline terbaik yang dirancang untuk perajin yang menghargai privasi, kesederhanaan taktil, dan kualitas sumber terbuka. Baik saat mengerjakan syal renda yang rumit, sweter pas badan, maupun selimut sederhana, StitchTally menjaga hitungan Anda tetap akurat tanpa internet atau akun.
+
+Fitur Utama — Paket Gratis:
+• Proyek offline tanpa batas dengan pelacakan khusus
+• Cincin Ketuk Tusukan Taktil raksasa dengan haptik dan urungkan
+• Penghitung pengulangan dan shaping terkait (kabel, raglan, garis)
+• Mode layar tetap menyala dan hitung bebas genggam dengan tombol volume
+• Kalkulator Jarak Tambah/Kurangi Tusukan Merata
+• Kalkulator Swatch Gauge & Konverter Jarum/Hakpen US-Metrik-UK
+• Widget Layar Utama Glance dan Pintasan Aplikasi
+• Cadangan & Impor JSON
+
+Fitur Utama — Paket Pro:
+• Catatan Pola Baris-demi-Baris dan Peringatan Target Baris
+• Stok Benang Offline & Brankas Lot Pewarna
+• Estimator Substitusi Benang dan Kalkulator Panjang
+• Ekspor Kartu Proyek PDF Siap Cetak
+• Pembantu Pola & Substitusi Benang AI
+
+Jaminan Privasi & Sumber Terbuka:
+• Fungsi inti 100% offline tanpa wajib mendaftar
+• Tanpa iklan, tanpa pelacak, tanpa telemetri
+• Basis kode sumber terbuka Apache 2.0
+• Varian ganda `foss` (build F-Droid 100% offline) dan `play` (dengan Login Google opsional / cadangan cloud dan bantuan Gemini AI)

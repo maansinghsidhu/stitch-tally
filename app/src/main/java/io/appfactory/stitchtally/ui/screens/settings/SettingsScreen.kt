@@ -2,6 +2,7 @@ package io.appfactory.stitchtally.ui.screens.settings
 
 import android.app.Activity
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -23,13 +24,17 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Feedback
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.StarRate
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -38,6 +43,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -50,11 +56,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.appfactory.stitchtally.BuildConfig
+import io.appfactory.stitchtally.R
 import io.appfactory.stitchtally.domain.model.MeasurementUnit
 import io.appfactory.stitchtally.domain.model.ThemePreference
+import io.appfactory.stitchtally.platform.AppLocaleManager
 import io.appfactory.stitchtally.platform.AppTier
 import io.appfactory.stitchtally.platform.DistributionInfo
 
@@ -77,6 +89,7 @@ fun SettingsScreen(
     var showLogoutConfirm by rememberSaveable { mutableStateOf(false) }
     var deleteStep by rememberSaveable { mutableStateOf(0) }
     var showClearCacheConfirm by rememberSaveable { mutableStateOf(false) }
+    var showLanguageDialog by rememberSaveable { mutableStateOf(false) }
     var devExpanded by rememberSaveable { mutableStateOf(false) }
 
     val jsonPicker =
@@ -99,6 +112,7 @@ fun SettingsScreen(
             onAuthAction = onAuthAction,
             onOpenAuth = onOpenAuth,
             onOpenSubscription = onOpenSubscription,
+            onOpenLanguagePicker = { showLanguageDialog = true },
             onExportJson = onExportJson,
             onLaunchJsonPicker = { jsonPicker.launch(arrayOf("application/json", "text/plain", "*/*")) },
             onExportPdf = onExportPdf,
@@ -114,6 +128,7 @@ fun SettingsScreen(
         showLogoutConfirm = showLogoutConfirm,
         deleteStep = deleteStep,
         showClearCacheConfirm = showClearCacheConfirm,
+        showLanguageDialog = showLanguageDialog,
         onDismissLogout = { showLogoutConfirm = false },
         onConfirmLogout = {
             showLogoutConfirm = false
@@ -130,6 +145,7 @@ fun SettingsScreen(
             showClearCacheConfirm = false
             onClearCache()
         },
+        onDismissLanguage = { showLanguageDialog = false },
     )
 }
 
@@ -144,6 +160,7 @@ private fun LazyListScope.settingsSections(
     onAuthAction: (AuthAction) -> Unit,
     onOpenAuth: () -> Unit,
     onOpenSubscription: () -> Unit,
+    onOpenLanguagePicker: () -> Unit,
     onExportJson: () -> Unit,
     onLaunchJsonPicker: () -> Unit,
     onExportPdf: () -> Unit,
@@ -154,7 +171,7 @@ private fun LazyListScope.settingsSections(
 ) {
     item(key = "settings_title") {
         Text(
-            text = "Atelier Settings",
+            text = stringResource(R.string.settings_title),
             style = MaterialTheme.typography.headlineMedium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -178,6 +195,9 @@ private fun LazyListScope.settingsSections(
     }
     item(key = "appearance_card") {
         AppearanceCard(state = state, onAction = onPreferenceAction)
+    }
+    item(key = "language_card") {
+        LanguageSectionCard(onOpenLanguagePicker = onOpenLanguagePicker)
     }
     item(key = "data_privacy_card") {
         DataAndPrivacyCard(
@@ -211,6 +231,7 @@ private fun SettingsDialogsHost(
     showLogoutConfirm: Boolean,
     deleteStep: Int,
     showClearCacheConfirm: Boolean,
+    showLanguageDialog: Boolean,
     onDismissLogout: () -> Unit,
     onConfirmLogout: () -> Unit,
     onSetDeleteStep: (Int) -> Unit,
@@ -218,6 +239,7 @@ private fun SettingsDialogsHost(
     onAuthAction: (AuthAction) -> Unit,
     onDismissClearCache: () -> Unit,
     onConfirmClearCache: () -> Unit,
+    onDismissLanguage: () -> Unit,
 ) {
     if (showLogoutConfirm) {
         LogoutConfirmDialog(onDismiss = onDismissLogout, onConfirmLogout = onConfirmLogout)
@@ -247,6 +269,9 @@ private fun SettingsDialogsHost(
     if (showClearCacheConfirm) {
         ClearCacheConfirmDialog(onDismiss = onDismissClearCache, onConfirm = onConfirmClearCache)
     }
+    if (showLanguageDialog) {
+        LanguagePickerDialog(onDismiss = onDismissLanguage)
+    }
 }
 
 @Composable
@@ -257,35 +282,35 @@ private fun CraftControlsCard(state: AtelierSettingsUiState, onAction: (Settings
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Crafting Controls", style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.settings_craft_controls_title), style = MaterialTheme.typography.titleLarge)
             ToggleRow(
-                title = "Keep Screen Awake",
-                subtitle = "Prevent sleep while counting rows",
+                title = stringResource(R.string.settings_keep_awake_title),
+                subtitle = stringResource(R.string.settings_keep_awake_sub),
                 checked = state.preferences.keepScreenAwake,
                 onCheckedChange = { onAction(SettingsPreferenceAction.SetKeepAwake(it)) },
                 tag = "switch_keep_awake",
             )
             ToggleRow(
-                title = "Volume-Key Hands-Free Counting",
-                subtitle = "Volume Up (+1 row) & Volume Down (-1 row) on Counter tab",
+                title = stringResource(R.string.settings_volume_keys_title),
+                subtitle = stringResource(R.string.settings_volume_keys_sub),
                 checked = state.preferences.volumeKeyCounting,
                 onCheckedChange = { onAction(SettingsPreferenceAction.SetVolumeKeys(it)) },
                 tag = "switch_volume_keys",
             )
             ToggleRow(
-                title = "Soft Haptic Clicks",
-                subtitle = "Tactile click on each row tap & milestone alert",
+                title = stringResource(R.string.settings_haptics_title),
+                subtitle = stringResource(R.string.settings_haptics_sub),
                 checked = state.preferences.hapticsEnabled,
                 onCheckedChange = { onAction(SettingsPreferenceAction.SetHaptics(it)) },
                 tag = "switch_haptics",
             )
-            Text("Measurement Units", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.settings_measurement_units), style = MaterialTheme.typography.titleSmall)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 MeasurementUnit.entries.forEach { unit ->
                     FilterChip(
                         selected = state.preferences.preferredUnit == unit,
                         onClick = { onAction(SettingsPreferenceAction.SetUnit(unit)) },
-                        label = { Text(unit.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        label = { Text(stringResource(unit.labelRes), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     )
                 }
             }
@@ -301,7 +326,7 @@ private fun AppearanceCard(state: AtelierSettingsUiState, onAction: (SettingsPre
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Appearance", style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.settings_appearance_title), style = MaterialTheme.typography.titleLarge)
             Row(
                 modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -310,20 +335,126 @@ private fun AppearanceCard(state: AtelierSettingsUiState, onAction: (SettingsPre
                     FilterChip(
                         selected = state.preferences.themePreference == theme,
                         onClick = { onAction(SettingsPreferenceAction.SetTheme(theme)) },
-                        label = { Text(theme.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        label = {
+                            Text(
+                                text = stringResource(theme.labelRes),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
                         modifier = Modifier.testTag("chip_theme_${theme.name.lowercase()}"),
                     )
                 }
             }
             ToggleRow(
-                title = "Material You Dynamic Color",
-                subtitle = "Blend with wallpaper palette (off uses Merino Atelier signature palette)",
+                title = stringResource(R.string.settings_dynamic_color_title),
+                subtitle = stringResource(R.string.settings_dynamic_color_sub),
                 checked = state.preferences.useDynamicColor,
                 onCheckedChange = { onAction(SettingsPreferenceAction.SetDynamicColor(it)) },
                 tag = "switch_dynamic_color",
             )
         }
     }
+}
+
+@Composable
+private fun LanguageSectionCard(onOpenLanguagePicker: () -> Unit) {
+    val context = LocalContext.current
+    val currentLanguage =
+        AppLocaleManager.displayNameForTag(
+            AppLocaleManager.getSelectedLocaleTag(context),
+            stringResource(R.string.language_system_default),
+        )
+    Card(
+        onClick = onOpenLanguagePicker,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        shape = MaterialTheme.shapes.large,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("card_language_picker"),
+    ) {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Icon(Icons.Outlined.Language, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = stringResource(R.string.settings_language_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                    Text(
+                        text = currentLanguage,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            Text(
+                text = stringResource(R.string.settings_language_change),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+    }
+}
+
+@Composable
+private fun LanguagePickerDialog(onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val currentTag = AppLocaleManager.getSelectedLocaleTag(context)
+    val options =
+        listOf(AppLocaleManager.SYSTEM_DEFAULT_TAG to stringResource(R.string.language_system_default)) +
+            AppLocaleManager.supportedLocales.map { it.languageTag to it.nativeName }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.settings_language_dialog_title)) },
+        text = {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                for ((tag, label) in options) {
+                    val selected = currentTag.equals(tag, ignoreCase = true)
+                    Row(
+                        modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .selectable(
+                                selected = selected,
+                                role = Role.RadioButton,
+                                onClick = {
+                                    onDismiss()
+                                    context.findActivity()?.let { activity ->
+                                        AppLocaleManager.setApplicationLocale(activity, tag)
+                                    }
+                                },
+                            ),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = selected, onClick = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(label, style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }
 
 @Composable
@@ -341,11 +472,9 @@ private fun DataAndPrivacyCard(
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Data & Privacy", style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.settings_data_privacy_title), style = MaterialTheme.typography.titleLarge)
             Text(
-                text =
-                "Export projects & yarn stash as portable JSON, import backups, " +
-                    "or print a Pro Project Card PDF.",
+                text = stringResource(R.string.settings_data_privacy_desc),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -354,13 +483,13 @@ private fun DataAndPrivacyCard(
                     onClick = onExportJson,
                     modifier = Modifier.weight(1f).testTag("btn_export_json"),
                 ) {
-                    Text("Export JSON", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(stringResource(R.string.settings_export_json), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 OutlinedButton(
                     onClick = onImportJson,
                     modifier = Modifier.weight(1f).testTag("btn_import_json"),
                 ) {
-                    Text("Import JSON", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(stringResource(R.string.settings_import_json), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -369,13 +498,13 @@ private fun DataAndPrivacyCard(
                     enabled = isPro,
                     modifier = Modifier.weight(1f).testTag("btn_export_pdf_settings"),
                 ) {
-                    Text("PDF Card (Pro)", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(stringResource(R.string.settings_pdf_card_pro), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 OutlinedButton(
                     onClick = onRequestClearCache,
                     modifier = Modifier.weight(1f).testTag("btn_clear_cache"),
                 ) {
-                    Text("Clear Cache", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(stringResource(R.string.settings_clear_cache), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -383,13 +512,17 @@ private fun DataAndPrivacyCard(
                     onClick = { onOpenLegal(LegalDocumentType.PRIVACY_POLICY) },
                     modifier = Modifier.testTag("btn_privacy_policy"),
                 ) {
-                    Text("Privacy Policy", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(stringResource(R.string.sub_privacy_policy), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 TextButton(
                     onClick = { onOpenLegal(LegalDocumentType.TERMS_OF_SERVICE) },
                     modifier = Modifier.testTag("btn_terms_of_service"),
                 ) {
-                    Text("Terms of Service", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        stringResource(R.string.sub_terms_of_service),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }
@@ -404,7 +537,7 @@ private fun AboutAndGrowthCard(context: Context, onOpenLicenses: () -> Unit) {
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("About StitchTally", style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.settings_about_title), style = MaterialTheme.typography.titleLarge)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 OutlinedButton(
                     onClick = { launchRateApp(context) },
@@ -412,7 +545,7 @@ private fun AboutAndGrowthCard(context: Context, onOpenLicenses: () -> Unit) {
                 ) {
                     Icon(Icons.Rounded.StarRate, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Rate", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(stringResource(R.string.action_rate), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 OutlinedButton(
                     onClick = { launchShareApp(context) },
@@ -420,7 +553,7 @@ private fun AboutAndGrowthCard(context: Context, onOpenLicenses: () -> Unit) {
                 ) {
                     Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Share", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(stringResource(R.string.action_share), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 OutlinedButton(
                     onClick = { launchFeedback(context) },
@@ -428,7 +561,7 @@ private fun AboutAndGrowthCard(context: Context, onOpenLicenses: () -> Unit) {
                 ) {
                     Icon(Icons.Rounded.Feedback, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Feedback", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(stringResource(R.string.action_feedback), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
             HorizontalDivider()
@@ -438,7 +571,12 @@ private fun AboutAndGrowthCard(context: Context, onOpenLicenses: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "v${BuildConfig.VERSION_NAME} · ${DistributionInfo.CHANNEL}",
+                    text =
+                    stringResource(
+                        R.string.settings_version_channel,
+                        BuildConfig.VERSION_NAME,
+                        DistributionInfo.CHANNEL,
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
@@ -446,7 +584,7 @@ private fun AboutAndGrowthCard(context: Context, onOpenLicenses: () -> Unit) {
                     overflow = TextOverflow.Ellipsis,
                 )
                 TextButton(onClick = onOpenLicenses, modifier = Modifier.testTag("btn_open_licenses")) {
-                    Text("Licenses", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(stringResource(R.string.settings_licenses), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -486,18 +624,23 @@ private fun CollapsibleDeveloperSection(
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(18.dp),
                     )
-                    Text("Developer & Tier Preview", style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        stringResource(R.string.settings_dev_preview_title),
+                        style = MaterialTheme.typography.titleSmall,
+                    )
                 }
                 Icon(
                     imageVector = if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
                     contentDescription =
-                    if (expanded) "Collapse preview options" else "Expand preview options",
+                    stringResource(
+                        if (expanded) R.string.settings_dev_collapse_cd else R.string.settings_dev_expand_cd,
+                    ),
                 )
             }
             AnimatedVisibility(visible = expanded) {
                 ToggleRow(
-                    title = "Pro Tier Preview",
-                    subtitle = "Switch between Free and Pro capabilities on this device",
+                    title = stringResource(R.string.settings_pro_preview_title),
+                    subtitle = stringResource(R.string.settings_pro_preview_sub),
                     checked = isPro,
                     onCheckedChange = onToggleProPreview,
                     tag = "pro_preview_switch",
@@ -544,16 +687,17 @@ private fun launchRateApp(context: Context) {
 }
 
 private fun launchShareApp(context: Context) {
-    val shareText =
-        "Check out StitchTally — an offline knitting & crochet row counter with linked repeats, " +
-            "gauge calculator, and yarn stash: https://github.com/maansinghsidhu/stitch-tally"
+    val localized = AppLocaleManager.wrapContext(context)
+    val shareText = localized.getString(R.string.share_app_text)
     val intent =
         Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
             putExtra(Intent.EXTRA_TEXT, shareText)
-            putExtra(Intent.EXTRA_SUBJECT, "StitchTally — Knitting & Crochet Row Counter")
+            putExtra(Intent.EXTRA_SUBJECT, localized.getString(R.string.share_app_subject))
         }
-    runCatching { context.startActivity(Intent.createChooser(intent, "Share StitchTally")) }
+    runCatching {
+        context.startActivity(Intent.createChooser(intent, localized.getString(R.string.share_app_chooser)))
+    }
 }
 
 private fun launchFeedback(context: Context) {

@@ -1,0 +1,1 @@
+Rilis perdana sumber terbuka StitchTally v1.0.0! Nikmati penghitungan baris offline, pelacakan pengulangan, perhitungan gauge, pengelolaan stok benang, dan privasi FOSS penuh.

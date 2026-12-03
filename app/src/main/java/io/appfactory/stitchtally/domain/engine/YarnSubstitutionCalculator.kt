@@ -1,5 +1,7 @@
 package io.appfactory.stitchtally.domain.engine
 
+import androidx.annotation.StringRes
+import io.appfactory.stitchtally.R
 import io.appfactory.stitchtally.domain.model.YarnWeightCategory
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -9,6 +11,17 @@ enum class CompatibilityRating(val label: String) {
     CLOSE_SWATCH("Close Match — Swatch First"),
     HOLD_DOUBLE("Consider Holding Double"),
     MISMATCH("Significant Weight Mismatch"),
+    ;
+
+    @get:StringRes
+    val labelRes: Int
+        get() =
+            when (this) {
+                EXACT_MATCH -> R.string.compat_exact_match
+                CLOSE_SWATCH -> R.string.compat_close_swatch
+                HOLD_DOUBLE -> R.string.compat_hold_double
+                MISMATCH -> R.string.compat_mismatch
+            }
 }
 
 data class YarnSubInput(
