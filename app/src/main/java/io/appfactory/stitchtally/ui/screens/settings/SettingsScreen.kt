@@ -598,6 +598,7 @@ private fun CollapsibleDeveloperSection(
     onToggleExpanded: () -> Unit,
     onToggleProPreview: (Boolean) -> Unit,
 ) {
+    if (!BuildConfig.DEBUG && BuildConfig.FLAVOR != "foss") return
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         shape = MaterialTheme.shapes.large,

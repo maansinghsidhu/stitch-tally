@@ -10,6 +10,7 @@ import io.appfactory.stitchtally.platform.AiAdvisorRepository
 import io.appfactory.stitchtally.platform.CloudSyncRepository
 import io.appfactory.stitchtally.platform.EntitlementRepository
 import io.appfactory.stitchtally.platform.FlavorPlatformFactory
+import io.appfactory.stitchtally.platform.InAppReviewHelper
 import io.appfactory.stitchtally.platform.LocalPreviewEntitlementRepository
 
 /**
@@ -47,6 +48,9 @@ class AppContainer(context: Context) {
     }
     val aiAdvisorRepository: AiAdvisorRepository by lazy {
         FlavorPlatformFactory.createAiAdvisorRepository(appContext)
+    }
+    val inAppReviewHelper: InAppReviewHelper by lazy {
+        FlavorPlatformFactory.createInAppReviewHelper()
     }
 
     companion object {
