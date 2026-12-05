@@ -44,6 +44,7 @@ android {
         }
         create("play") {
             dimension = "distribution"
+            applicationId = "com.stitchtally"
             buildConfigField(
                 "String",
                 "FIREBASE_TENANT_ID",
