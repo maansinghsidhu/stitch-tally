@@ -12,6 +12,7 @@ import io.appfactory.stitchtally.platform.AuthMethod
 import io.appfactory.stitchtally.platform.CloudSyncRepository
 import io.appfactory.stitchtally.platform.DeleteAccountOutcome
 import io.appfactory.stitchtally.platform.StitchTallyWidgetUpdater
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
@@ -147,16 +148,26 @@ internal class AtelierAuthCoordinator(
                             localizedString(R.string.status_cloud_no_backup)
                                 ?: "No cloud backup found yet for this account."
                     } else {
-                        val restored = stitchRepository.restoreFromBackupPayload(payload)
-                        context?.let { StitchTallyWidgetUpdater.refreshAll(it) }
-                        statusMessage.value =
-                            if (restored > 0) {
-                                localizedString(R.string.status_cloud_restored, restored)
-                                    ?: "Restored $restored item(s) from cloud backup"
-                            } else {
-                                localizedString(R.string.status_cloud_up_to_date)
-                                    ?: "Cloud backup is already up to date on this device"
-                            }
+                        runCatching {
+                            val restored = stitchRepository.restoreFromBackupPayload(payload)
+                            context?.let { StitchTallyWidgetUpdater.refreshAll(it) }
+                            restored
+                        }.onSuccess { restored ->
+                            statusMessage.value =
+                                if (restored > 0) {
+                                    localizedString(R.string.status_cloud_restored, restored)
+                                        ?: "Restored $restored item(s) from cloud backup"
+                                } else {
+                                    localizedString(R.string.status_cloud_up_to_date)
+                                        ?: "Cloud backup is already up to date on this device"
+                                }
+                        }.onFailure { err ->
+                            if (err is CancellationException) throw err
+                            val fallback =
+                                localizedString(R.string.status_cloud_restore_failed)
+                                    ?: "Could not restore cloud backup."
+                            statusMessage.value = err.message ?: fallback
+                        }
                     }
                 }.onFailure { err ->
                     val fallback =

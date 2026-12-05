@@ -289,8 +289,8 @@ class AtelierSettingsViewModel(
         }
     }
 
-    fun clearStatusMessage() {
-        statusMessage.value = null
+    fun updateStatusMessage(message: String? = null) {
+        statusMessage.value = message
     }
 
     private fun localizedString(@StringRes resId: Int, vararg args: Any): String? =

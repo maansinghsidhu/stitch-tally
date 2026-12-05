@@ -26,10 +26,53 @@ object ProjectBackupSerializer {
             encodeDefaults = true
         }
 
+    private const val SUPPORTED_SCHEMA_VERSION = 1
+
     fun encodeBackup(payload: StitchTallyBackupPayload): String = json.encodeToString(payload)
 
     fun decodeBackup(rawJson: String): Result<StitchTallyBackupPayload> = runCatching {
-        json.decodeFromString<StitchTallyBackupPayload>(rawJson)
+        val payload = json.decodeFromString<StitchTallyBackupPayload>(rawJson)
+        validateBackupPayload(payload)
+        payload
+    }
+
+    private fun validateBackupPayload(payload: StitchTallyBackupPayload) {
+        require(payload.schemaVersion == SUPPORTED_SCHEMA_VERSION) {
+            "Unsupported backup schema version: ${payload.schemaVersion}"
+        }
+        require(payload.exportedAtEpochMs >= 0L) { "Invalid backup timestamp" }
+        payload.projects.forEach { project ->
+            require(project.title.isNotBlank()) { "Project title must not be blank" }
+            require(project.currentRow >= 0 && project.targetRows >= 0 && project.currentStitches >= 0) {
+                "Project counts must be non-negative"
+            }
+            require(project.updatedAtEpochMs >= 0L) { "Project timestamp must be non-negative" }
+        }
+        payload.linkedCounters.forEach { counter ->
+            require(counter.name.isNotBlank()) { "Linked counter name must not be blank" }
+            require(counter.currentValue >= 0 && counter.completedRepeats >= 0) {
+                "Linked counter values must be non-negative"
+            }
+            require(counter.repeatLength > 0 && counter.stepPerRow > 0) {
+                "Linked counter repeat length and step must be positive"
+            }
+        }
+        payload.milestones.forEach { note ->
+            require(note.title.isNotBlank()) { "Milestone title must not be blank" }
+            require(note.triggerRow >= 0) { "Milestone trigger row must be non-negative" }
+        }
+        payload.yarnStash.forEach { skein ->
+            require(skein.brandName.isNotBlank()) { "Yarn brand name must not be blank" }
+            require(skein.totalSkeins.isFinite() && skein.totalSkeins >= 0.0) {
+                "Yarn total skeins must be non-negative"
+            }
+            require(skein.remainingSkeins.isFinite() && skein.remainingSkeins >= 0.0) {
+                "Yarn remaining skeins must be non-negative"
+            }
+            require(skein.metersPerSkein >= 0 && skein.gramsPerSkein >= 0) {
+                "Yarn meters and grams must be non-negative"
+            }
+        }
     }
 
     fun formatPrintableProjectCard(

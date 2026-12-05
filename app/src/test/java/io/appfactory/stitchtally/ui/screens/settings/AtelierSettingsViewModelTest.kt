@@ -87,6 +87,7 @@ class AtelierSettingsViewModelTest {
                 milestoneDao = database.milestoneDao(),
                 yarnStashDao = database.yarnStashDao(),
                 preferencesRepository = prefsRepo,
+                database = database,
             )
         val craftRepo =
             CraftExtrasRepository(

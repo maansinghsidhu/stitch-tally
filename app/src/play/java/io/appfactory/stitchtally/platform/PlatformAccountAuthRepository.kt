@@ -46,8 +46,8 @@ class PlatformAccountAuthRepository(private val context: Context) : AccountAuthR
         }
     }
 
-    override suspend fun signInWithGoogle(activity: Activity?): Result<AccountState.SignedIn> =
-        if (!isGoogleSignInConfigured || activity == null) {
+    override suspend fun signInWithGoogle(activity: Activity?): Result<AccountState.SignedIn> = when {
+        !isGoogleSignInConfigured -> {
             val preview =
                 AccountState.SignedIn(
                     uid = "preview-google-user",
@@ -59,7 +59,12 @@ class PlatformAccountAuthRepository(private val context: Context) : AccountAuthR
                 )
             _accountState.value = preview
             Result.success(preview)
-        } else {
+        }
+        activity == null ->
+            Result.failure(
+                IllegalStateException("Unable to launch Google Sign-In without an active screen."),
+            )
+        else -> {
             runCatching {
                 val googleCred = fetchGoogleCredential(activity, resolveWebClientId())
                 val firebaseCred = GoogleAuthProvider.getCredential(googleCred.idToken, null)
@@ -77,6 +82,7 @@ class PlatformAccountAuthRepository(private val context: Context) : AccountAuthR
                 throw IllegalStateException(mapFriendlyAuthError(throwable), throwable)
             }
         }
+    }
 
     override suspend fun signInWithEmail(email: String, password: String): Result<AccountState.SignedIn> {
         val cleanEmail = email.trim()

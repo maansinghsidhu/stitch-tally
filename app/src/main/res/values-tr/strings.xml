@@ -386,4 +386,7 @@
     <string name="status_pdf_share_title">%1$s Proje Kartı PDF\'sini Paylaş</string>
     <string name="status_pdf_generated">%1$s için PDF kartı oluşturuldu</string>
     <string name="status_pdf_failed">PDF dışa aktarma başarısız: %1$s</string>
+    <string name="legal_open_privacy_web">Çevrimiçi Gizlilik Politikası</string>
+    <string name="dialog_delete_web_link">Çevrimiçi Hesap Silme</string>
+    <string name="status_open_link_failed">Bağlantı tarayıcıda açılamadı. Şu adresi ziyaret edin: %1$s</string>
 </resources>

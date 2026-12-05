@@ -28,6 +28,7 @@ class AppContainer(context: Context) {
             milestoneDao = database.milestoneDao(),
             yarnStashDao = database.yarnStashDao(),
             preferencesRepository = preferencesRepository,
+            database = database,
         )
     }
     val craftExtrasRepository: CraftExtrasRepository by lazy {

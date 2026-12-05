@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.CloudDownload
@@ -57,6 +58,7 @@ fun AccountAndSyncCard(
     onRestoreCloud: () -> Unit,
     onRequestLogout: () -> Unit,
     onRequestDeleteAccount: () -> Unit,
+    onShowStatus: (String) -> Unit = {},
 ) {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
@@ -68,7 +70,7 @@ fun AccountAndSyncCard(
                 FossOfflineAccountContent()
             } else {
                 when (val account = state.accountState) {
-                    AccountState.SignedOut -> PlaySignedOutContent(onOpenAuth = onOpenAuth)
+                    AccountState.SignedOut -> PlaySignedOutContent(onOpenAuth = onOpenAuth, onShowStatus = onShowStatus)
                     is AccountState.SignedIn ->
                         PlaySignedInContent(
                             account = account,
@@ -77,6 +79,7 @@ fun AccountAndSyncCard(
                             onRestoreCloud = onRestoreCloud,
                             onRequestLogout = onRequestLogout,
                             onRequestDeleteAccount = onRequestDeleteAccount,
+                            onShowStatus = onShowStatus,
                         )
                 }
             }
@@ -108,7 +111,8 @@ private fun FossOfflineAccountContent() {
 }
 
 @Composable
-private fun PlaySignedOutContent(onOpenAuth: () -> Unit) {
+private fun PlaySignedOutContent(onOpenAuth: () -> Unit, onShowStatus: (String) -> Unit) {
+    val context = LocalContext.current
     Text(
         text = stringResource(R.string.settings_account_play_title),
         style = MaterialTheme.typography.titleLarge,
@@ -128,6 +132,20 @@ private fun PlaySignedOutContent(onOpenAuth: () -> Unit) {
         Spacer(modifier = Modifier.width(8.dp))
         Text(stringResource(R.string.settings_sign_in_create), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
+    TextButton(
+        onClick = {
+            StudioHubLinks.openExternalUrl(
+                context = context,
+                url = StudioHubLinks.DELETE_ACCOUNT_URL,
+                onErrorStatus = onShowStatus,
+            )
+        },
+        modifier = Modifier.testTag("btn_account_delete_web"),
+    ) {
+        Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(stringResource(R.string.dialog_delete_web_link), maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
 }
 
 @Composable
@@ -138,7 +156,9 @@ private fun PlaySignedInContent(
     onRestoreCloud: () -> Unit,
     onRequestLogout: () -> Unit,
     onRequestDeleteAccount: () -> Unit,
+    onShowStatus: (String) -> Unit,
 ) {
+    val context = LocalContext.current
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         AvatarInitialsBadge(displayName = account.displayName)
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -196,6 +216,21 @@ private fun PlaySignedInContent(
             Spacer(modifier = Modifier.width(4.dp))
             Text(stringResource(R.string.settings_delete_account), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
+    }
+
+    TextButton(
+        onClick = {
+            StudioHubLinks.openExternalUrl(
+                context = context,
+                url = StudioHubLinks.DELETE_ACCOUNT_URL,
+                onErrorStatus = onShowStatus,
+            )
+        },
+        modifier = Modifier.testTag("btn_account_delete_web"),
+    ) {
+        Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(stringResource(R.string.dialog_delete_web_link), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

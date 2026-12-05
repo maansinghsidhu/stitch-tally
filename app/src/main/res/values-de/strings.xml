@@ -386,4 +386,7 @@
     <string name="status_pdf_share_title">%1$s Projektkarte als PDF teilen</string>
     <string name="status_pdf_generated">PDF-Karte für %1$s erstellt</string>
     <string name="status_pdf_failed">PDF-Export fehlgeschlagen: %1$s</string>
+    <string name="legal_open_privacy_web">Online-Datenschutzerklärung</string>
+    <string name="dialog_delete_web_link">Online-Kontolöschung</string>
+    <string name="status_open_link_failed">Link konnte nicht im Browser geöffnet werden. Besuchen Sie %1$s</string>
 </resources>

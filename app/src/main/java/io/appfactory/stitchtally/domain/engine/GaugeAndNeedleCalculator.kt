@@ -44,6 +44,7 @@ object GaugeAndNeedleCalculator {
     private const val CM_PER_INCH = 2.54
     private const val REFERENCE_CM = 10.0
     private const val REFERENCE_IN = 4.0
+    private const val MAX_DIMENSION = 100_000.0
 
     fun calculateGauge(input: GaugeCalculationInput): GaugeCalculationResult {
         if (!hasPositiveDimensions(input)) {
@@ -87,20 +88,25 @@ object GaugeAndNeedleCalculator {
         )
     }
 
+    private fun isValidDimension(value: Double): Boolean = value.isFinite() && value > 0.0 && value <= MAX_DIMENSION
+
     private fun hasPositiveDimensions(input: GaugeCalculationInput): Boolean {
         val swatchValid =
-            input.swatchStitches > 0.0 &&
-                input.swatchRows > 0.0 &&
-                input.swatchWidth > 0.0
+            isValidDimension(input.swatchStitches) &&
+                isValidDimension(input.swatchRows) &&
+                isValidDimension(input.swatchWidth) &&
+                isValidDimension(input.swatchHeight)
         val targetValid =
-            input.swatchHeight > 0.0 &&
-                input.targetWidth > 0.0 &&
-                input.targetLength > 0.0
-        return swatchValid && targetValid
+            isValidDimension(input.targetWidth) &&
+                isValidDimension(input.targetLength)
+        val patternValid =
+            input.patternStitchesPer10Cm == null ||
+                (input.patternStitchesPer10Cm.isFinite() && input.patternStitchesPer10Cm <= MAX_DIMENSION)
+        return swatchValid && targetValid && patternValid
     }
 
     private fun evaluateGaugeDrift(actualStsPer10Cm: Double, patternStsPer10Cm: Double?): Pair<Double, String> {
-        if (patternStsPer10Cm == null || patternStsPer10Cm <= 0.0) {
+        if (patternStsPer10Cm == null || !patternStsPer10Cm.isFinite() || patternStsPer10Cm <= 0.0) {
             return 0.0 to "Block and dry your swatch flat before finalizing cast-on count."
         }
         val drift = ((patternStsPer10Cm - actualStsPer10Cm) / patternStsPer10Cm) * 100.0

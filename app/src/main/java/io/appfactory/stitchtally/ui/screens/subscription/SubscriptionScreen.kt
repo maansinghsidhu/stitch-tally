@@ -210,6 +210,24 @@ private fun PricingOptionsSection(selected: BillingPlanOption, onSelect: (Billin
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
+                    val titleColor =
+                        if (isSelected) {
+                            MaterialTheme.colorScheme.onPrimaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        }
+                    val subtitleColor =
+                        if (isSelected) {
+                            MaterialTheme.colorScheme.onPrimaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        }
+                    val priceColor =
+                        if (isSelected) {
+                            MaterialTheme.colorScheme.onPrimaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.primary
+                        }
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -218,6 +236,7 @@ private fun PricingOptionsSection(selected: BillingPlanOption, onSelect: (Billin
                             Text(
                                 text = stringResource(option.titleRes),
                                 style = MaterialTheme.typography.titleMedium,
+                                color = titleColor,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -226,13 +245,13 @@ private fun PricingOptionsSection(selected: BillingPlanOption, onSelect: (Billin
                         Text(
                             text = stringResource(option.cadenceRes),
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = subtitleColor,
                         )
                     }
                     Text(
                         text = option.price,
                         style = TabularMetricStyle,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = priceColor,
                     )
                 }
             }

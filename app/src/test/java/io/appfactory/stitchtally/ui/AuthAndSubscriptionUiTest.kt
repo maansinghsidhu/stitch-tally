@@ -1,5 +1,6 @@
 package io.appfactory.stitchtally.ui
 
+import android.content.Intent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -18,16 +19,22 @@ import io.appfactory.stitchtally.ui.screens.settings.AtelierSettingsUiState
 import io.appfactory.stitchtally.ui.screens.settings.AuthUiFlags
 import io.appfactory.stitchtally.ui.screens.settings.DeleteAccountStepOneDialog
 import io.appfactory.stitchtally.ui.screens.settings.DeleteAccountStepTwoDialog
+import io.appfactory.stitchtally.ui.screens.settings.LegalDocumentDialog
+import io.appfactory.stitchtally.ui.screens.settings.LegalDocumentType
 import io.appfactory.stitchtally.ui.screens.settings.LogoutConfirmDialog
 import io.appfactory.stitchtally.ui.screens.settings.SettingsScreen
+import io.appfactory.stitchtally.ui.screens.settings.StudioHubLinks
 import io.appfactory.stitchtally.ui.screens.subscription.SubscriptionScreen
 import io.appfactory.stitchtally.ui.theme.StitchTallyTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows
 
 @RunWith(RobolectricTestRunner::class)
 class AuthAndSubscriptionUiTest {
@@ -199,5 +206,60 @@ class AuthAndSubscriptionUiTest {
         composeRule.onNodeWithText("Return to StitchTally").performScrollTo().performClick()
         composeRule.onNodeWithTag("btn_auth_close").performClick()
         assertEquals(2, dismissCount)
+    }
+
+    @Test
+    fun legalPrivacyDialogAndSettingsLaunchStudioHubPrivacyLink() {
+        val shadowApp = Shadows.shadowOf(RuntimeEnvironment.getApplication())
+        composeRule.setContent {
+            StitchTallyTheme {
+                LegalDocumentDialog(type = LegalDocumentType.PRIVACY_POLICY, onDismiss = {})
+            }
+        }
+
+        composeRule.onNodeWithTag("btn_legal_privacy_web").performScrollTo().performClick()
+        val launched = shadowApp.nextStartedActivity
+        assertNotNull(launched)
+        assertEquals(Intent.ACTION_VIEW, launched.action)
+        assertEquals(StudioHubLinks.PRIVACY_POLICY_URL, launched.dataString)
+    }
+
+    @Test
+    fun settingsDataPrivacyCardAndDeleteDialogLaunchStudioHubLinks() {
+        val shadowApp = Shadows.shadowOf(RuntimeEnvironment.getApplication())
+        var showDelete by mutableStateOf(false)
+
+        composeRule.setContent {
+            StitchTallyTheme {
+                SettingsScreen(
+                    state = AtelierSettingsUiState(tier = AppTier.FREE),
+                    onToggleProPreview = {},
+                    onPreferenceAction = {},
+                    onAuthAction = {},
+                    onOpenAuth = {},
+                    onOpenSubscription = {},
+                    onExportJson = {},
+                    onImportJson = {},
+                    onExportPdf = {},
+                    onClearCache = {},
+                    onOpenLegal = {},
+                )
+                if (showDelete) {
+                    DeleteAccountStepOneDialog(onDismiss = { showDelete = false }, onContinue = {})
+                }
+            }
+        }
+
+        composeRule.onNodeWithTag("settings_screen_list").performScrollToKey("data_privacy_card")
+        composeRule.onNodeWithTag("btn_settings_privacy_web").performClick()
+        val privacyIntent = shadowApp.nextStartedActivity
+        assertNotNull(privacyIntent)
+        assertEquals(StudioHubLinks.PRIVACY_POLICY_URL, privacyIntent.dataString)
+
+        composeRule.runOnIdle { showDelete = true }
+        composeRule.onNodeWithTag("btn_dialog_delete_account_web").performClick()
+        val deleteIntent = shadowApp.nextStartedActivity
+        assertNotNull(deleteIntent)
+        assertEquals(StudioHubLinks.DELETE_ACCOUNT_URL, deleteIntent.dataString)
     }
 }

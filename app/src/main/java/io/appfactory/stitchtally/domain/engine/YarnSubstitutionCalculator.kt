@@ -51,37 +51,45 @@ data class YarnSubResult(
  * Compares yarn grist (meters per 100g) and calculates exact skeins needed with optional 10% buffer.
  */
 object YarnSubstitutionCalculator {
-    private const val SAFETY_BUFFER_PERCENT = 110
+    private const val SAFETY_BUFFER_PERCENT = 110L
+    private const val MAX_METERS_PER_SKEIN = 100_000
+    private const val MAX_SKEINS_REQUIRED = 10_000.0
+    private const val MAX_METERS_PER_100G = 100_000
+    private const val MAX_SAFE_TOTAL_METERS = Long.MAX_VALUE / 200L
 
     fun estimate(input: YarnSubInput): YarnSubResult {
         if (!hasValidPositiveInputs(input)) {
             return YarnSubResult(
                 isValid = false,
-                errorMessage = "Enter positive skein counts and meterage values.",
+                errorMessage = "Enter realistic positive skein counts and meterage values.",
             )
         }
 
-        val totalPatternMeters = ceil(input.patternMetersPerSkein * input.patternSkeinsRequired).toLong()
+        val totalPatternMetersDouble = ceil(input.patternMetersPerSkein.toDouble() * input.patternSkeinsRequired)
+        val totalPatternMetersLong =
+            totalPatternMetersDouble
+                .coerceIn(1.0, MAX_SAFE_TOTAL_METERS.toDouble())
+                .toLong()
         val gristRatio = input.subMetersPer100g.toDouble() / input.patternMetersPer100g.toDouble()
         val gristPercent = gristRatio * 100.0
 
         val adjustedMetersLong =
             if (input.includeSafetyBuffer) {
-                ((totalPatternMeters * SAFETY_BUFFER_PERCENT) + 99L) / 100L
+                ((totalPatternMetersLong * SAFETY_BUFFER_PERCENT) + 99L) / 100L
             } else {
-                totalPatternMeters
+                totalPatternMetersLong
             }
         val adjustedMeters = adjustedMetersLong.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
         val skeinsToBuy =
             ceil(adjustedMetersLong.toDouble() / input.subMetersPerSkein.toDouble())
+                .coerceIn(1.0, Int.MAX_VALUE.toDouble())
                 .toInt()
-                .coerceAtLeast(1)
 
         val (rating, guidance) = evaluateCompatibility(gristRatio, input.patternWeight, input.subWeight)
 
         return YarnSubResult(
             isValid = true,
-            totalPatternMeters = totalPatternMeters.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
+            totalPatternMeters = totalPatternMetersLong.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
             adjustedSubMeters = adjustedMeters,
             skeinsToBuy = skeinsToBuy,
             gristRatioPercent = gristPercent,
@@ -92,10 +100,14 @@ object YarnSubstitutionCalculator {
 
     private fun hasValidPositiveInputs(input: YarnSubInput): Boolean {
         val patternValid =
-            input.patternMetersPerSkein > 0 &&
+            input.patternMetersPerSkein in 1..MAX_METERS_PER_SKEIN &&
+                input.patternSkeinsRequired.isFinite() &&
                 input.patternSkeinsRequired > 0.0 &&
-                input.patternMetersPer100g > 0
-        val subValid = input.subMetersPerSkein > 0 && input.subMetersPer100g > 0
+                input.patternSkeinsRequired <= MAX_SKEINS_REQUIRED &&
+                input.patternMetersPer100g in 1..MAX_METERS_PER_100G
+        val subValid =
+            input.subMetersPerSkein in 1..MAX_METERS_PER_SKEIN &&
+                input.subMetersPer100g in 1..MAX_METERS_PER_100G
         return patternValid && subValid
     }
 

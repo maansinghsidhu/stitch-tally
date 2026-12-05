@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Crossed marigold-ochre knitting needles (behind yarn ball, within safe zone 24..84) -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#B45309"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:pathData="M28,76 L79,29" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#B45309"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:pathData="M29,29 L80,76" />
+    <!-- Needle end caps -->
+    <path
+        android:fillColor="#B45309"
+        android:pathData="M79,29 m-3.6,0 a3.6,3.6 0 1,0 7.2,0 a3.6,3.6 0 1,0 -7.2,0" />
+    <path
+        android:fillColor="#B45309"
+        android:pathData="M80,76 m-3.6,0 a3.6,3.6 0 1,0 7.2,0 a3.6,3.6 0 1,0 -7.2,0" />
+
+    <!-- Rose-blush yarn ball medallion -->
+    <path
+        android:fillColor="#FCE2EC"
+        android:strokeColor="#BE185D"
+        android:strokeWidth="2.8"
+        android:pathData="M54,33 A21,21 0 1,0 54,75 A21,21 0 1,0 54,33 Z" />
+
+    <!-- Madder-rose yarn wrap arcs -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#BE185D"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round"
+        android:pathData="M36,47 Q54,39 72,49" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#BE185D"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round"
+        android:pathData="M35,56 Q54,48 73,58" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#BE185D"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round"
+        android:pathData="M42,38 Q57,54 45,72" />
+
+    <!-- Eucalyptus-sage botanical yarn trail & stitch bead -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#047857"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round"
+        android:pathData="M41,70 Q54,82 70,74" />
+    <path
+        android:fillColor="#047857"
+        android:pathData="M54,33 m-2.6,0 a2.6,2.6 0 1,0 5.2,0 a2.6,2.6 0 1,0 -5.2,0" />
+</vector>

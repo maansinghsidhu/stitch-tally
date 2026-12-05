@@ -386,4 +386,7 @@
     <string name="status_pdf_share_title">Compartir ficha PDF de %1$s</string>
     <string name="status_pdf_generated">Ficha PDF generada para %1$s</string>
     <string name="status_pdf_failed">Error al exportar PDF: %1$s</string>
+    <string name="legal_open_privacy_web">Política de privacidad en línea</string>
+    <string name="dialog_delete_web_link">Eliminación de cuenta en línea</string>
+    <string name="status_open_link_failed">No se pudo abrir el enlace en el navegador. Visita %1$s</string>
 </resources>

@@ -9,11 +9,16 @@ import io.appfactory.stitchtally.domain.engine.ProjectBackupSerializer
 import io.appfactory.stitchtally.platform.AppLocaleManager
 import io.appfactory.stitchtally.platform.ProjectCardExporter
 import io.appfactory.stitchtally.platform.StitchTallyWidgetUpdater
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
 
 internal object AtelierExportHelper {
+    private const val MAX_BACKUP_BYTES = 5 * 1024 * 1024
+    private const val BUFFER_SIZE = 8192
     suspend fun handleAction(
         action: DataExportAction,
         stitchRepository: StitchTallyRepository,
@@ -72,8 +77,13 @@ internal object AtelierExportHelper {
         val rawText =
             withContext(Dispatchers.IO) {
                 runCatching {
-                    context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-                }.getOrNull()
+                    context.contentResolver.openInputStream(uri)?.use { stream ->
+                        readUtf8WithLimit(stream, MAX_BACKUP_BYTES)
+                    }
+                }.getOrElse { error ->
+                    if (error is CancellationException) throw error
+                    null
+                }
             }
         if (rawText.isNullOrBlank()) {
             statusMessage.value = localized.getString(R.string.status_import_read_failed)
@@ -81,18 +91,39 @@ internal object AtelierExportHelper {
             ProjectBackupSerializer
                 .decodeBackup(rawText)
                 .onSuccess { payload ->
-                    val restored = stitchRepository.restoreFromBackupPayload(payload)
-                    StitchTallyWidgetUpdater.refreshAll(context)
-                    statusMessage.value =
-                        if (restored > 0) {
-                            localized.getString(R.string.status_imported_json, restored)
-                        } else {
-                            localized.getString(R.string.status_import_already_on_device)
-                        }
+                    runCatching {
+                        val restored = stitchRepository.restoreFromBackupPayload(payload)
+                        StitchTallyWidgetUpdater.refreshAll(context)
+                        restored
+                    }.onSuccess { restored ->
+                        statusMessage.value =
+                            if (restored > 0) {
+                                localized.getString(R.string.status_imported_json, restored)
+                            } else {
+                                localized.getString(R.string.status_import_already_on_device)
+                            }
+                    }.onFailure { error ->
+                        if (error is CancellationException) throw error
+                        statusMessage.value = localized.getString(R.string.status_import_invalid)
+                    }
                 }.onFailure {
                     statusMessage.value = localized.getString(R.string.status_import_invalid)
                 }
         }
+    }
+
+    private fun readUtf8WithLimit(inputStream: InputStream, maxBytes: Int): String {
+        val buffer = ByteArray(BUFFER_SIZE)
+        val output = ByteArrayOutputStream()
+        var totalBytes = 0
+        while (true) {
+            val read = inputStream.read(buffer)
+            if (read <= 0) break
+            totalBytes += read
+            require(totalBytes <= maxBytes) { "Backup file exceeds $maxBytes bytes limit" }
+            output.write(buffer, 0, read)
+        }
+        return output.toString(Charsets.UTF_8.name())
     }
 
     private suspend fun exportPdf(

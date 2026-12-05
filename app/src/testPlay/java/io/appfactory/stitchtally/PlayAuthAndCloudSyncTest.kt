@@ -22,10 +22,12 @@ import io.appfactory.stitchtally.ui.screens.settings.AtelierSettingsUiState
 import io.appfactory.stitchtally.ui.screens.settings.AuthAction
 import io.appfactory.stitchtally.ui.screens.settings.AuthUiFlags
 import io.appfactory.stitchtally.ui.screens.settings.SettingsScreen
+import io.appfactory.stitchtally.ui.screens.settings.StudioHubLinks
 import io.appfactory.stitchtally.ui.theme.StitchTallyTheme
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -33,6 +35,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows
 
 @RunWith(RobolectricTestRunner::class)
 class PlayAuthAndCloudSyncTest {
@@ -166,6 +169,11 @@ class PlayAuthAndCloudSyncTest {
         }
 
         composeRule.onNodeWithTag("settings_screen_list").performScrollToKey("account_sync_card")
+        composeRule.onNodeWithTag("btn_account_delete_web").performClick()
+        val deleteHubIntent = Shadows.shadowOf(RuntimeEnvironment.getApplication()).nextStartedActivity
+        assertNotNull(deleteHubIntent)
+        assertEquals(StudioHubLinks.DELETE_ACCOUNT_URL, deleteHubIntent.dataString)
+
         composeRule.onNodeWithTag("btn_logout").performClick()
         composeRule.onNodeWithTag("btn_confirm_logout").performClick()
         assertTrue(dispatched.contains(AuthAction.SignOut))

@@ -386,4 +386,7 @@
     <string name="status_pdf_share_title">Share %1$s Project Card PDF</string>
     <string name="status_pdf_generated">Generated PDF card for %1$s</string>
     <string name="status_pdf_failed">PDF export failed: %1$s</string>
+    <string name="legal_open_privacy_web">Online Privacy Policy</string>
+    <string name="dialog_delete_web_link">Online Account Deletion</string>
+    <string name="status_open_link_failed">Unable to open link in browser. Visit %1$s</string>
 </resources>

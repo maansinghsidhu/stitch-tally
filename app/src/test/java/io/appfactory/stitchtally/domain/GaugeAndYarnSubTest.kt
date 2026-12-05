@@ -326,4 +326,132 @@ class GaugeAndYarnSubTest {
         assertTrue(yarnAdvice.headline.contains("Buy 5 Skeins"))
         assertTrue(yarnAdvice.tips.any { it.contains("Plant fibers") })
     }
+
+    @Test
+    fun yarnSubRejectsNonFiniteAndHugeInputsWithoutOverflow() {
+        val infResult =
+            YarnSubstitutionCalculator.estimate(
+                YarnSubInput(
+                    patternWeight = YarnWeightCategory.DK,
+                    patternMetersPerSkein = 220,
+                    patternSkeinsRequired = Double.POSITIVE_INFINITY,
+                    subWeight = YarnWeightCategory.DK,
+                    subMetersPerSkein = 200,
+                ),
+            )
+        assertFalse(infResult.isValid)
+
+        val nanResult =
+            YarnSubstitutionCalculator.estimate(
+                YarnSubInput(
+                    patternWeight = YarnWeightCategory.DK,
+                    patternMetersPerSkein = 220,
+                    patternSkeinsRequired = Double.NaN,
+                    subWeight = YarnWeightCategory.DK,
+                    subMetersPerSkein = 200,
+                ),
+            )
+        assertFalse(nanResult.isValid)
+
+        val hugeSkeins =
+            YarnSubstitutionCalculator.estimate(
+                YarnSubInput(
+                    patternWeight = YarnWeightCategory.DK,
+                    patternMetersPerSkein = 220,
+                    patternSkeinsRequired = 1e15,
+                    subWeight = YarnWeightCategory.DK,
+                    subMetersPerSkein = 200,
+                ),
+            )
+        assertFalse(hugeSkeins.isValid)
+
+        val maxValid =
+            YarnSubstitutionCalculator.estimate(
+                YarnSubInput(
+                    patternWeight = YarnWeightCategory.DK,
+                    patternMetersPerSkein = 100_000,
+                    patternSkeinsRequired = 10_000.0,
+                    subWeight = YarnWeightCategory.DK,
+                    subMetersPerSkein = 100_000,
+                    includeSafetyBuffer = true,
+                ),
+            )
+        assertTrue(maxValid.isValid)
+        assertTrue(maxValid.adjustedSubMeters > 0)
+        assertTrue(maxValid.skeinsToBuy > 0)
+    }
+
+    @Test
+    fun gaugeRejectsNonFiniteAndHugeInputs() {
+        val infGauge =
+            GaugeAndNeedleCalculator.calculateGauge(
+                GaugeCalculationInput(
+                    swatchStitches = Double.POSITIVE_INFINITY,
+                    swatchRows = 24.0,
+                    swatchWidth = 10.0,
+                    swatchHeight = 10.0,
+                    targetWidth = 40.0,
+                    targetLength = 50.0,
+                ),
+            )
+        assertFalse(infGauge.isValid)
+
+        val hugeGauge =
+            GaugeAndNeedleCalculator.calculateGauge(
+                GaugeCalculationInput(
+                    swatchStitches = 22.0,
+                    swatchRows = 24.0,
+                    swatchWidth = 10.0,
+                    swatchHeight = 10.0,
+                    targetWidth = 1e9,
+                    targetLength = 50.0,
+                ),
+            )
+        assertFalse(hugeGauge.isValid)
+    }
+
+    @Test
+    fun backupSerializerRejectsInvalidSchemaNegativeCountsAndBlankTitles() {
+        val validProject = CounterProject(id = 1L, title = "Cardigan", updatedAtEpochMs = 100L)
+        val badSchema =
+            StitchTallyBackupPayload(
+                schemaVersion = 99,
+                exportedAtEpochMs = 100L,
+                projects = listOf(validProject),
+                linkedCounters = emptyList(),
+                milestones = emptyList(),
+                yarnStash = emptyList(),
+            )
+        assertTrue(ProjectBackupSerializer.decodeBackup(ProjectBackupSerializer.encodeBackup(badSchema)).isFailure)
+
+        val blankTitle =
+            badSchema.copy(
+                schemaVersion = 1,
+                projects = listOf(validProject.copy(title = "   ")),
+            )
+        assertTrue(ProjectBackupSerializer.decodeBackup(ProjectBackupSerializer.encodeBackup(blankTitle)).isFailure)
+
+        val negativeRow =
+            badSchema.copy(
+                schemaVersion = 1,
+                projects = listOf(validProject.copy(currentRow = -1)),
+            )
+        assertTrue(ProjectBackupSerializer.decodeBackup(ProjectBackupSerializer.encodeBackup(negativeRow)).isFailure)
+
+        val badRepeat =
+            badSchema.copy(
+                schemaVersion = 1,
+                projects = listOf(validProject),
+                linkedCounters = listOf(LinkedCounter(id = 1L, projectId = 1L, name = "Cable", repeatLength = 0)),
+            )
+        assertTrue(ProjectBackupSerializer.decodeBackup(ProjectBackupSerializer.encodeBackup(badRepeat)).isFailure)
+
+        val badSkein =
+            badSchema.copy(
+                schemaVersion = 1,
+                projects = listOf(validProject),
+                yarnStash = listOf(YarnSkein(id = 1L, brandName = "Wool", colorway = "Red", remainingSkeins = -1.0)),
+            )
+        assertTrue(ProjectBackupSerializer.decodeBackup(ProjectBackupSerializer.encodeBackup(badSkein)).isFailure)
+    }
 }

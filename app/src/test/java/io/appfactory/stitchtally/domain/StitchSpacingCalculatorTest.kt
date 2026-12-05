@@ -163,4 +163,27 @@ class StitchSpacingCalculatorTest {
         assertEquals(6, StitchSpacingCalculator.calculateDeltaAbs(48, 42))
         assertEquals(8, StitchSpacingCalculator.calculateDeltaAbs(40, 48))
     }
+
+    @Test
+    fun hugeChangeCountRejectsWithoutIntOverflowOrOom() {
+        val hugeDecrease =
+            StitchSpacingCalculator.calculate(
+                currentStitches = 100,
+                changeCount = 1_500_000_000,
+                mode = ShapingMode.DECREASE,
+                craftType = CraftType.KNITTING,
+            )
+        assertFalse(hugeDecrease.isValid)
+        assertNotNull(hugeDecrease.errorMessage)
+
+        val hugeIncrease =
+            StitchSpacingCalculator.calculate(
+                currentStitches = 100,
+                changeCount = 1_500_000_000,
+                mode = ShapingMode.INCREASE,
+                craftType = CraftType.CROCHET,
+            )
+        assertFalse(hugeIncrease.isValid)
+        assertNotNull(hugeIncrease.errorMessage)
+    }
 }

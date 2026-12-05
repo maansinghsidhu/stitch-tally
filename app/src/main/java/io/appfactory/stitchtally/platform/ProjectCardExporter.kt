@@ -62,39 +62,42 @@ object ProjectCardExporter {
             val file = File(exportDir, "stitchtally-${safeTitle.ifBlank { "project" }}-card.pdf")
 
             val document = PdfDocument()
-            val pageInfo = PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, 1).create()
-            val page = document.startPage(pageInfo)
-            val canvas = page.canvas
+            try {
+                val pageInfo = PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, 1).create()
+                val page = document.startPage(pageInfo)
+                val canvas = page.canvas
 
-            val bgPaint = Paint().apply { color = Color.parseColor("#FBF7F2") }
-            canvas.drawRect(0f, 0f, PAGE_WIDTH.toFloat(), PAGE_HEIGHT.toFloat(), bgPaint)
+                val bgPaint = Paint().apply { color = Color.parseColor("#FBF7F2") }
+                canvas.drawRect(0f, 0f, PAGE_WIDTH.toFloat(), PAGE_HEIGHT.toFloat(), bgPaint)
 
-            val titlePaint =
-                Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    color = Color.parseColor("#BE185D")
-                    textSize = 18f
-                    typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
-                }
-            val bodyPaint =
-                Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    color = Color.parseColor("#231D1A")
-                    textSize = 11.5f
-                    typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
+                val titlePaint =
+                    Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        color = Color.parseColor("#BE185D")
+                        textSize = 18f
+                        typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
+                    }
+                val bodyPaint =
+                    Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        color = Color.parseColor("#231D1A")
+                        textSize = 11.5f
+                        typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
+                    }
+
+                var y = 54f
+                cardText.lines().forEachIndexed { idx, line ->
+                    if (y < PAGE_HEIGHT - 36f) {
+                        val paint = if (idx == 0) titlePaint else bodyPaint
+                        canvas.drawText(line.take(88), MARGIN_LEFT, y, paint)
+                        y += if (idx == 0) 26f else LINE_HEIGHT
+                    }
                 }
 
-            var y = 54f
-            cardText.lines().forEachIndexed { idx, line ->
-                if (y < PAGE_HEIGHT - 36f) {
-                    val paint = if (idx == 0) titlePaint else bodyPaint
-                    canvas.drawText(line.take(88), MARGIN_LEFT, y, paint)
-                    y += if (idx == 0) 26f else LINE_HEIGHT
-                }
+                document.finishPage(page)
+                FileOutputStream(file).use { out -> document.writeTo(out) }
+                file
+            } finally {
+                document.close()
             }
-
-            document.finishPage(page)
-            FileOutputStream(file).use { out -> document.writeTo(out) }
-            document.close()
-            file
         }
     }
 

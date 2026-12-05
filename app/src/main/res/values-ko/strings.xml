@@ -386,4 +386,7 @@
     <string name="status_pdf_share_title">%1$s 프로젝트 카드 PDF 공유</string>
     <string name="status_pdf_generated">%1$s PDF 카드 생성됨</string>
     <string name="status_pdf_failed">PDF 내보내기 실패: %1$s</string>
+    <string name="legal_open_privacy_web">온라인 개인정보 처리방침</string>
+    <string name="dialog_delete_web_link">온라인 계정 삭제</string>
+    <string name="status_open_link_failed">브라우저에서 링크를 열 수 없습니다. %1$s 페이지를 방문하세요</string>
 </resources>

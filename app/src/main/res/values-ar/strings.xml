@@ -386,4 +386,7 @@
     <string name="status_pdf_share_title">مشاركة بطاقة مشروع %1$s PDF</string>
     <string name="status_pdf_generated">تم إنشاء بطاقة PDF لـ %1$s</string>
     <string name="status_pdf_failed">فشل تصدير PDF: %1$s</string>
+    <string name="legal_open_privacy_web">سياسة الخصوصية عبر الإنترنت</string>
+    <string name="dialog_delete_web_link">حذف الحساب عبر الإنترنت</string>
+    <string name="status_open_link_failed">تعذر فتح الرابط في المتصفح. تفضل بزيارة %1$s</string>
 </resources>

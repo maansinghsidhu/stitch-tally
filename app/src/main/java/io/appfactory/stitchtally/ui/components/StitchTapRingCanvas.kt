@@ -14,6 +14,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -52,6 +53,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.appfactory.stitchtally.R
 import io.appfactory.stitchtally.ui.theme.TabularCounterStyle
@@ -103,8 +105,47 @@ fun StitchTapRingCanvas(
         label = "arc_progress",
     )
 
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        val medallionSize = (maxWidth - 136.dp).coerceIn(148.dp, 228.dp)
+        TapRingControlsRow(
+            medallionSize = medallionSize,
+            scale = scale,
+            animatedProgress = animatedProgress,
+            currentRow = currentRow,
+            targetRows = targetRows,
+            beadCount = beadCount.coerceIn(4, 16),
+            filledBeads = filledBeads,
+            canUndo = canUndo,
+            hapticsEnabled = hapticsEnabled,
+            milestoneActive = milestoneActive,
+            onTriggerPulse = { pulseTrigger = true },
+            onIncrement = onIncrement,
+            onDecrement = onDecrement,
+            onUndo = onUndo,
+        )
+    }
+}
+
+@Composable
+private fun TapRingControlsRow(
+    medallionSize: Dp,
+    scale: Float,
+    animatedProgress: Float,
+    currentRow: Int,
+    targetRows: Int,
+    beadCount: Int,
+    filledBeads: Int,
+    canUndo: Boolean,
+    hapticsEnabled: Boolean,
+    milestoneActive: Boolean,
+    onTriggerPulse: () -> Unit,
+    onIncrement: () -> Unit,
+    onDecrement: () -> Unit,
+    onUndo: () -> Unit,
+) {
+    val haptic = LocalHapticFeedback.current
     Row(
-        modifier = modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -120,15 +161,16 @@ fun StitchTapRingCanvas(
             },
         )
         TapRingMedallion(
+            medallionSize = medallionSize,
             scale = scale,
             animatedProgress = animatedProgress,
             currentRow = currentRow,
             targetRows = targetRows,
-            beadCount = beadCount.coerceIn(4, 16),
+            beadCount = beadCount,
             filledBeads = filledBeads,
             milestoneActive = milestoneActive,
             onTap = {
-                pulseTrigger = true
+                onTriggerPulse()
                 if (hapticsEnabled) {
                     val fb =
                         if (milestoneActive) {
@@ -157,6 +199,7 @@ fun StitchTapRingCanvas(
 
 @Composable
 private fun TapRingMedallion(
+    medallionSize: Dp,
     scale: Float,
     animatedProgress: Float,
     currentRow: Int,
@@ -170,7 +213,7 @@ private fun TapRingMedallion(
     Box(
         modifier =
         Modifier
-            .size(228.dp)
+            .size(medallionSize)
             .scale(scale)
             .clip(CircleShape)
             .testTag("tap_ring_canvas")
@@ -190,7 +233,7 @@ private fun TapRingMedallion(
             filledBeads = filledBeads,
             milestoneActive = milestoneActive,
         )
-        TapRingCenterLabel(currentRow = currentRow, targetRows = targetRows)
+        TapRingCenterLabel(currentRow = currentRow, targetRows = targetRows, compact = medallionSize < 200.dp)
     }
 }
 
@@ -277,7 +320,7 @@ private fun TapRingDialCanvas(
 }
 
 @Composable
-private fun TapRingCenterLabel(currentRow: Int, targetRows: Int) {
+private fun TapRingCenterLabel(currentRow: Int, targetRows: Int, compact: Boolean = false) {
     val colors = MaterialTheme.colorScheme
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
@@ -295,9 +338,16 @@ private fun TapRingCenterLabel(currentRow: Int, targetRows: Int) {
             },
             label = "row_counter_roll",
         ) { rowNum ->
+            val scaleFactor =
+                when {
+                    rowNum >= 1000 && compact -> 0.65f
+                    rowNum >= 1000 -> 0.72f
+                    compact -> 0.84f
+                    else -> 1f
+                }
             val adaptiveStyle =
-                if (rowNum >= 1000) {
-                    TabularCounterStyle.copy(fontSize = TabularCounterStyle.fontSize * 0.72f)
+                if (scaleFactor < 1f) {
+                    TabularCounterStyle.copy(fontSize = TabularCounterStyle.fontSize * scaleFactor)
                 } else {
                     TabularCounterStyle
                 }

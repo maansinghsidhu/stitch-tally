@@ -95,7 +95,8 @@ object StitchSpacingCalculator {
         currentStitches <= 0 -> "Enter at least 1 starting stitch."
         currentStitches > MAX_STITCH_INPUT -> "Keep starting stitches at or below $MAX_STITCH_INPUT."
         changeCount <= 0 -> "Enter at least 1 stitch to change."
-        mode == ShapingMode.DECREASE && changeCount * 2 > currentStitches ->
+        changeCount > MAX_STITCH_INPUT -> "Keep stitch changes at or below $MAX_STITCH_INPUT."
+        mode == ShapingMode.DECREASE && changeCount.toLong() * 2L > currentStitches.toLong() ->
             "Cannot decrease $changeCount stitches from $currentStitches (max ${currentStitches / 2})."
         mode == ShapingMode.INCREASE && changeCount > currentStitches ->
             "For even single increases, keep increases at or below $currentStitches."

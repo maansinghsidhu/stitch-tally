@@ -3,14 +3,21 @@ package io.appfactory.stitchtally.ui.screens.settings
 import android.app.Activity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -32,10 +39,14 @@ import io.appfactory.stitchtally.BuildConfig
 import io.appfactory.stitchtally.R
 import io.appfactory.stitchtally.platform.AuthMethod
 import io.appfactory.stitchtally.platform.DistributionInfo
+import io.appfactory.stitchtally.ui.findActivity
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-fun LegalDocumentDialog(type: LegalDocumentType, onDismiss: () -> Unit) {
+fun LegalDocumentDialog(type: LegalDocumentType, onDismiss: () -> Unit, onShowStatus: (String) -> Unit = {}) {
+    val context = LocalContext.current
+    var linkError by rememberSaveable(type) { mutableStateOf<String?>(null) }
+
     AlertDialog(
         modifier = Modifier.semantics { testTagsAsResourceId = true },
         onDismissRequest = onDismiss,
@@ -50,6 +61,38 @@ fun LegalDocumentDialog(type: LegalDocumentType, onDismiss: () -> Unit) {
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                if (type == LegalDocumentType.PRIVACY_POLICY) {
+                    OutlinedButton(
+                        onClick = {
+                            linkError = null
+                            StudioHubLinks.openExternalUrl(
+                                context = context,
+                                url = StudioHubLinks.PRIVACY_POLICY_URL,
+                                onErrorStatus = { msg ->
+                                    linkError = msg
+                                    onShowStatus(msg)
+                                },
+                            )
+                        },
+                        modifier = Modifier.fillMaxWidth().testTag("btn_legal_privacy_web"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(stringResource(R.string.legal_open_privacy_web))
+                    }
+                }
+                linkError?.let { msg ->
+                    Text(
+                        text = msg,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.testTag("legal_link_error"),
+                    )
+                }
             }
         },
         confirmButton = {
@@ -86,16 +129,51 @@ fun LogoutConfirmDialog(onDismiss: () -> Unit, onConfirmLogout: () -> Unit) {
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-fun DeleteAccountStepOneDialog(onDismiss: () -> Unit, onContinue: () -> Unit) {
+fun DeleteAccountStepOneDialog(onDismiss: () -> Unit, onContinue: () -> Unit, onShowStatus: (String) -> Unit = {}) {
+    val context = LocalContext.current
+    var linkError by rememberSaveable { mutableStateOf<String?>(null) }
+
     AlertDialog(
         modifier = Modifier.semantics { testTagsAsResourceId = true },
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.dialog_delete_step1_title)) },
         text = {
-            Text(
-                text = stringResource(R.string.dialog_delete_step1_body),
-                style = MaterialTheme.typography.bodyMedium,
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = stringResource(R.string.dialog_delete_step1_body),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                TextButton(
+                    onClick = {
+                        linkError = null
+                        StudioHubLinks.openExternalUrl(
+                            context = context,
+                            url = StudioHubLinks.DELETE_ACCOUNT_URL,
+                            onErrorStatus = { msg ->
+                                linkError = msg
+                                onShowStatus(msg)
+                            },
+                        )
+                    },
+                    modifier = Modifier.testTag("btn_dialog_delete_account_web"),
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(stringResource(R.string.dialog_delete_web_link))
+                }
+                linkError?.let { msg ->
+                    Text(
+                        text = msg,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.testTag("delete_link_error"),
+                    )
+                }
+            }
         },
         confirmButton = {
             TextButton(onClick = onContinue, modifier = Modifier.testTag("btn_delete_step1_continue")) {
@@ -146,7 +224,7 @@ fun ReauthForDeleteDialog(
     onReauthGoogle: (Activity?) -> Unit,
     onReauthEmail: (String) -> Unit,
 ) {
-    val activity = LocalContext.current as? Activity
+    val activity = LocalContext.current.findActivity()
     var password by rememberSaveable { mutableStateOf("") }
 
     AlertDialog(

@@ -1,8 +1,10 @@
 package io.appfactory.stitchtally.data.repository
 
+import androidx.room.withTransaction
 import io.appfactory.stitchtally.data.local.LinkedCounterDao
 import io.appfactory.stitchtally.data.local.MilestoneDao
 import io.appfactory.stitchtally.data.local.ProjectDao
+import io.appfactory.stitchtally.data.local.StitchTallyDatabase
 import io.appfactory.stitchtally.data.local.YarnStashDao
 import io.appfactory.stitchtally.data.local.toDomain
 import io.appfactory.stitchtally.data.local.toEntity
@@ -27,33 +29,46 @@ class StitchTallyRepository(
     private val milestoneDao: MilestoneDao,
     private val yarnStashDao: YarnStashDao,
     private val preferencesRepository: StitchPreferencesRepository,
+    private val database: StitchTallyDatabase? = null,
 ) {
     private val rowMutationMutex = Mutex()
+    private val seedMutex = Mutex()
+
     fun observeProjects(): Flow<List<CounterProject>> =
         projectDao.observeProjects().map { list -> list.map { it.toDomain() } }
 
     suspend fun ensureStarterDataSeeded() {
-        val prefs = preferencesRepository.getSync()
-        if (prefs.seededStarterData) return
-        if (projectDao.getProjectsSync().isEmpty()) {
-            val projectId =
-                projectDao.insertProject(
-                    CounterProject(
-                        title = "Nordic Cable Cardigan",
-                        craftType = CraftType.KNITTING,
-                        currentRow = 12,
-                        targetRows = 64,
-                        currentStitches = 96,
-                        needleOrHookLabel = "4.5 mm / US 7",
-                        yarnLabel = "Unbleached Merino DK",
-                        updatedAtEpochMs = System.currentTimeMillis(),
-                    ).toEntity(),
-                )
-            seedStarterCountersAndNotes(linkedCounterDao, milestoneDao, projectId)
-            seedStarterYarn(yarnStashDao, projectId)
-            preferencesRepository.setActiveProjectId(projectId)
+        if (preferencesRepository.getSync().seededStarterData) return
+        seedMutex.withLock {
+            if (preferencesRepository.getSync().seededStarterData) return@withLock
+            val seededProjectId =
+                database.runInTransaction {
+                    if (projectDao.getProjectsSync().isEmpty()) {
+                        val projectId =
+                            projectDao.insertProject(
+                                CounterProject(
+                                    title = "Nordic Cable Cardigan",
+                                    craftType = CraftType.KNITTING,
+                                    currentRow = 12,
+                                    targetRows = 64,
+                                    currentStitches = 96,
+                                    needleOrHookLabel = "4.5 mm / US 7",
+                                    yarnLabel = "Unbleached Merino DK",
+                                    updatedAtEpochMs = System.currentTimeMillis(),
+                                ).toEntity(),
+                            )
+                        seedStarterCountersAndNotes(linkedCounterDao, milestoneDao, projectId)
+                        seedStarterYarn(yarnStashDao, projectId)
+                        projectId
+                    } else {
+                        null
+                    }
+                }
+            if (seededProjectId != null) {
+                preferencesRepository.setActiveProjectId(seededProjectId)
+            }
+            preferencesRepository.markStarterSeeded()
         }
-        preferencesRepository.markStarterSeeded()
     }
 
     suspend fun createProject(project: CounterProject): Long {
@@ -120,18 +135,27 @@ class StitchTallyRepository(
     )
 
     suspend fun restoreFromBackupPayload(payload: StitchTallyBackupPayload): Int = rowMutationMutex.withLock {
-        val (projectIdMap, insertedProjectIds, restoredProjects) = restoreProjects(projectDao, payload)
-        restoreCountersAndMilestones(linkedCounterDao, milestoneDao, payload, projectIdMap, insertedProjectIds)
-        val restoredSkeins = restoreYarnSkeins(yarnStashDao, payload, projectIdMap)
+        val (restoredTotal, firstProjectId) =
+            database.runInTransaction {
+                val (projectIdMap, insertedProjectIds, restoredProjects) = restoreProjects(projectDao, payload)
+                restoreCountersAndMilestones(linkedCounterDao, milestoneDao, payload, projectIdMap, insertedProjectIds)
+                val restoredSkeins = restoreYarnSkeins(yarnStashDao, payload, projectIdMap)
+                val fallbackProjectId = projectDao.getProjectsSync().firstOrNull()?.id
+                (restoredProjects + restoredSkeins) to fallbackProjectId
+            }
 
         val currentActive = preferencesRepository.getSync().activeProjectId
-        if (currentActive <= 0L) {
-            projectDao.getProjectsSync().firstOrNull()?.let { first ->
-                preferencesRepository.setActiveProjectId(first.id)
-            }
+        if (currentActive <= 0L && firstProjectId != null) {
+            preferencesRepository.setActiveProjectId(firstProjectId)
         }
-        restoredProjects + restoredSkeins
+        restoredTotal
     }
+}
+
+private suspend fun <T> StitchTallyDatabase?.runInTransaction(block: suspend () -> T): T = if (this != null) {
+    withTransaction { block() }
+} else {
+    block()
 }
 
 private suspend fun restoreProjects(

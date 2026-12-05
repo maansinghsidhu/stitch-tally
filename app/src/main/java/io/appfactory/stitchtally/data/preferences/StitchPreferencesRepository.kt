@@ -2,19 +2,26 @@ package io.appfactory.stitchtally.data.preferences
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import io.appfactory.stitchtally.domain.model.MeasurementUnit
 import io.appfactory.stitchtally.domain.model.ThemePreference
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import java.io.IOException
 
-private val Context.stitchPrefsDataStore by preferencesDataStore(name = "stitch_tally_prefs")
+private val Context.stitchPrefsDataStore by preferencesDataStore(
+    name = "stitch_tally_prefs",
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+)
 
 data class StitchPreferences(
     val themePreference: ThemePreference = ThemePreference.SYSTEM,
@@ -44,25 +51,32 @@ class StitchPreferencesRepository(private val dataStore: DataStore<Preferences>)
     }
 
     val preferences: Flow<StitchPreferences> =
-        dataStore.data.map { prefs ->
-            StitchPreferences(
-                themePreference =
-                runCatching {
-                    ThemePreference.valueOf(prefs[Keys.THEME] ?: ThemePreference.SYSTEM.name)
-                }.getOrDefault(ThemePreference.SYSTEM),
-                useDynamicColor = prefs[Keys.DYNAMIC_COLOR] ?: false,
-                keepScreenAwake = prefs[Keys.KEEP_SCREEN_AWAKE] ?: true,
-                volumeKeyCounting = prefs[Keys.VOLUME_KEY_COUNTING] ?: false,
-                hapticsEnabled = prefs[Keys.HAPTICS_ENABLED] ?: true,
-                preferredUnit =
-                runCatching {
-                    MeasurementUnit.valueOf(prefs[Keys.PREFERRED_UNIT] ?: MeasurementUnit.METRIC_CM.name)
-                }.getOrDefault(MeasurementUnit.METRIC_CM),
-                onboardingTipDismissed = prefs[Keys.ONBOARDING_DISMISSED] ?: false,
-                activeProjectId = prefs[Keys.ACTIVE_PROJECT_ID] ?: -1L,
-                seededStarterData = prefs[Keys.SEEDED_STARTER] ?: false,
-            )
-        }
+        dataStore.data
+            .catch { exception ->
+                if (exception is IOException) {
+                    emit(emptyPreferences())
+                } else {
+                    throw exception
+                }
+            }.map { prefs ->
+                StitchPreferences(
+                    themePreference =
+                    runCatching {
+                        ThemePreference.valueOf(prefs[Keys.THEME] ?: ThemePreference.SYSTEM.name)
+                    }.getOrDefault(ThemePreference.SYSTEM),
+                    useDynamicColor = prefs[Keys.DYNAMIC_COLOR] ?: false,
+                    keepScreenAwake = prefs[Keys.KEEP_SCREEN_AWAKE] ?: true,
+                    volumeKeyCounting = prefs[Keys.VOLUME_KEY_COUNTING] ?: false,
+                    hapticsEnabled = prefs[Keys.HAPTICS_ENABLED] ?: true,
+                    preferredUnit =
+                    runCatching {
+                        MeasurementUnit.valueOf(prefs[Keys.PREFERRED_UNIT] ?: MeasurementUnit.METRIC_CM.name)
+                    }.getOrDefault(MeasurementUnit.METRIC_CM),
+                    onboardingTipDismissed = prefs[Keys.ONBOARDING_DISMISSED] ?: false,
+                    activeProjectId = prefs[Keys.ACTIVE_PROJECT_ID] ?: -1L,
+                    seededStarterData = prefs[Keys.SEEDED_STARTER] ?: false,
+                )
+            }
 
     suspend fun getSync(): StitchPreferences = preferences.first()
 

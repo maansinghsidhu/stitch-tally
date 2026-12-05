@@ -386,4 +386,7 @@
     <string name="status_pdf_share_title">%1$s のプロジェクトカードPDFを共有</string>
     <string name="status_pdf_generated">%1$s のPDFカードを作成しました</string>
     <string name="status_pdf_failed">PDF書き出しに失敗: %1$s</string>
+    <string name="legal_open_privacy_web">オンラインプライバシーポリシー</string>
+    <string name="dialog_delete_web_link">オンラインアカウント削除</string>
+    <string name="status_open_link_failed">ブラウザーでリンクを開けませんでした。%1$s をご覧ください</string>
 </resources>

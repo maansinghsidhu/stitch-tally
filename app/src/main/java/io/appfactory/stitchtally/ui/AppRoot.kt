@@ -3,7 +3,9 @@ package io.appfactory.stitchtally.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -112,7 +114,7 @@ fun AppRoot(
         onVolumeKeyStateChanged = onVolumeKeyStateChanged,
         onStepVolume = counterVm::stepPrimaryRow,
         onClearCounterToast = { counterVm.handleUiFlag(CounterUiFlag.DISMISS_BANNER) },
-        onClearSettingsStatus = settingsVm::clearStatusMessage,
+        onClearSettingsStatus = { settingsVm.updateStatusMessage(null) },
     )
 
     StitchTallyTheme(darkTheme = darkTheme, dynamicColor = settingsState.preferences.useDynamicColor) {
@@ -181,7 +183,13 @@ private fun AppRootScaffold(
                         },
                         onOpenSubscription = { onSetModalRoute(AtelierModalRoute.SUBSCRIPTION) },
                         onOpenLegal = onSetLegalDoc,
-                        modifier = Modifier.fillMaxSize().padding(innerPadding),
+                        onShowStatus = settingsVm::updateStatusMessage,
+                        modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .padding(innerPadding)
+                            .consumeWindowInsets(innerPadding)
+                            .imePadding(),
                     )
                 AtelierModalRoute.AUTH ->
                     AuthScreen(
@@ -203,7 +211,11 @@ private fun AppRootScaffold(
             }
         }
         activeLegalDoc?.let { doc ->
-            LegalDocumentDialog(type = doc, onDismiss = { onSetLegalDoc(null) })
+            LegalDocumentDialog(
+                type = doc,
+                onDismiss = { onSetLegalDoc(null) },
+                onShowStatus = settingsVm::updateStatusMessage,
+            )
         }
     }
 }
@@ -297,6 +309,7 @@ private fun StitchDestinationHost(
     onOpenAuth: () -> Unit,
     onOpenSubscription: () -> Unit,
     onOpenLegal: (LegalDocumentType) -> Unit,
+    onShowStatus: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -349,6 +362,7 @@ private fun StitchDestinationHost(
                 onExportPdf = { settingsVm.handleExportAction(DataExportAction.ExportPdfCard(context)) },
                 onClearCache = { settingsVm.handleExportAction(DataExportAction.ClearCache(context)) },
                 onOpenLegal = onOpenLegal,
+                onShowStatus = onShowStatus,
                 modifier = modifier,
             )
     }

@@ -1,6 +1,5 @@
 package io.appfactory.stitchtally.ui.screens.auth
 
-import android.app.Activity
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -71,6 +70,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.appfactory.stitchtally.R
 import io.appfactory.stitchtally.platform.DistributionInfo
+import io.appfactory.stitchtally.ui.findActivity
 import io.appfactory.stitchtally.ui.screens.settings.AuthAction
 import io.appfactory.stitchtally.ui.screens.settings.AuthUiFlags
 
@@ -82,7 +82,7 @@ fun AuthScreen(
     onDismissOffline: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val activity = LocalContext.current as? Activity
+    val activity = LocalContext.current.findActivity()
     var isCreateAccount by rememberSaveable { mutableStateOf(false) }
     var email by rememberSaveable { mutableStateOf("") }
     var showResetDialog by rememberSaveable { mutableStateOf(false) }

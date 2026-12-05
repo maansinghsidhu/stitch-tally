@@ -2,7 +2,6 @@ package io.appfactory.stitchtally.ui.screens.settings
 
 import android.app.Activity
 import android.content.Context
-import android.content.ContextWrapper
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -12,6 +11,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -25,8 +26,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.ExpandLess
@@ -69,6 +72,7 @@ import io.appfactory.stitchtally.domain.model.ThemePreference
 import io.appfactory.stitchtally.platform.AppLocaleManager
 import io.appfactory.stitchtally.platform.AppTier
 import io.appfactory.stitchtally.platform.DistributionInfo
+import io.appfactory.stitchtally.ui.findActivity
 
 @Composable
 fun SettingsScreen(
@@ -84,6 +88,7 @@ fun SettingsScreen(
     onClearCache: () -> Unit,
     onOpenLegal: (LegalDocumentType) -> Unit,
     modifier: Modifier = Modifier,
+    onShowStatus: (String) -> Unit = {},
 ) {
     val context = LocalContext.current
     var showLogoutConfirm by rememberSaveable { mutableStateOf(false) }
@@ -117,6 +122,7 @@ fun SettingsScreen(
             onLaunchJsonPicker = { jsonPicker.launch(arrayOf("application/json", "text/plain", "*/*")) },
             onExportPdf = onExportPdf,
             onOpenLegal = onOpenLegal,
+            onShowStatus = onShowStatus,
             onRequestLogout = { showLogoutConfirm = true },
             onRequestDeleteAccount = { deleteStep = 1 },
             onRequestClearCache = { showClearCacheConfirm = true },
@@ -146,6 +152,7 @@ fun SettingsScreen(
             onClearCache()
         },
         onDismissLanguage = { showLanguageDialog = false },
+        onShowStatus = onShowStatus,
     )
 }
 
@@ -165,6 +172,7 @@ private fun LazyListScope.settingsSections(
     onLaunchJsonPicker: () -> Unit,
     onExportPdf: () -> Unit,
     onOpenLegal: (LegalDocumentType) -> Unit,
+    onShowStatus: (String) -> Unit,
     onRequestLogout: () -> Unit,
     onRequestDeleteAccount: () -> Unit,
     onRequestClearCache: () -> Unit,
@@ -185,6 +193,7 @@ private fun LazyListScope.settingsSections(
             onRestoreCloud = { onAuthAction(AuthAction.RestoreCloudBackup(context)) },
             onRequestLogout = onRequestLogout,
             onRequestDeleteAccount = onRequestDeleteAccount,
+            onShowStatus = onShowStatus,
         )
     }
     item(key = "plan_card") {
@@ -207,6 +216,7 @@ private fun LazyListScope.settingsSections(
             onExportPdf = onExportPdf,
             onRequestClearCache = onRequestClearCache,
             onOpenLegal = onOpenLegal,
+            onShowStatus = onShowStatus,
         )
     }
     item(key = "about_growth_card") {
@@ -240,6 +250,7 @@ private fun SettingsDialogsHost(
     onDismissClearCache: () -> Unit,
     onConfirmClearCache: () -> Unit,
     onDismissLanguage: () -> Unit,
+    onShowStatus: (String) -> Unit,
 ) {
     if (showLogoutConfirm) {
         LogoutConfirmDialog(onDismiss = onDismissLogout, onConfirmLogout = onConfirmLogout)
@@ -248,6 +259,7 @@ private fun SettingsDialogsHost(
         DeleteAccountStepOneDialog(
             onDismiss = { onSetDeleteStep(0) },
             onContinue = { onSetDeleteStep(2) },
+            onShowStatus = onShowStatus,
         )
     }
     if (deleteStep == 2) {
@@ -451,12 +463,6 @@ private fun LanguagePickerDialog(onDismiss: () -> Unit) {
     )
 }
 
-private tailrec fun Context.findActivity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.findActivity()
-    else -> null
-}
-
 @Composable
 private fun DataAndPrivacyCard(
     isPro: Boolean,
@@ -465,6 +471,7 @@ private fun DataAndPrivacyCard(
     onExportPdf: () -> Unit,
     onRequestClearCache: () -> Unit,
     onOpenLegal: (LegalDocumentType) -> Unit,
+    onShowStatus: (String) -> Unit,
 ) {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
@@ -507,24 +514,53 @@ private fun DataAndPrivacyCard(
                     Text(stringResource(R.string.settings_clear_cache), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(
-                    onClick = { onOpenLegal(LegalDocumentType.PRIVACY_POLICY) },
-                    modifier = Modifier.testTag("btn_privacy_policy"),
-                ) {
-                    Text(stringResource(R.string.sub_privacy_policy), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                TextButton(
-                    onClick = { onOpenLegal(LegalDocumentType.TERMS_OF_SERVICE) },
-                    modifier = Modifier.testTag("btn_terms_of_service"),
-                ) {
-                    Text(
-                        stringResource(R.string.sub_terms_of_service),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
+            DataAndPrivacyLegalLinks(onOpenLegal = onOpenLegal, onShowStatus = onShowStatus)
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DataAndPrivacyLegalLinks(onOpenLegal: (LegalDocumentType) -> Unit, onShowStatus: (String) -> Unit) {
+    val context = LocalContext.current
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        TextButton(
+            onClick = { onOpenLegal(LegalDocumentType.PRIVACY_POLICY) },
+            modifier = Modifier.testTag("btn_privacy_policy"),
+        ) {
+            Text(stringResource(R.string.sub_privacy_policy), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        TextButton(
+            onClick = { onOpenLegal(LegalDocumentType.TERMS_OF_SERVICE) },
+            modifier = Modifier.testTag("btn_terms_of_service"),
+        ) {
+            Text(
+                stringResource(R.string.sub_terms_of_service),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        TextButton(
+            onClick = {
+                StudioHubLinks.openExternalUrl(
+                    context = context,
+                    url = StudioHubLinks.PRIVACY_POLICY_URL,
+                    onErrorStatus = onShowStatus,
+                )
+            },
+            modifier = Modifier.testTag("btn_settings_privacy_web"),
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+                contentDescription = null,
+                modifier = Modifier.size(16.dp),
+            )
+            Spacer(modifier = Modifier.width(4.dp))
+            Text(
+                stringResource(R.string.legal_open_privacy_web),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
@@ -660,12 +696,20 @@ private fun ToggleRow(
     tag: String,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier =
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .toggleable(
+                value = checked,
+                role = Role.Switch,
+                onValueChange = onCheckedChange,
+            ).testTag(tag),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, style = MaterialTheme.typography.titleSmall)
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
@@ -673,7 +717,7 @@ private fun ToggleRow(
             )
         }
         Spacer(modifier = Modifier.width(8.dp))
-        Switch(checked = checked, onCheckedChange = onCheckedChange, modifier = Modifier.testTag(tag))
+        Switch(checked = checked, onCheckedChange = null)
     }
 }
 
