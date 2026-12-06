@@ -1,8 +1,9 @@
 package io.appfactory.stitchtally.ui.screens.tools
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -38,7 +38,10 @@ import io.appfactory.stitchtally.R
 import io.appfactory.stitchtally.domain.engine.GaugeAndNeedleCalculator
 import io.appfactory.stitchtally.domain.engine.GaugeCalculationResult
 import io.appfactory.stitchtally.domain.engine.ShapingMode
+import io.appfactory.stitchtally.domain.engine.SpacingErrorType
+import io.appfactory.stitchtally.domain.engine.StitchSpacingCalculator
 import io.appfactory.stitchtally.domain.engine.StitchSpacingResult
+import io.appfactory.stitchtally.domain.engine.WeightHintKey
 import io.appfactory.stitchtally.domain.model.CraftType
 import io.appfactory.stitchtally.platform.AppTier
 import io.appfactory.stitchtally.ui.components.ProPreviewGateCard
@@ -63,6 +66,7 @@ fun ToolsScreen(
             stringResource(R.string.tools_tab_gauge),
             stringResource(R.string.tools_tab_ai_sub),
         )
+    val hintsMap = WeightHintKey.entries.associateWith { stringResource(it.resId) }
 
     LazyColumn(
         modifier = modifier.fillMaxSize().testTag("tools_screen_list"),
@@ -77,14 +81,19 @@ fun ToolsScreen(
             1 -> {
                 item(key = "gauge_calc_card") { GaugeSwatchSection(state, onUpdateForm) }
                 item(key = "size_chart_header") { SizeChartFilterSection(state, onUpdateForm) }
-                val filteredSizes = GaugeAndNeedleCalculator.filterSizes(state.sizeChartCraft, state.sizeChartQuery)
+                val filteredSizes =
+                    GaugeAndNeedleCalculator.filterSizes(
+                        craftType = state.sizeChartCraft,
+                        query = state.sizeChartQuery,
+                        localizedHintProvider = { key -> hintsMap[key].orEmpty() },
+                    )
                 items(items = filteredSizes, key = { "size_${it.metricMm}" }) { entry ->
                     SizeChartRow(
                         metricMm = entry.metricMm,
                         usLabel =
                         if (state.sizeChartCraft == CraftType.KNITTING) entry.usKnitting else entry.usCrochet,
                         ukLabel = entry.ukSize,
-                        weightHint = entry.yarnWeightHint,
+                        weightHint = hintsMap[entry.weightHintKey] ?: entry.yarnWeightHint,
                     )
                 }
             }
@@ -133,13 +142,19 @@ private fun ToolsHeaderTabs(tabs: List<String>, selectedTab: Int, onSelect: (Int
                     shape = SegmentedButtonDefaults.itemShape(index = idx, count = tabs.size),
                     modifier = Modifier.testTag("tools_tab_$idx"),
                 ) {
-                    Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SpacingCalculatorSection(state: ToolsUiState, onUpdate: (CraftType, ShapingMode, String, String) -> Unit) {
     Card(
@@ -149,15 +164,17 @@ private fun SpacingCalculatorSection(state: ToolsUiState, onUpdate: (CraftType, 
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(R.string.tools_spacing_title), style = MaterialTheme.typography.titleLarge)
-            Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 CraftType.entries.forEach { craft ->
                     FilterChip(
                         selected = state.spacingCraft == craft,
                         onClick = { onUpdate(craft, state.spacingMode, state.spacingStitches, state.spacingChange) },
                         label = { Text(stringResource(craft.labelRes), maxLines = 1) },
+                        modifier = Modifier.testTag("chip_spacing_craft_${craft.name.lowercase()}"),
                     )
                 }
                 ShapingMode.entries.forEach { mode ->
@@ -218,13 +235,34 @@ private fun SpacingResultBox(result: StitchSpacingResult) {
                 StitchSpacingStrip(slots = result.visualSlots)
             } else {
                 Text(
-                    text = result.errorMessage.orEmpty(),
+                    text = localizedSpacingError(result),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.testTag("spacing_error_result"),
                 )
             }
         }
     }
+}
+
+@Composable
+private fun localizedSpacingError(result: StitchSpacingResult): String = when (result.errorType) {
+    SpacingErrorType.NON_POSITIVE_START -> stringResource(R.string.spacing_err_start_min)
+    SpacingErrorType.MAX_START_EXCEEDED ->
+        stringResource(R.string.spacing_err_start_max, StitchSpacingCalculator.MAX_STITCH_LIMIT)
+    SpacingErrorType.NON_POSITIVE_CHANGE -> stringResource(R.string.spacing_err_change_min)
+    SpacingErrorType.MAX_CHANGE_EXCEEDED ->
+        stringResource(R.string.spacing_err_change_max, StitchSpacingCalculator.MAX_STITCH_LIMIT)
+    SpacingErrorType.EXCESSIVE_DECREASE ->
+        stringResource(
+            R.string.spacing_err_excess_dec,
+            result.changeCount,
+            result.startStitches,
+            result.startStitches / 2,
+        )
+    SpacingErrorType.EXCESSIVE_INCREASE ->
+        stringResource(R.string.spacing_err_excess_inc, result.startStitches)
+    null -> result.errorMessage.orEmpty()
 }
 
 @Composable
@@ -244,7 +282,7 @@ private fun GaugeSwatchSection(state: ToolsUiState, onUpdateForm: ((ToolsUiState
                     label = { Text(stringResource(R.string.tools_swatch_sts)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).testTag("input_gauge_swatch_sts"),
                 )
                 OutlinedTextField(
                     value = state.gaugeSwatchRows,
@@ -252,7 +290,7 @@ private fun GaugeSwatchSection(state: ToolsUiState, onUpdateForm: ((ToolsUiState
                     label = { Text(stringResource(R.string.tools_swatch_rows)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).testTag("input_gauge_swatch_rows"),
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -262,7 +300,7 @@ private fun GaugeSwatchSection(state: ToolsUiState, onUpdateForm: ((ToolsUiState
                     label = { Text(stringResource(R.string.tools_target_w, unitLabel)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).testTag("input_gauge_target_w"),
                 )
                 OutlinedTextField(
                     value = state.gaugeTargetL,
@@ -270,7 +308,7 @@ private fun GaugeSwatchSection(state: ToolsUiState, onUpdateForm: ((ToolsUiState
                     label = { Text(stringResource(R.string.tools_target_l, unitLabel)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).testTag("input_gauge_target_l"),
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -280,7 +318,7 @@ private fun GaugeSwatchSection(state: ToolsUiState, onUpdateForm: ((ToolsUiState
                     label = { Text(stringResource(R.string.tools_swatch_w, unitLabel)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).testTag("input_gauge_swatch_w"),
                 )
                 OutlinedTextField(
                     value = state.gaugeSwatchH,
@@ -288,7 +326,7 @@ private fun GaugeSwatchSection(state: ToolsUiState, onUpdateForm: ((ToolsUiState
                     label = { Text(stringResource(R.string.tools_swatch_h, unitLabel)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).testTag("input_gauge_swatch_h"),
                 )
                 OutlinedTextField(
                     value = state.gaugePatternSts,
@@ -296,7 +334,7 @@ private fun GaugeSwatchSection(state: ToolsUiState, onUpdateForm: ((ToolsUiState
                     label = { Text(stringResource(R.string.tools_pattern_sts)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).testTag("input_gauge_pattern_sts"),
                 )
             }
             if (state.gaugeResult.isValid) {
@@ -311,7 +349,7 @@ private fun GaugeSummaryBanner(gauge: GaugeCalculationResult) {
     Surface(
         color = MaterialTheme.colorScheme.secondaryContainer,
         shape = MaterialTheme.shapes.medium,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().testTag("gauge_summary_banner"),
     ) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
@@ -327,7 +365,7 @@ private fun GaugeSummaryBanner(gauge: GaugeCalculationResult) {
                 color = MaterialTheme.colorScheme.onSecondaryContainer,
             )
             Text(
-                text = gauge.needleAdvice,
+                text = stringResource(gauge.adviceType.resId),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSecondaryContainer,
             )
@@ -345,6 +383,7 @@ private fun SizeChartFilterSection(state: ToolsUiState, onUpdateForm: ((ToolsUiS
                     selected = state.sizeChartCraft == craft,
                     onClick = { onUpdateForm { it.copy(sizeChartCraft = craft) } },
                     label = { Text(stringResource(craft.labelRes), maxLines = 1) },
+                    modifier = Modifier.testTag("chip_size_craft_${craft.name.lowercase()}"),
                 )
             }
         }
@@ -353,7 +392,7 @@ private fun SizeChartFilterSection(state: ToolsUiState, onUpdateForm: ((ToolsUiS
             onValueChange = { q -> onUpdateForm { it.copy(sizeChartQuery = q) } },
             label = { Text(stringResource(R.string.tools_size_chart_search)) },
             singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().testTag("input_size_chart_search"),
         )
     }
 }

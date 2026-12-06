@@ -6,6 +6,7 @@ import com.google.firebase.Firebase
 import com.google.firebase.FirebaseApp
 import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.GenerativeBackend
+import io.appfactory.stitchtally.R
 import io.appfactory.stitchtally.domain.ai.AiAdvisorResponse
 import io.appfactory.stitchtally.domain.ai.OfflinePatternAiHeuristic
 import io.appfactory.stitchtally.domain.ai.PatternAdviceRequest
@@ -23,18 +24,21 @@ class PlatformAiAdvisorRepository(private val context: Context) : AiAdvisorRepos
         get() = FirebaseApp.getApps(context).isNotEmpty()
 
     override val engineSummary: String
-        get() =
-            if (isFirebaseReady) {
-                "Firebase AI Logic (Gemini 2.5 Flash)"
+        get() {
+            val localized = AppLocaleManager.wrapContext(context)
+            return if (isFirebaseReady) {
+                localized.getString(R.string.ai_engine_play_gemini)
             } else {
-                "Gemini Preview (Local Fallback — Offline Ready)"
+                localized.getString(R.string.ai_engine_play_fallback)
             }
+        }
 
     override suspend fun advisePatternShaping(request: PatternAdviceRequest): AiAdvisorResponse {
         val localBaseline =
             OfflinePatternAiHeuristic.advisePatternShaping(
                 request = request,
                 sourceLabel = engineSummary,
+                context = context,
             )
         if (!isFirebaseReady) return localBaseline
 
@@ -54,6 +58,7 @@ class PlatformAiAdvisorRepository(private val context: Context) : AiAdvisorRepos
             OfflinePatternAiHeuristic.adviseYarnSubstitution(
                 request = request,
                 sourceLabel = engineSummary,
+                context = context,
             )
         if (!isFirebaseReady) return localBaseline
 

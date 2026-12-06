@@ -230,14 +230,7 @@ private fun LazyListScope.activeProjectItems(
     callbacks: ActiveProjectCallbacks,
 ) {
     val firstLinked = state.linkedCounters.firstOrNull { it.isLinkedToPrimary } ?: state.linkedCounters.firstOrNull()
-    val matchingMilestone =
-        if (state.tier == AppTier.PRO) {
-            state.activeMilestoneBanner ?: state.milestones.firstOrNull {
-                it.triggerRow == activeProject.currentRow && !it.isCompleted
-            }
-        } else {
-            null
-        }
+    val matchingMilestone = if (state.tier == AppTier.PRO) state.activeMilestoneBanner else null
 
     item(key = "active_project_meta") {
         ActiveProjectMetaStrip(
@@ -342,6 +335,7 @@ private fun ProjectSelectorRow(
                         selected = project.id == activeProjectId,
                         onClick = { onSelectProject(project.id) },
                         label = { Text(project.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        modifier = Modifier.testTag("chip_project_${project.id}"),
                     )
                 }
             }
@@ -446,7 +440,10 @@ private fun MilestoneAlertBanner(note: RowMilestoneNote, onDismiss: () -> Unit) 
                 )
                 Text(text = note.instruction, style = MaterialTheme.typography.bodySmall)
             }
-            IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) {
+            IconButton(
+                onClick = onDismiss,
+                modifier = Modifier.size(48.dp).testTag("btn_dismiss_milestone_banner"),
+            ) {
                 Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.counter_dismiss_milestone_cd))
             }
         }
@@ -512,19 +509,28 @@ private fun LinkedCounterControls(counter: LinkedCounter, onAction: (LinkedCount
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            IconButton(onClick = { onAction(LinkedCounterAction.DECREMENT) }) {
+            IconButton(
+                onClick = { onAction(LinkedCounterAction.DECREMENT) },
+                modifier = Modifier.testTag("btn_linked_dec_${counter.id}"),
+            ) {
                 Icon(
                     Icons.Rounded.Remove,
                     contentDescription = stringResource(R.string.counter_linked_decrement_cd, counter.name),
                 )
             }
-            IconButton(onClick = { onAction(LinkedCounterAction.INCREMENT) }) {
+            IconButton(
+                onClick = { onAction(LinkedCounterAction.INCREMENT) },
+                modifier = Modifier.testTag("btn_linked_inc_${counter.id}"),
+            ) {
                 Icon(
                     Icons.Rounded.Add,
                     contentDescription = stringResource(R.string.counter_increment_cd, counter.name),
                 )
             }
-            IconButton(onClick = { onAction(LinkedCounterAction.RESET) }) {
+            IconButton(
+                onClick = { onAction(LinkedCounterAction.RESET) },
+                modifier = Modifier.testTag("btn_linked_reset_${counter.id}"),
+            ) {
                 Icon(
                     Icons.Rounded.Refresh,
                     contentDescription = stringResource(R.string.counter_reset_cd, counter.name),
@@ -532,7 +538,10 @@ private fun LinkedCounterControls(counter: LinkedCounter, onAction: (LinkedCount
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            IconButton(onClick = { onAction(LinkedCounterAction.TOGGLE_LINK) }) {
+            IconButton(
+                onClick = { onAction(LinkedCounterAction.TOGGLE_LINK) },
+                modifier = Modifier.testTag("btn_linked_link_${counter.id}"),
+            ) {
                 Icon(
                     imageVector = if (counter.isLinkedToPrimary) Icons.Rounded.Link else Icons.Rounded.LinkOff,
                     contentDescription = stringResource(R.string.counter_toggle_link_cd, counter.name),
@@ -544,7 +553,10 @@ private fun LinkedCounterControls(counter: LinkedCounter, onAction: (LinkedCount
                     },
                 )
             }
-            IconButton(onClick = { onAction(LinkedCounterAction.DELETE) }) {
+            IconButton(
+                onClick = { onAction(LinkedCounterAction.DELETE) },
+                modifier = Modifier.testTag("btn_linked_del_${counter.id}"),
+            ) {
                 Icon(
                     Icons.Rounded.DeleteOutline,
                     contentDescription = stringResource(R.string.counter_delete_cd, counter.name),
@@ -624,7 +636,10 @@ private fun MilestoneNoteRow(note: RowMilestoneNote, currentRow: Int, onUpdate: 
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { onUpdate(note, false) }) {
+            IconButton(
+                onClick = { onUpdate(note, false) },
+                modifier = Modifier.testTag("btn_milestone_toggle_${note.id}"),
+            ) {
                 Icon(
                     imageVector =
                     if (note.isCompleted) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
@@ -662,7 +677,10 @@ private fun MilestoneNoteRow(note: RowMilestoneNote, currentRow: Int, onUpdate: 
                     },
                 )
             }
-            IconButton(onClick = { onUpdate(note, true) }) {
+            IconButton(
+                onClick = { onUpdate(note, true) },
+                modifier = Modifier.testTag("btn_milestone_del_${note.id}"),
+            ) {
                 Icon(
                     Icons.Rounded.DeleteOutline,
                     contentDescription = stringResource(R.string.counter_delete_milestone_cd),
@@ -709,7 +727,10 @@ private fun EmptyProjectCard(onCreateClick: () -> Unit) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Button(onClick = onCreateClick) { Text(stringResource(R.string.counter_empty_cta)) }
+            Button(
+                onClick = onCreateClick,
+                modifier = Modifier.testTag("btn_empty_create_project"),
+            ) { Text(stringResource(R.string.counter_empty_cta)) }
         }
     }
 }

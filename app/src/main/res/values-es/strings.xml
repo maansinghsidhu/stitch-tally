@@ -149,7 +149,7 @@
     <!-- Tools & Calculators -->
     <string name="tools_title">Calculadoras de taller</string>
     <string name="tools_tab_spacing">Espaciado</string>
-    <string name="tools_tab_gauge">Muestra y tallas</string>
+    <string name="tools_tab_gauge">Muestra/Talla</string>
     <string name="tools_tab_ai_sub">IA y sust.</string>
     <string name="tools_spacing_title">Espaciado uniforme de aumentos/menguados</string>
     <string name="tools_current_stitches">Puntos actuales</string>
@@ -389,4 +389,59 @@
     <string name="legal_open_privacy_web">Política de privacidad en línea</string>
     <string name="dialog_delete_web_link">Eliminación de cuenta en línea</string>
     <string name="status_open_link_failed">No se pudo abrir el enlace en el navegador. Visita %1$s</string>
+
+    <!-- Localized Domain, Calculator & AI Heuristic Strings -->
+    <string name="spacing_err_start_min">Introduce al menos 1 punto inicial.</string>
+    <string name="spacing_err_start_max">Mantén los puntos iniciales en %1$d o menos.</string>
+    <string name="spacing_err_change_min">Introduce al menos 1 punto para ajustar.</string>
+    <string name="spacing_err_change_max">Mantén los cambios de puntos en %1$d o menos.</string>
+    <string name="spacing_err_excess_dec">No se pueden disminuir %1$d puntos de %2$d (máx. %3$d).</string>
+    <string name="spacing_err_excess_inc">Para aumentos simples uniformes, mantén los aumentos en %1$d o menos.</string>
+    <string name="gauge_advice_block">Bloquea y seca en plano tu muestra antes de fijar los puntos.</string>
+    <string name="gauge_advice_match" formatted="false">Tu tensión coincide con el patrón (margen de 2,5%). ¡Lista para empezar!</string>
+    <string name="gauge_advice_tight">Tu tensión es más apretada que el patrón: sube 0,5 mm de aguja/ganchillo.</string>
+    <string name="gauge_advice_loose">Tu tensión es más suelta que el patrón: baja 0,5 mm de aguja/ganchillo.</string>
+    <string name="weight_hint_lace_fingering">Encaje / Fingering</string>
+    <string name="weight_hint_fingering_sock">Fingering / Calcetín</string>
+    <string name="weight_hint_sport_sock">Sport / Calcetín</string>
+    <string name="weight_hint_sport_baby">Sport / Bebé</string>
+    <string name="weight_hint_sport_dk">Sport / DK</string>
+    <string name="weight_hint_dk">DK</string>
+    <string name="weight_hint_dk_worsted">DK / Worsted</string>
+    <string name="weight_hint_worsted">Worsted</string>
+    <string name="weight_hint_worsted_aran">Worsted / Aran</string>
+    <string name="weight_hint_aran_bulky">Aran / Gruesa</string>
+    <string name="weight_hint_bulky">Gruesa (Bulky)</string>
+    <string name="weight_hint_bulky_chunky">Gruesa / Chunky</string>
+    <string name="weight_hint_super_bulky">Supergruesa</string>
+    <string name="weight_hint_jumbo_roving">Gigante / Mecha</string>
+    <string name="weight_hint_jumbo_arm">Gigante / Punto con brazos</string>
+    <string name="yarn_sub_error_invalid">Introduce valores positivos realistas de madejas y metraje.</string>
+    <string name="yarn_sub_drape_exact">El grosor coincide muy de cerca (%1$d%%). Definición de punto casi idéntica.</string>
+    <string name="yarn_sub_drape_hold_double">El sustituto es ~2x más fino: teje con doble hebra (doble metraje) para lograr la tensión.</string>
+    <string name="yarn_sub_drape_close">Diferencia moderada (%1$d%%). Haz muestra y ajusta la aguja en 0,5 mm.</string>
+    <string name="yarn_sub_drape_mismatch">Gran diferencia entre %1$s y %2$s. Recalcula la tensión de la prenda.</string>
+    <string name="ai_engine_foss">Motor heurístico inteligente sin conexión (FOSS)</string>
+    <string name="ai_engine_play_gemini">Firebase AI Logic (Gemini 2.5 Flash)</string>
+    <string name="ai_engine_play_fallback">Vista previa de Gemini (respaldo local sin conexión)</string>
+    <string name="ai_shaping_invalid_headline">Ajusta primero los números de forma</string>
+    <string name="ai_shaping_invalid_tip1">Asegúrate de que las disminuciones no superen la mitad de tus puntos actuales.</string>
+    <string name="ai_shaping_invalid_tip2">Comprueba tu conteo actual de puntos antes de iniciar la vuelta de forma.</string>
+    <string name="ai_shaping_tip_knit_inc">Usa aumento intercalado izquierdo (M1L) o tejer por delante y detrás (Kfb) para aumentos limpios</string>
+    <string name="ai_shaping_tip_knit_dec">2 puntos juntos al derecho (K2tog) hacia la derecha o SSK para simetría a la izquierda</string>
+    <string name="ai_shaping_tip_crochet_inc">Teje 2 puntos bajos (aum) en el mismo punto</string>
+    <string name="ai_shaping_tip_crochet_dec">Usa disminución invisible (solo hebra delantera) para evitar bultos</string>
+    <string name="ai_shaping_plain_row">Comenzando con %1$d puntos, teje la vuelta así: %2$s. Terminarás con %3$d puntos.</string>
+    <string name="ai_shaping_tip_markers">Coloca marcadores cada 2 repeticiones para detectar errores de conteo a tiempo.</string>
+    <string name="ai_shaping_tip_question">Nota sobre \"%1$s\": trabaja la forma en vueltas del derecho cuando sea posible.</string>
+    <string name="ai_shaping_headline">Traducción de vuelta de %1$s (%2$d -&gt; %3$d pts)</string>
+    <string name="ai_yarnsub_invalid_headline">Datos de metraje no válidos</string>
+    <string name="ai_yarnsub_invalid_tip">Revisa la etiqueta del ovillo para ver los metros por madeja (junto al peso).</string>
+    <string name="ai_yarnsub_tip_plant">Las fibras vegetales (algodón/lino) son menos elásticas que la lana: tendrán más caída.</string>
+    <string name="ai_yarnsub_tip_alpaca">La alpaca y el mohair crecen a lo largo tras el bloqueo: prueba primero con peso.</string>
+    <string name="ai_yarnsub_tip_ply">Iguala el cabo (2 vs 4 cabos) y m/100g para conservar la definición del punto.</string>
+    <string name="ai_yarnsub_tip_dyelot">Compra las %1$d madejas del mismo lote o alterna ovillos cada 2 vueltas.</string>
+    <string name="ai_yarnsub_tip_needle">Rango inicial recomendado de aguja/ganchillo: %1$s.</string>
+    <string name="ai_yarnsub_headline">%1$s — Comprar %2$d madejas</string>
+    <string name="ai_yarnsub_plain">Tu patrón requiere %1$d m de %2$s. Con un 10%% extra de lote (%3$d m), compra %4$d madejas de %5$s (%6$d m/madeja). %7$s</string>
 </resources>

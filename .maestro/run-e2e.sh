@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
-mkdir -p maestro-artifacts
+mkdir -p maestro-artifacts/buttons maestro-artifacts/i18n
 
 echo "Installing Maestro CLI..."
 curl -Ls "https://get.maestro.mobile.dev" | bash
 export PATH="$HOME/.maestro/bin:$PATH"
 maestro --version
 
+APP_ID="io.appfactory.stitchtally"
 APK=$(find app/build/outputs/apk/foss/debug -name "*.apk" | head -n 1)
-echo "Installing $APK..."
+echo "Installing $APK (package: $APP_ID)..."
 adb install -r "$APK"
 
 # Ensure emulator screen is awake and unlocked (especially on AVD cache restore)
@@ -33,7 +34,7 @@ if [ -d ".maestro" ] && [ -n "$(find .maestro -maxdepth 1 \( -name '*.yaml' -o -
     --output maestro-artifacts/maestro-report.xml \
     --debug-output maestro-artifacts/debug || MAESTRO_EXIT=$?
 else
-  echo "::error::No .maestro/*.yaml flows found! PR #2 requires 3 Maestro E2E flows."
+  echo "::error::No .maestro/*.yaml flows found!"
   MAESTRO_EXIT=1
 fi
 
@@ -43,17 +44,85 @@ wait "$REC_PID" || true
 sleep 2
 adb pull /sdcard/maestro-run.mp4 maestro-artifacts/maestro-run.mp4 || true
 
-# Copy Maestro screenshots into maestro-artifacts/ for easy inspection
-cp -f ./*.png maestro-artifacts/ 2>/dev/null || true
+# Collect Maestro screenshots from CWD, debug-output, or ~/.maestro/tests into maestro-artifacts/buttons/
+find . "$HOME/.maestro" -name "btn_*.png" -exec cp -f {} maestro-artifacts/buttons/ \; 2>/dev/null || true
+find . -maxdepth 1 -name "*.png" -exec mv -f {} maestro-artifacts/buttons/ \; 2>/dev/null || true
+echo "Collected button screenshots:"
+ls -la maestro-artifacts/buttons/ || true
+
+# 13-Language Real Emulator Screenshot Sweep
+if [ "$MAESTRO_EXIT" -eq 0 ]; then
+  echo "=== Running 13-Language Visual Audit Sweep ==="
+  adb shell pm clear "$APP_ID" || true
+  LOCALES=(en es pt-BR fr de it ja ko zh-CN hi id tr ar)
+  for LOCALE in "${LOCALES[@]}"; do
+    echo "--- Capturing locale: $LOCALE ---"
+    adb shell am force-stop "$APP_ID" || true
+    adb shell cmd locale set-app-locales "$APP_ID" --locales "$LOCALE"
+    adb shell am start -W -n "$APP_ID/.MainActivity"
+    sleep 2.5
+    adb exec-out screencap -p > "maestro-artifacts/i18n/${LOCALE}_01_home.png"
+
+    adb shell am start -W -f 0x20000000 -n "$APP_ID/.MainActivity" --es "${APP_ID}.EXTRA_START_TAB" "tools"
+    sleep 2.0
+    adb exec-out screencap -p > "maestro-artifacts/i18n/${LOCALE}_02_tools.png"
+
+    adb shell am start -W -f 0x20000000 -n "$APP_ID/.MainActivity" --es "${APP_ID}.EXTRA_START_TAB" "settings"
+    sleep 2.0
+    adb exec-out screencap -p > "maestro-artifacts/i18n/${LOCALE}_03_settings.png"
+  done
+  # Reset app locale back to system default
+  adb shell cmd locale set-app-locales "$APP_ID" --locales "" || true
+fi
+
+# Generate contact sheets using Python Pillow (while preserving all individual PNGs)
+if ! python3 -c "import PIL" 2>/dev/null; then
+  python3 -m pip install --quiet pillow || (sudo apt-get update -qq && sudo apt-get install -y -qq python3-pil) || true
+fi
+
+python3 - << 'PYEOF'
+from pathlib import Path
+try:
+    from PIL import Image, ImageDraw
+except ImportError as exc:
+    print(f"Skipping contact sheet generation (Pillow unavailable): {exc}")
+    raise SystemExit(0)
+
+def make_contact_sheet(paths, out_path, cols=5, thumb_w=320, thumb_h=680):
+    paths = sorted(paths)
+    if not paths:
+        print(f"No images for {out_path}")
+        return
+    rows = (len(paths) + cols - 1) // cols
+    pad = 16
+    label_h = 28
+    sheet = Image.new("RGB", (cols * (thumb_w + pad) + pad, rows * (thumb_h + label_h + pad) + pad), (24, 24, 28))
+    draw = ImageDraw.Draw(sheet)
+    for idx, p in enumerate(paths):
+        r, c = divmod(idx, cols)
+        x = pad + c * (thumb_w + pad)
+        y = pad + r * (thumb_h + label_h + pad)
+        with Image.open(p) as im:
+            im = im.convert("RGB")
+            im.thumbnail((thumb_w, thumb_h))
+            sheet.paste(im, (x, y))
+        draw.text((x + 4, y + thumb_h + 4), p.stem[:40], fill=(240, 240, 240))
+    sheet.save(out_path)
+    print(f"Saved contact sheet: {out_path} ({len(paths)} images)")
+
+make_contact_sheet(list(Path("maestro-artifacts/buttons").glob("*.png")), Path("maestro-artifacts/buttons_contact_sheet.png"), cols=6)
+make_contact_sheet(list(Path("maestro-artifacts/i18n").glob("*_01_home.png")), Path("maestro-artifacts/i18n_contact_sheet.png"), cols=5)
+make_contact_sheet(list(Path("maestro-artifacts/i18n").glob("*.png")), Path("maestro-artifacts/i18n_all_screens_contact_sheet.png"), cols=6)
+PYEOF
 
 # Capture full logcat and assert zero fatal crashes for our app package
 adb logcat -d > maestro-artifacts/logcat.txt || true
-CRASH_HITS=$(grep -E "FATAL EXCEPTION|Process: io.appfactory.stitchtally|ANR in io.appfactory.stitchtally" maestro-artifacts/logcat.txt || true)
-if echo "$CRASH_HITS" | grep -q "io.appfactory.stitchtally"; then
-  echo "::error::Logcat 0-crash assertion FAILED for io.appfactory.stitchtally!"
-  grep -A 25 -E "FATAL EXCEPTION|ANR in io.appfactory.stitchtally" maestro-artifacts/logcat.txt | head -n 80
+CRASH_HITS=$(grep -E "FATAL EXCEPTION|Process: $APP_ID|ANR in $APP_ID" maestro-artifacts/logcat.txt || true)
+if echo "$CRASH_HITS" | grep -q "$APP_ID"; then
+  echo "::error::Logcat 0-crash assertion FAILED for $APP_ID!"
+  grep -A 25 -E "FATAL EXCEPTION|ANR in $APP_ID" maestro-artifacts/logcat.txt | head -n 80
   exit 1
 fi
-echo "PASS: Logcat 0-crash assertion verified for io.appfactory.stitchtally."
+echo "PASS: Logcat 0-crash assertion verified for $APP_ID."
 
 exit $MAESTRO_EXIT

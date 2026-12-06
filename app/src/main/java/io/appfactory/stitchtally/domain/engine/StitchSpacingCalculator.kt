@@ -19,6 +19,15 @@ enum class ShapingMode(val label: String) {
             }
 }
 
+enum class SpacingErrorType {
+    NON_POSITIVE_START,
+    MAX_START_EXCEEDED,
+    NON_POSITIVE_CHANGE,
+    MAX_CHANGE_EXCEEDED,
+    EXCESSIVE_DECREASE,
+    EXCESSIVE_INCREASE,
+}
+
 enum class StitchSlotKind {
     BASE,
     ACTION,
@@ -29,6 +38,7 @@ data class SpacingSegment(val plainStitchesBefore: Int, val repeatTimes: Int)
 data class StitchSpacingResult(
     val isValid: Boolean,
     val errorMessage: String? = null,
+    val errorType: SpacingErrorType? = null,
     val startStitches: Int = 0,
     val endStitches: Int = 0,
     val changeCount: Int = 0,
@@ -56,7 +66,8 @@ object StitchSpacingCalculator {
         if (validationError != null) {
             return StitchSpacingResult(
                 isValid = false,
-                errorMessage = validationError,
+                errorMessage = validationError.second,
+                errorType = validationError.first,
                 startStitches = currentStitches,
                 changeCount = changeCount,
                 mode = mode,
@@ -91,17 +102,29 @@ object StitchSpacingCalculator {
         )
     }
 
-    private fun validateInputs(currentStitches: Int, changeCount: Int, mode: ShapingMode): String? = when {
-        currentStitches <= 0 -> "Enter at least 1 starting stitch."
-        currentStitches > MAX_STITCH_INPUT -> "Keep starting stitches at or below $MAX_STITCH_INPUT."
-        changeCount <= 0 -> "Enter at least 1 stitch to change."
-        changeCount > MAX_STITCH_INPUT -> "Keep stitch changes at or below $MAX_STITCH_INPUT."
+    private fun validateInputs(
+        currentStitches: Int,
+        changeCount: Int,
+        mode: ShapingMode,
+    ): Pair<SpacingErrorType, String>? = when {
+        currentStitches <= 0 ->
+            SpacingErrorType.NON_POSITIVE_START to "Enter at least 1 starting stitch."
+        currentStitches > MAX_STITCH_INPUT ->
+            SpacingErrorType.MAX_START_EXCEEDED to "Keep starting stitches at or below $MAX_STITCH_INPUT."
+        changeCount <= 0 ->
+            SpacingErrorType.NON_POSITIVE_CHANGE to "Enter at least 1 stitch to change."
+        changeCount > MAX_STITCH_INPUT ->
+            SpacingErrorType.MAX_CHANGE_EXCEEDED to "Keep stitch changes at or below $MAX_STITCH_INPUT."
         mode == ShapingMode.DECREASE && changeCount.toLong() * 2L > currentStitches.toLong() ->
-            "Cannot decrease $changeCount stitches from $currentStitches (max ${currentStitches / 2})."
+            SpacingErrorType.EXCESSIVE_DECREASE to
+                "Cannot decrease $changeCount stitches from $currentStitches (max ${currentStitches / 2})."
         mode == ShapingMode.INCREASE && changeCount > currentStitches ->
-            "For even single increases, keep increases at or below $currentStitches."
+            SpacingErrorType.EXCESSIVE_INCREASE to
+                "For even single increases, keep increases at or below $currentStitches."
         else -> null
     }
+
+    const val MAX_STITCH_LIMIT = 10_000
 
     private fun distributeIntervals(currentStitches: Int, changeCount: Int, mode: ShapingMode): Pair<List<Int>, Int> {
         val plainTotal =

@@ -5,38 +5,154 @@ appId: io.appfactory.stitchtally
 - extendedWaitUntil:
     visible: "StitchTally"
     timeout: 30000
+
+# Unlock Pro via Subscription Screen
 - tapOn:
     id: "nav_settings"
 - extendedWaitUntil:
     visible: "Atelier Settings"
     timeout: 10000
+- tapOn:
+    id: "btn_open_subscription"
+- extendedWaitUntil:
+    visible: "StitchTally Plans"
+    timeout: 10000
 - scrollUntilVisible:
     element:
-      id: "section_developer_preview"
+      id: "btn_subscription_upgrade"
     direction: DOWN
     timeout: 15000
 - tapOn:
-    id: "section_developer_preview"
+    id: "btn_subscription_upgrade"
+- scrollUntilVisible:
+    element: "StitchTally Pro"
+    direction: UP
+    timeout: 10000
+- assertVisible: "ACTIVE"
+- takeScreenshot: "btn_12_pro_subscription_active"
+- tapOn:
+    id: "btn_subscription_back"
+
+# Return to Counter and verify Pro Row Milestones (Add, Trigger Banner, Dismiss, Toggle, Delete)
+- tapOn:
+    id: "nav_counter"
+- extendedWaitUntil:
+    visible: "Nordic Cable Cardigan"
+    timeout: 10000
 - scrollUntilVisible:
     element:
-      id: "pro_preview_switch"
+      id: "btn_add_milestone"
     direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: "btn_add_milestone"
+- extendedWaitUntil:
+    visible: "Add Row Milestone Note"
     timeout: 10000
 - tapOn:
-    id: "pro_preview_switch"
+    id: "input_milestone_row"
+- eraseText: 6
+- inputText: "14"
+- tapOn:
+    id: "input_milestone_title"
+- inputText: "Neckline Shaping"
+- tapOn:
+    id: "input_milestone_instruction"
+- inputText: "Bind off center 12 sts."
+- hideKeyboard
+- tapOn:
+    id: "btn_confirm_milestone"
+- scrollUntilVisible:
+    element: "Row 14 · Neckline Shaping"
+    direction: DOWN
+    timeout: 10000
+- takeScreenshot: "btn_13_counter_pro_milestone_added"
+
+# Scroll all the way to the top before advancing ring 2 rows (12 -> 14) so banner is in viewport
 - scrollUntilVisible:
     element:
-      id: "chip_theme_dark"
+      id: "btn_new_project"
     direction: UP
     timeout: 15000
 - tapOn:
-    id: "chip_theme_dark"
+    id: "tap_ring_canvas"
+- tapOn:
+    id: "tap_ring_canvas"
+- extendedWaitUntil:
+    visible:
+      id: "milestone_alert_banner"
+    timeout: 10000
+- assertVisible: "Row 14 Milestone · Neckline Shaping"
+- takeScreenshot: "btn_14_counter_milestone_banner"
+- tapOn:
+    id: "btn_dismiss_milestone_banner"
+- assertNotVisible:
+    id: "milestone_alert_banner"
+
+# Toggle completion & delete milestone #4
+- scrollUntilVisible:
+    element:
+      id: "btn_milestone_toggle_4"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: "btn_milestone_toggle_4"
+- tapOn:
+    id: "btn_milestone_del_4"
+- assertNotVisible: "Row 14 · Neckline Shaping"
+
+# Navigate to Tools Tab 2 (Pro Yarn Sub & AI Helper)
+- tapOn:
+    id: "nav_tools"
+- tapOn:
+    id: "tools_tab_2"
+- extendedWaitUntil:
+    visible: "Yarn Sub & Yardage Estimator"
+    timeout: 10000
+- tapOn:
+    id: "chip_sub_pat_weight_sport"
+- tapOn:
+    id: "chip_sub_alt_weight_lace"
+- assertVisible: ".*Consider Holding Double.*"
+- takeScreenshot: "btn_15_tools_pro_yarn_sub"
+
+# Test AI Shaping & AI Yarn Sub buttons
+- scrollUntilVisible:
+    element:
+      id: "btn_ai_yarn_sub"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: "input_ai_question"
+- inputText: "raglan yoke"
+- hideKeyboard
+- tapOn:
+    id: "btn_ai_shaping"
+- extendedWaitUntil:
+    visible:
+      id: "ai_advisor_headline"
+    timeout: 10000
+- takeScreenshot: "btn_16_tools_pro_ai_shaping"
+- tapOn:
+    id: "btn_ai_yarn_sub"
+- extendedWaitUntil:
+    visible: "Consider Holding Double — Buy 7 Skeins"
+    timeout: 10000
+- takeScreenshot: "btn_17_tools_pro_ai_yarnsub"
+
+# Navigate to Yarn Stash (Pro): Filter, Add, +/- 0.5 Skein, Delete, PDF Export
 - tapOn:
     id: "nav_stash"
 - extendedWaitUntil:
     visible:
       id: "stash_total_summary"
     timeout: 10000
+- tapOn:
+    id: "chip_stash_weight_lace"
+- assertVisible: "No skeins in this filter yet. Tap Add Yarn to log your first dye lot."
+- takeScreenshot: "btn_18_stash_weight_filter_empty"
+- tapOn:
+    id: "chip_stash_weight_all"
 - tapOn:
     id: "btn_add_yarn_skein"
 - extendedWaitUntil:
@@ -54,22 +170,44 @@ appId: io.appfactory.stitchtally
 - extendedWaitUntil:
     visible: "Linen Atelier · Eucalyptus"
     timeout: 10000
-- takeScreenshot: "04-pro-yarn-stash-dark"
-- tapOn:
-    id: "nav_tools"
-- tapOn:
-    id: "tools_tab_2"
-- extendedWaitUntil:
-    visible: "AI Pattern & Yarn-Sub Helper"
-    timeout: 10000
+- takeScreenshot: "btn_19_stash_skein_added"
+
+# Increment / Decrement starter skein #1
 - scrollUntilVisible:
     element:
-      id: "btn_ai_shaping"
+      id: "btn_skein_dec_1"
     direction: DOWN
+    timeout: 10000
 - tapOn:
-    id: "btn_ai_shaping"
+    id: "btn_skein_dec_1"
+- assertVisible: "4.0 / 6.0 skeins left"
+- tapOn:
+    id: "btn_skein_inc_1"
+- assertVisible: "4.5 / 6.0 skeins left"
+- takeScreenshot: "btn_20_stash_skein_inc_dec"
+
+# Delete starter skein #1 with confirmation dialog
+- tapOn:
+    id: "btn_skein_del_1"
+- extendedWaitUntil:
+    visible: "Remove Yarn Skein?"
+    timeout: 10000
+- tapOn:
+    id: "btn_confirm_delete_skein"
+- assertNotVisible: "Atelier Merino · Unbleached Wool"
+- takeScreenshot: "btn_21_stash_skein_deleted"
+
+# Export Printable Project Card PDF -> dismiss Android Share chooser -> verify return
+- scrollUntilVisible:
+    element:
+      id: "btn_export_pdf_card"
+    direction: UP
+    timeout: 10000
+- tapOn:
+    id: "btn_export_pdf_card"
+- back
 - extendedWaitUntil:
     visible:
-      id: "ai_advisor_headline"
+      id: "btn_export_pdf_card"
     timeout: 10000
-- takeScreenshot: "05-pro-ai-advisor-dark"
+- takeScreenshot: "btn_22_stash_pdf_exported"
