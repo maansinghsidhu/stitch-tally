@@ -214,11 +214,7 @@ object OfflinePatternAiHeuristic {
                 ?: "Use invisible decrease (front loops only sc2tog) to avoid bulky bumps"
     }
 
-    private fun buildYarnSubTips(
-        loc: Context?,
-        request: YarnSubAdviceRequest,
-        estimate: YarnSubResult,
-    ): List<String> {
+    private fun buildYarnSubTips(loc: Context?, request: YarnSubAdviceRequest, estimate: YarnSubResult): List<String> {
         val fiberTip =
             when {
                 request.fiberNote.contains("cotton", ignoreCase = true) ||
