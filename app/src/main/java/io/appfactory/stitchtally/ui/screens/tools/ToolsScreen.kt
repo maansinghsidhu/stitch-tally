@@ -41,6 +41,7 @@ import io.appfactory.stitchtally.domain.engine.ShapingMode
 import io.appfactory.stitchtally.domain.engine.SpacingErrorType
 import io.appfactory.stitchtally.domain.engine.StitchSpacingCalculator
 import io.appfactory.stitchtally.domain.engine.StitchSpacingResult
+import io.appfactory.stitchtally.domain.engine.WeightHintKey
 import io.appfactory.stitchtally.domain.model.CraftType
 import io.appfactory.stitchtally.platform.AppTier
 import io.appfactory.stitchtally.ui.components.ProPreviewGateCard
@@ -65,6 +66,7 @@ fun ToolsScreen(
             stringResource(R.string.tools_tab_gauge),
             stringResource(R.string.tools_tab_ai_sub),
         )
+    val hintsMap = WeightHintKey.entries.associateWith { stringResource(it.resId) }
 
     LazyColumn(
         modifier = modifier.fillMaxSize().testTag("tools_screen_list"),
@@ -79,10 +81,6 @@ fun ToolsScreen(
             1 -> {
                 item(key = "gauge_calc_card") { GaugeSwatchSection(state, onUpdateForm) }
                 item(key = "size_chart_header") { SizeChartFilterSection(state, onUpdateForm) }
-                val hintsMap =
-                    io.appfactory.stitchtally.domain.engine.WeightHintKey.entries.associateWith {
-                        stringResource(it.resId)
-                    }
                 val filteredSizes =
                     GaugeAndNeedleCalculator.filterSizes(
                         craftType = state.sizeChartCraft,
