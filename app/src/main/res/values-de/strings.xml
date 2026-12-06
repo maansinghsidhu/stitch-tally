@@ -149,7 +149,7 @@
     <!-- Tools & Calculators -->
     <string name="tools_title">Atelier-Rechner</string>
     <string name="tools_tab_spacing">Verteilung</string>
-    <string name="tools_tab_gauge">Probe &amp; Größen</string>
+    <string name="tools_tab_gauge">Probe &amp; Maße</string>
     <string name="tools_tab_ai_sub">KI &amp; Ersatz</string>
     <string name="tools_spacing_title">Gleichmäßige Zu- / Abnahmen</string>
     <string name="tools_current_stitches">Aktuelle Maschen</string>

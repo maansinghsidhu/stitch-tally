@@ -100,7 +100,7 @@
     <string name="counter_milestone_banner_title">Marco carr. %1$d · %2$s</string>
     <string name="counter_dismiss_milestone_cd">Dispensar alerta de marco</string>
     <string name="counter_linked_section_title">Repetições e modelagem</string>
-    <string name="counter_add_repeat">Add repetição</string>
+    <string name="counter_add_repeat">+ Repetição</string>
     <string name="counter_empty_linked">Nenhuma repetição ainda. Adicione uma trança, raglã ou listra.</string>
     <string name="counter_repeats_status">Repetições: %1$d · %2$s</string>
     <string name="counter_mode_auto_linked">Vinculado</string>

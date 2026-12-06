@@ -149,7 +149,7 @@
     <!-- Tools & Calculators -->
     <string name="tools_title">Calculadoras de taller</string>
     <string name="tools_tab_spacing">Espaciado</string>
-    <string name="tools_tab_gauge">Muestra y tallas</string>
+    <string name="tools_tab_gauge">Muestra/Talla</string>
     <string name="tools_tab_ai_sub">IA y sust.</string>
     <string name="tools_spacing_title">Espaciado uniforme de aumentos/menguados</string>
     <string name="tools_current_stitches">Puntos actuales</string>
