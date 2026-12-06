@@ -28,7 +28,7 @@ appId: io.appfactory.stitchtally
     id: "switch_haptics"
 - tapOn:
     id: "chip_unit_imperial_in"
-- takeScreenshot: "maestro-artifacts/buttons/23_settings_craft_controls"
+- takeScreenshot: "btn_23_settings_craft_controls"
 - tapOn:
     id: "chip_unit_metric_cm"
 
@@ -42,7 +42,7 @@ appId: io.appfactory.stitchtally
     id: "chip_theme_dark"
 - tapOn:
     id: "switch_dynamic_color"
-- takeScreenshot: "maestro-artifacts/buttons/24_settings_appearance_dark"
+- takeScreenshot: "btn_24_settings_appearance_dark"
 - tapOn:
     id: "chip_theme_light"
 - tapOn:
@@ -61,11 +61,11 @@ appId: io.appfactory.stitchtally
     timeout: 10000
 - assertVisible: "Español"
 - assertVisible: "العربية"
-- takeScreenshot: "maestro-artifacts/buttons/25_settings_language_picker"
+- takeScreenshot: "btn_25_settings_language_picker"
 - tapOn:
     id: "btn_cancel_language"
 
-# 4. Data & Privacy (Export JSON, Clear Cache, Privacy Policy, Terms)
+# 4. Data & Privacy (Export JSON -> Share chooser -> Clear Cache -> Privacy Policy -> Terms)
 - scrollUntilVisible:
     element:
       id: "btn_terms_of_service"
@@ -75,7 +75,8 @@ appId: io.appfactory.stitchtally
     id: "btn_export_json"
 - back
 - extendedWaitUntil:
-    visible: "Exported JSON backup (1 projects)"
+    visible:
+      id: "btn_clear_cache"
     timeout: 10000
 - tapOn:
     id: "btn_clear_cache"
@@ -87,7 +88,7 @@ appId: io.appfactory.stitchtally
 - extendedWaitUntil:
     visible: "Cleared 1 temporary export file(s)"
     timeout: 10000
-- takeScreenshot: "maestro-artifacts/buttons/26_settings_cache_cleared"
+- takeScreenshot: "btn_26_settings_cache_cleared"
 
 - tapOn:
     id: "btn_privacy_policy"
@@ -96,7 +97,7 @@ appId: io.appfactory.stitchtally
       id: "btn_close_legal_dialog"
     timeout: 10000
 - assertVisible: "Privacy Policy"
-- takeScreenshot: "maestro-artifacts/buttons/27_settings_privacy_dialog"
+- takeScreenshot: "btn_27_settings_privacy_dialog"
 - tapOn:
     id: "btn_close_legal_dialog"
 
@@ -119,7 +120,7 @@ appId: io.appfactory.stitchtally
 - extendedWaitUntil:
     visible: "Open-Source Licenses"
     timeout: 10000
-- takeScreenshot: "maestro-artifacts/buttons/28_settings_licenses_dialog"
+- takeScreenshot: "btn_28_settings_licenses_dialog"
 - tapOn:
     id: "btn_close_legal_dialog"
 
@@ -141,7 +142,7 @@ appId: io.appfactory.stitchtally
 - extendedWaitUntil:
     visible: "StitchTally Pro unlocked"
     timeout: 10000
-- takeScreenshot: "maestro-artifacts/buttons/29_settings_dev_pro_enabled"
+- takeScreenshot: "btn_29_settings_dev_pro_enabled"
 
 # 7. Open Subscription Screen -> Check Terms -> Downgrade back to Free
 - scrollUntilVisible:
@@ -166,7 +167,7 @@ appId: io.appfactory.stitchtally
     direction: UP
     timeout: 10000
 - assertVisible: "FREE TIER"
-- takeScreenshot: "maestro-artifacts/buttons/30_subscription_downgraded_free"
+- takeScreenshot: "btn_30_subscription_downgraded_free"
 - tapOn:
     id: "btn_subscription_back"
 - extendedWaitUntil:

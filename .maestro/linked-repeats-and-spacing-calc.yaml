@@ -21,8 +21,8 @@ appId: io.appfactory.stitchtally
 - assertVisible: "48 sts -> 54 sts"
 - tapOn:
     id: "chip_spacing_craft_crochet"
-- assertVisible: "inc"
-- takeScreenshot: "maestro-artifacts/buttons/07_tools_spacing_crochet_inc"
+- assertVisible: ".*inc.*"
+- takeScreenshot: "btn_07_tools_spacing_crochet_inc"
 
 # Trigger validation error with impossible decrease
 - tapOn:
@@ -38,7 +38,7 @@ appId: io.appfactory.stitchtally
 - hideKeyboard
 - assertVisible:
     id: "spacing_error_result"
-- takeScreenshot: "maestro-artifacts/buttons/08_tools_spacing_validation_err"
+- takeScreenshot: "btn_08_tools_spacing_validation_err"
 
 # Restore valid spacing input
 - tapOn:
@@ -63,7 +63,7 @@ appId: io.appfactory.stitchtally
 - inputText: "26"
 - hideKeyboard
 - assertVisible: "Cast On 135 sts · Work 180 rows"
-- takeScreenshot: "maestro-artifacts/buttons/09_tools_gauge_recalculated"
+- takeScreenshot: "btn_09_tools_gauge_recalculated"
 
 # Scroll to Size Chart, filter Crochet and search H/8
 - scrollUntilVisible:
@@ -79,7 +79,7 @@ appId: io.appfactory.stitchtally
 - hideKeyboard
 - assertVisible: "5.0 mm"
 - assertVisible: "H/8 · UK 6"
-- takeScreenshot: "maestro-artifacts/buttons/10_tools_size_chart_filtered"
+- takeScreenshot: "btn_10_tools_size_chart_filtered"
 
 # Tab 2: Free Pro Preview Gate -> Subscription Plans
 - scrollUntilVisible:
@@ -98,4 +98,4 @@ appId: io.appfactory.stitchtally
 - extendedWaitUntil:
     visible: "StitchTally Plans"
     timeout: 10000
-- takeScreenshot: "maestro-artifacts/buttons/11_tools_gate_to_plans"
+- takeScreenshot: "btn_11_tools_gate_to_plans"

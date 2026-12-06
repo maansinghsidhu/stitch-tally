@@ -44,8 +44,8 @@ wait "$REC_PID" || true
 sleep 2
 adb pull /sdcard/maestro-run.mp4 maestro-artifacts/maestro-run.mp4 || true
 
-# Copy any root PNG screenshots into maestro-artifacts/buttons/ if needed
-for f in ./*.png; do
+# Move Maestro screenshots into maestro-artifacts/buttons/
+for f in ./btn_*.png ./*.png; do
   [ -e "$f" ] && mv -f "$f" maestro-artifacts/buttons/ || true
 done
 

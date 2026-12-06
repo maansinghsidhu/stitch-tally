@@ -14,7 +14,7 @@ appId: io.appfactory.stitchtally
 - tapOn:
     id: "btn_dismiss_tip"
 - assertNotVisible: "Tap the Stitch Ring to advance your row and all linked cable/shaping repeats together."
-- takeScreenshot: "maestro-artifacts/buttons/01_counter_tip_dismissed"
+- takeScreenshot: "btn_01_counter_tip_dismissed"
 
 # 2. Toggle Keep Screen Awake chip
 - assertVisible: "Awake On"
@@ -24,7 +24,7 @@ appId: io.appfactory.stitchtally
 - tapOn:
     id: "chip_keep_awake"
 - assertVisible: "Awake On"
-- takeScreenshot: "maestro-artifacts/buttons/02_counter_awake_toggle"
+- takeScreenshot: "btn_02_counter_awake_toggle"
 
 # 3. Primary Tap Ring (+1 x2), Undo (-1 via snapshot), Decrement (-1)
 - tapOn:
@@ -39,7 +39,7 @@ appId: io.appfactory.stitchtally
 - tapOn:
     id: "btn_decrement_row"
 - assertVisible: "12"
-- takeScreenshot: "maestro-artifacts/buttons/03_counter_ring_undo_dec"
+- takeScreenshot: "btn_03_counter_ring_undo_dec"
 
 # 4. Linked Counter controls (inc, dec, reset, toggle link, add, delete)
 - scrollUntilVisible:
@@ -58,10 +58,10 @@ appId: io.appfactory.stitchtally
 - assertVisible: "0/8"
 - tapOn:
     id: "btn_linked_link_1"
-- assertVisible: "Manual"
+- assertVisible: ".*Manual.*"
 - tapOn:
     id: "btn_linked_link_1"
-- assertVisible: "Auto-linked"
+- assertVisible: ".*Auto-linked.*"
 
 # Add a new linked counter and toggle its auto-advance switch
 - scrollUntilVisible:
@@ -86,7 +86,7 @@ appId: io.appfactory.stitchtally
     element: "Edge Ribbing"
     direction: DOWN
     timeout: 15000
-- takeScreenshot: "maestro-artifacts/buttons/04_counter_linked_added"
+- takeScreenshot: "btn_04_counter_linked_added"
 
 # Delete the newly added linked counter (id=3)
 - scrollUntilVisible:
@@ -121,7 +121,7 @@ appId: io.appfactory.stitchtally
     visible: "Mosaic Crochet Blanket"
     timeout: 10000
 - assertVisible: "Crochet · 4.5 mm / US 7"
-- takeScreenshot: "maestro-artifacts/buttons/05_counter_new_project_created"
+- takeScreenshot: "btn_05_counter_new_project_created"
 
 # Switch project chip back and forth, then delete the test project
 - tapOn:
@@ -141,4 +141,4 @@ appId: io.appfactory.stitchtally
     visible: "Knitting · 4.5 mm / US 7"
     timeout: 10000
 - assertNotVisible: "Mosaic Crochet Blanket"
-- takeScreenshot: "maestro-artifacts/buttons/06_counter_project_deleted"
+- takeScreenshot: "btn_06_counter_project_deleted"

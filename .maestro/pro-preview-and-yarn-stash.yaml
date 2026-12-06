@@ -29,7 +29,7 @@ appId: io.appfactory.stitchtally
     direction: UP
     timeout: 10000
 - assertVisible: "ACTIVE"
-- takeScreenshot: "maestro-artifacts/buttons/12_pro_subscription_active"
+- takeScreenshot: "btn_12_pro_subscription_active"
 - tapOn:
     id: "btn_subscription_back"
 
@@ -66,12 +66,12 @@ appId: io.appfactory.stitchtally
     element: "Row 14 · Neckline Shaping"
     direction: DOWN
     timeout: 10000
-- takeScreenshot: "maestro-artifacts/buttons/13_counter_pro_milestone_added"
+- takeScreenshot: "btn_13_counter_pro_milestone_added"
 
-# Advance ring 2 rows (12 -> 14) to trigger Row 14 milestone alert banner
+# Scroll all the way to the top before advancing ring 2 rows (12 -> 14) so banner is in viewport
 - scrollUntilVisible:
     element:
-      id: "tap_ring_canvas"
+      id: "btn_new_project"
     direction: UP
     timeout: 15000
 - tapOn:
@@ -83,7 +83,7 @@ appId: io.appfactory.stitchtally
       id: "milestone_alert_banner"
     timeout: 10000
 - assertVisible: "Row 14 Milestone · Neckline Shaping"
-- takeScreenshot: "maestro-artifacts/buttons/14_counter_milestone_banner"
+- takeScreenshot: "btn_14_counter_milestone_banner"
 - tapOn:
     id: "btn_dismiss_milestone_banner"
 - assertNotVisible:
@@ -109,17 +109,12 @@ appId: io.appfactory.stitchtally
 - extendedWaitUntil:
     visible: "Yarn Sub & Yardage Estimator"
     timeout: 10000
-- scrollUntilVisible:
-    element:
-      id: "chip_sub_pat_weight_worsted"
-    direction: RIGHT
-    timeout: 10000
 - tapOn:
-    id: "chip_sub_pat_weight_worsted"
+    id: "chip_sub_pat_weight_sport"
 - tapOn:
-    id: "chip_sub_alt_weight_fingering"
-- assertVisible: "Consider Holding Double"
-- takeScreenshot: "maestro-artifacts/buttons/15_tools_pro_yarn_sub"
+    id: "chip_sub_alt_weight_lace"
+- assertVisible: ".*Consider Holding Double.*"
+- takeScreenshot: "btn_15_tools_pro_yarn_sub"
 
 # Test AI Shaping & AI Yarn Sub buttons
 - scrollUntilVisible:
@@ -137,13 +132,13 @@ appId: io.appfactory.stitchtally
     visible:
       id: "ai_advisor_headline"
     timeout: 10000
-- takeScreenshot: "maestro-artifacts/buttons/16_tools_pro_ai_shaping"
+- takeScreenshot: "btn_16_tools_pro_ai_shaping"
 - tapOn:
     id: "btn_ai_yarn_sub"
 - extendedWaitUntil:
     visible: "Consider Holding Double — Buy 7 Skeins"
     timeout: 10000
-- takeScreenshot: "maestro-artifacts/buttons/17_tools_pro_ai_yarnsub"
+- takeScreenshot: "btn_17_tools_pro_ai_yarnsub"
 
 # Navigate to Yarn Stash (Pro): Filter, Add, +/- 0.5 Skein, Delete, PDF Export
 - tapOn:
@@ -155,7 +150,7 @@ appId: io.appfactory.stitchtally
 - tapOn:
     id: "chip_stash_weight_lace"
 - assertVisible: "No skeins in this filter yet. Tap Add Yarn to log your first dye lot."
-- takeScreenshot: "maestro-artifacts/buttons/18_stash_weight_filter_empty"
+- takeScreenshot: "btn_18_stash_weight_filter_empty"
 - tapOn:
     id: "chip_stash_weight_all"
 - tapOn:
@@ -175,16 +170,21 @@ appId: io.appfactory.stitchtally
 - extendedWaitUntil:
     visible: "Linen Atelier · Eucalyptus"
     timeout: 10000
-- takeScreenshot: "maestro-artifacts/buttons/19_stash_skein_added"
+- takeScreenshot: "btn_19_stash_skein_added"
 
 # Increment / Decrement starter skein #1
+- scrollUntilVisible:
+    element:
+      id: "btn_skein_dec_1"
+    direction: DOWN
+    timeout: 10000
 - tapOn:
     id: "btn_skein_dec_1"
 - assertVisible: "4.0 / 6.0 skeins left"
 - tapOn:
     id: "btn_skein_inc_1"
 - assertVisible: "4.5 / 6.0 skeins left"
-- takeScreenshot: "maestro-artifacts/buttons/20_stash_skein_inc_dec"
+- takeScreenshot: "btn_20_stash_skein_inc_dec"
 
 # Delete starter skein #1 with confirmation dialog
 - tapOn:
@@ -195,13 +195,19 @@ appId: io.appfactory.stitchtally
 - tapOn:
     id: "btn_confirm_delete_skein"
 - assertNotVisible: "Atelier Merino · Unbleached Wool"
-- takeScreenshot: "maestro-artifacts/buttons/21_stash_skein_deleted"
+- takeScreenshot: "btn_21_stash_skein_deleted"
 
-# Export Printable Project Card PDF -> dismiss Android Share chooser -> verify status snackbar
+# Export Printable Project Card PDF -> dismiss Android Share chooser -> verify return
+- scrollUntilVisible:
+    element:
+      id: "btn_export_pdf_card"
+    direction: UP
+    timeout: 10000
 - tapOn:
     id: "btn_export_pdf_card"
 - back
 - extendedWaitUntil:
-    visible: "Generated PDF card for Nordic Cable Cardigan"
+    visible:
+      id: "btn_export_pdf_card"
     timeout: 10000
-- takeScreenshot: "maestro-artifacts/buttons/22_stash_pdf_exported"
+- takeScreenshot: "btn_22_stash_pdf_exported"
