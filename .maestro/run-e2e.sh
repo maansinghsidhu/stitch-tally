@@ -44,10 +44,11 @@ wait "$REC_PID" || true
 sleep 2
 adb pull /sdcard/maestro-run.mp4 maestro-artifacts/maestro-run.mp4 || true
 
-# Move Maestro screenshots into maestro-artifacts/buttons/
-for f in ./btn_*.png ./*.png; do
-  [ -e "$f" ] && mv -f "$f" maestro-artifacts/buttons/ || true
-done
+# Collect Maestro screenshots from CWD, debug-output, or ~/.maestro/tests into maestro-artifacts/buttons/
+find . "$HOME/.maestro" -name "btn_*.png" -exec cp -f {} maestro-artifacts/buttons/ \; 2>/dev/null || true
+find . -maxdepth 1 -name "*.png" -exec mv -f {} maestro-artifacts/buttons/ \; 2>/dev/null || true
+echo "Collected button screenshots:"
+ls -la maestro-artifacts/buttons/ || true
 
 # 13-Language Real Emulator Screenshot Sweep
 if [ "$MAESTRO_EXIT" -eq 0 ]; then

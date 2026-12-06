@@ -76,6 +76,7 @@ class CounterViewModel(
 ) : ViewModel() {
     private val undoStack = MutableStateFlow<List<RowChangeSnapshot>>(emptyList())
     private val milestoneBanner = MutableStateFlow<RowMilestoneNote?>(null)
+    private val dismissedBannerKey = MutableStateFlow<Pair<Long, Int>?>(null)
     private val toastMessage = MutableStateFlow<String?>(null)
 
     private val activeProjectFlow =
@@ -117,16 +118,35 @@ class CounterViewModel(
         }
 
     val uiState: StateFlow<CounterUiState> =
-        combine(persistentFlow, undoStack, milestoneBanner, toastMessage) { base, stack, banner, toast ->
+        combine(
+            persistentFlow,
+            undoStack,
+            milestoneBanner,
+            dismissedBannerKey,
+            toastMessage,
+        ) { base, stack, banner, dismissedKey, toast ->
+            val project = base.activeProject
+            val isDismissed =
+                dismissedKey != null &&
+                    project != null &&
+                    dismissedKey == (project.id to project.currentRow)
+            val resolvedBanner =
+                if (base.tier != AppTier.PRO || isDismissed) {
+                    null
+                } else {
+                    banner ?: base.milestones.firstOrNull {
+                        it.triggerRow == project?.currentRow && !it.isCompleted
+                    }
+                }
             CounterUiState(
                 projects = base.projects,
-                activeProject = base.activeProject,
+                activeProject = project,
                 linkedCounters = base.linkedCounters,
                 milestones = base.milestones,
                 preferences = base.preferences,
                 tier = base.tier,
                 canUndo = stack.isNotEmpty(),
-                activeMilestoneBanner = banner,
+                activeMilestoneBanner = resolvedBanner,
                 toastMessage = toast,
             )
         }.stateIn(
@@ -145,6 +165,7 @@ class CounterViewModel(
         viewModelScope.launch {
             undoStack.value = emptyList()
             milestoneBanner.value = null
+            dismissedBannerKey.value = null
             preferencesRepository.setActiveProjectId(projectId)
             refreshWidget()
         }
@@ -154,6 +175,7 @@ class CounterViewModel(
         if (draft.title.isBlank()) return
         viewModelScope.launch {
             undoStack.value = emptyList()
+            dismissedBannerKey.value = null
             stitchRepository.createProject(
                 CounterProject(
                     title = draft.title.trim(),
@@ -180,6 +202,7 @@ class CounterViewModel(
             val result = stitchRepository.stepProjectPrimaryRow(project.id, delta) ?: return@launch
             if (result.project.currentRow != project.currentRow) {
                 undoStack.update { (it + snapshot).takeLast(MAX_UNDO_STEPS) }
+                dismissedBannerKey.value = null
             }
             if (state.tier == AppTier.PRO && result.triggeredMilestones.isNotEmpty()) {
                 milestoneBanner.value = result.triggeredMilestones.last()
@@ -202,6 +225,7 @@ class CounterViewModel(
         viewModelScope.launch {
             undoStack.update { it.dropLast(1) }
             milestoneBanner.value = null
+            dismissedBannerKey.value = null
             stitchRepository.restoreRowSnapshot(project.id, last.previousRow, last.previousCounters)
             refreshWidget()
         }
@@ -282,11 +306,15 @@ class CounterViewModel(
                 CounterUiFlag.DISMISS_BANNER -> {
                     milestoneBanner.value = null
                     toastMessage.value = null
+                    uiState.value.activeProject?.let { project ->
+                        dismissedBannerKey.value = project.id to project.currentRow
+                    }
                 }
                 CounterUiFlag.DELETE_ACTIVE_PROJECT -> {
                     val project = uiState.value.activeProject ?: return@launch
                     undoStack.value = emptyList()
                     milestoneBanner.value = null
+                    dismissedBannerKey.value = null
                     stitchRepository.deleteProject(project.id)
                     toastMessage.value =
                         AppLocaleManager.resolveString(appContext, R.string.toast_project_deleted, project.title)

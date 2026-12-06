@@ -230,14 +230,7 @@ private fun LazyListScope.activeProjectItems(
     callbacks: ActiveProjectCallbacks,
 ) {
     val firstLinked = state.linkedCounters.firstOrNull { it.isLinkedToPrimary } ?: state.linkedCounters.firstOrNull()
-    val matchingMilestone =
-        if (state.tier == AppTier.PRO) {
-            state.activeMilestoneBanner ?: state.milestones.firstOrNull {
-                it.triggerRow == activeProject.currentRow && !it.isCompleted
-            }
-        } else {
-            null
-        }
+    val matchingMilestone = if (state.tier == AppTier.PRO) state.activeMilestoneBanner else null
 
     item(key = "active_project_meta") {
         ActiveProjectMetaStrip(
