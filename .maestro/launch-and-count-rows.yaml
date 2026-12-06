@@ -9,6 +9,24 @@ appId: io.appfactory.stitchtally
 - assertVisible:
     id: "tap_ring_canvas"
 - assertVisible: "12"
+
+# 1. Dismiss onboarding tip
+- tapOn:
+    id: "btn_dismiss_tip"
+- assertNotVisible: "Tap the Stitch Ring to advance your row and all linked cable/shaping repeats together."
+- takeScreenshot: "maestro-artifacts/buttons/01_counter_tip_dismissed"
+
+# 2. Toggle Keep Screen Awake chip
+- assertVisible: "Awake On"
+- tapOn:
+    id: "chip_keep_awake"
+- assertVisible: "Awake Off"
+- tapOn:
+    id: "chip_keep_awake"
+- assertVisible: "Awake On"
+- takeScreenshot: "maestro-artifacts/buttons/02_counter_awake_toggle"
+
+# 3. Primary Tap Ring (+1 x2), Undo (-1 via snapshot), Decrement (-1)
 - tapOn:
     id: "tap_ring_canvas"
 - assertVisible: "13"
@@ -18,4 +36,109 @@ appId: io.appfactory.stitchtally
 - tapOn:
     id: "btn_undo_row"
 - assertVisible: "13"
-- takeScreenshot: "01-counter-home"
+- tapOn:
+    id: "btn_decrement_row"
+- assertVisible: "12"
+- takeScreenshot: "maestro-artifacts/buttons/03_counter_ring_undo_dec"
+
+# 4. Linked Counter controls (inc, dec, reset, toggle link, add, delete)
+- scrollUntilVisible:
+    element:
+      id: "btn_linked_inc_1"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: "btn_linked_inc_1"
+- assertVisible: "5/8"
+- tapOn:
+    id: "btn_linked_dec_1"
+- assertVisible: "4/8"
+- tapOn:
+    id: "btn_linked_reset_1"
+- assertVisible: "0/8"
+- tapOn:
+    id: "btn_linked_link_1"
+- assertVisible: "Manual"
+- tapOn:
+    id: "btn_linked_link_1"
+- assertVisible: "Auto-linked"
+
+# Add a new linked counter and toggle its auto-advance switch
+- scrollUntilVisible:
+    element:
+      id: "btn_add_linked_counter"
+    direction: UP
+    timeout: 10000
+- tapOn:
+    id: "btn_add_linked_counter"
+- extendedWaitUntil:
+    visible: "Add Repeat / Shaping Counter"
+    timeout: 10000
+- tapOn:
+    id: "input_counter_name"
+- inputText: "Edge Ribbing"
+- hideKeyboard
+- tapOn:
+    id: "switch_auto_advance"
+- tapOn:
+    id: "btn_confirm_linked_counter"
+- scrollUntilVisible:
+    element: "Edge Ribbing"
+    direction: DOWN
+    timeout: 15000
+- takeScreenshot: "maestro-artifacts/buttons/04_counter_linked_added"
+
+# Delete the newly added linked counter (id=3)
+- scrollUntilVisible:
+    element:
+      id: "btn_linked_del_3"
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: "btn_linked_del_3"
+- assertNotVisible: "Edge Ribbing"
+
+# 5. Scroll up, create a new Crochet project, switch back & delete it
+- scrollUntilVisible:
+    element:
+      id: "btn_new_project"
+    direction: UP
+    timeout: 15000
+- tapOn:
+    id: "btn_new_project"
+- extendedWaitUntil:
+    visible: "New Craft Project"
+    timeout: 10000
+- tapOn:
+    id: "input_project_title"
+- inputText: "Mosaic Crochet Blanket"
+- hideKeyboard
+- tapOn:
+    id: "chip_new_craft_crochet"
+- tapOn:
+    id: "btn_confirm_new_project"
+- extendedWaitUntil:
+    visible: "Mosaic Crochet Blanket"
+    timeout: 10000
+- assertVisible: "Crochet · 4.5 mm / US 7"
+- takeScreenshot: "maestro-artifacts/buttons/05_counter_new_project_created"
+
+# Switch project chip back and forth, then delete the test project
+- tapOn:
+    id: "chip_project_1"
+- assertVisible: "Knitting · 4.5 mm / US 7"
+- tapOn:
+    id: "chip_project_2"
+- assertVisible: "Crochet · 4.5 mm / US 7"
+- tapOn:
+    id: "btn_delete_project"
+- extendedWaitUntil:
+    visible: "Delete Project?"
+    timeout: 10000
+- tapOn:
+    id: "btn_confirm_delete_project"
+- extendedWaitUntil:
+    visible: "Knitting · 4.5 mm / US 7"
+    timeout: 10000
+- assertNotVisible: "Mosaic Crochet Blanket"
+- takeScreenshot: "maestro-artifacts/buttons/06_counter_project_deleted"

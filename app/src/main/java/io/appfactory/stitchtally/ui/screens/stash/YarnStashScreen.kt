@@ -275,12 +275,14 @@ private fun StashWeightFilterRow(selected: YarnWeightCategory?, onSelect: (YarnW
             selected = selected == null,
             onClick = { onSelect(null) },
             label = { Text(stringResource(R.string.stash_all_weights), maxLines = 1) },
+            modifier = Modifier.testTag("chip_stash_weight_all"),
         )
         YarnWeightCategory.entries.forEach { weight ->
             FilterChip(
                 selected = selected == weight,
                 onClick = { onSelect(weight) },
                 label = { Text(stringResource(weight.shortLabelRes), maxLines = 1) },
+                modifier = Modifier.testTag("chip_stash_weight_${weight.name.lowercase()}"),
             )
         }
     }
@@ -402,13 +404,22 @@ private fun SkeinMetaAndActions(
             modifier = Modifier.weight(1f),
         )
         Row {
-            IconButton(onClick = { onMutate(-0.5, false) }) {
+            IconButton(
+                onClick = { onMutate(-0.5, false) },
+                modifier = Modifier.testTag("btn_skein_dec_${skein.id}"),
+            ) {
                 Icon(Icons.Rounded.Remove, contentDescription = stringResource(R.string.stash_use_half_cd))
             }
-            IconButton(onClick = { onMutate(0.5, false) }) {
+            IconButton(
+                onClick = { onMutate(0.5, false) },
+                modifier = Modifier.testTag("btn_skein_inc_${skein.id}"),
+            ) {
                 Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.stash_add_half_cd))
             }
-            IconButton(onClick = { onMutate(0.0, true) }) {
+            IconButton(
+                onClick = { onMutate(0.0, true) },
+                modifier = Modifier.testTag("btn_skein_del_${skein.id}"),
+            ) {
                 Icon(Icons.Rounded.DeleteOutline, contentDescription = stringResource(R.string.stash_delete_skein_cd))
             }
         }
@@ -471,7 +482,11 @@ private fun AddYarnSkeinDialog(activeProjectId: Long?, onDismiss: () -> Unit, on
                 Text(stringResource(R.string.action_save))
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+        dismissButton = {
+            TextButton(onClick = onDismiss, modifier = Modifier.testTag("btn_cancel_delete_skein")) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
     )
 }
 

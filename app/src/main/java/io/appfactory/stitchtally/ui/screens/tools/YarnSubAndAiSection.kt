@@ -35,6 +35,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.appfactory.stitchtally.R
 import io.appfactory.stitchtally.domain.ai.AiAdvisorResponse
+import io.appfactory.stitchtally.domain.engine.CompatibilityRating
+import io.appfactory.stitchtally.domain.engine.YarnSubResult
 import io.appfactory.stitchtally.domain.model.YarnWeightCategory
 import io.appfactory.stitchtally.ui.components.ProBadgePill
 import io.appfactory.stitchtally.ui.theme.TabularMetricStyle
@@ -76,11 +78,13 @@ private fun YarnSubEstimatorCard(state: ToolsUiState, onUpdateForm: ((ToolsUiSta
             YarnWeightFilterStrip(
                 label = stringResource(R.string.tools_pattern_weight),
                 selected = state.subPatternWeight,
+                tagPrefix = "chip_sub_pat_weight",
                 onSelect = { w -> onUpdateForm { it.copy(subPatternWeight = w) } },
             )
             YarnWeightFilterStrip(
                 label = stringResource(R.string.tools_sub_weight),
                 selected = state.subAltWeight,
+                tagPrefix = "chip_sub_alt_weight",
                 onSelect = { w -> onUpdateForm { it.copy(subAltWeight = w) } },
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -90,7 +94,7 @@ private fun YarnSubEstimatorCard(state: ToolsUiState, onUpdateForm: ((ToolsUiSta
                     label = { Text(stringResource(R.string.tools_pat_skeins)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).testTag("input_sub_pat_skeins"),
                 )
                 OutlinedTextField(
                     value = state.subPatternMeters,
@@ -98,7 +102,7 @@ private fun YarnSubEstimatorCard(state: ToolsUiState, onUpdateForm: ((ToolsUiSta
                     label = { Text(stringResource(R.string.tools_pat_m_sk)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).testTag("input_sub_pat_meters"),
                 )
                 OutlinedTextField(
                     value = state.subAltMeters,
@@ -106,7 +110,7 @@ private fun YarnSubEstimatorCard(state: ToolsUiState, onUpdateForm: ((ToolsUiSta
                     label = { Text(stringResource(R.string.tools_sub_m_sk)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).testTag("input_sub_alt_meters"),
                 )
             }
             val sub = state.subResult
@@ -115,10 +119,23 @@ private fun YarnSubEstimatorCard(state: ToolsUiState, onUpdateForm: ((ToolsUiSta
                     skeinsToBuy = sub.skeinsToBuy,
                     adjustedSubMeters = sub.adjustedSubMeters,
                     compatibilityLabel = stringResource(sub.compatibility.labelRes),
-                    drapeGuidance = sub.drapeGuidance,
+                    drapeGuidance = localizedDrapeGuidance(sub),
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun localizedDrapeGuidance(sub: YarnSubResult): String {
+    val pct = sub.gristRatioPercent.toInt()
+    val patLabel = stringResource(sub.patternWeight.labelRes)
+    val subLabel = stringResource(sub.subWeight.labelRes)
+    return when (sub.compatibility) {
+        CompatibilityRating.EXACT_MATCH -> stringResource(R.string.yarn_sub_drape_exact, pct)
+        CompatibilityRating.HOLD_DOUBLE -> stringResource(R.string.yarn_sub_drape_hold_double)
+        CompatibilityRating.CLOSE_SWATCH -> stringResource(R.string.yarn_sub_drape_close, pct)
+        CompatibilityRating.MISMATCH -> stringResource(R.string.yarn_sub_drape_mismatch, patLabel, subLabel)
     }
 }
 
@@ -132,7 +149,7 @@ private fun YarnSubResultBanner(
     Surface(
         color = MaterialTheme.colorScheme.secondaryContainer,
         shape = MaterialTheme.shapes.medium,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().testTag("yarn_sub_result_banner"),
     ) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
@@ -153,6 +170,7 @@ private fun YarnSubResultBanner(
 private fun YarnWeightFilterStrip(
     label: String,
     selected: YarnWeightCategory,
+    tagPrefix: String,
     onSelect: (YarnWeightCategory) -> Unit,
 ) {
     Text(label, style = MaterialTheme.typography.labelMedium)
@@ -165,6 +183,7 @@ private fun YarnWeightFilterStrip(
                 selected = selected == weight,
                 onClick = { onSelect(weight) },
                 label = { Text(stringResource(weight.shortLabelRes), maxLines = 1) },
+                modifier = Modifier.testTag("${tagPrefix}_${weight.name.lowercase()}"),
             )
         }
     }

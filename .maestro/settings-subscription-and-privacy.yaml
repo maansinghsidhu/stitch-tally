@@ -5,52 +5,168 @@ appId: io.appfactory.stitchtally
 - extendedWaitUntil:
     visible: "StitchTally"
     timeout: 30000
+
+# Navigate to Settings
 - tapOn:
     id: "nav_settings"
 - extendedWaitUntil:
     visible: "Atelier Settings"
     timeout: 10000
 - assertVisible: "Offline Atelier & Local Privacy"
+
+# 1. Crafting Controls (Keep Awake, Volume Keys, Haptics, Imperial/Metric units)
 - scrollUntilVisible:
     element:
-      id: "btn_open_subscription"
+      id: "chip_unit_imperial_in"
     direction: DOWN
     timeout: 10000
-- assertVisible: "Manage Plan & Compare Features"
 - tapOn:
-    id: "btn_open_subscription"
+    id: "switch_keep_awake"
+- tapOn:
+    id: "switch_volume_keys"
+- tapOn:
+    id: "switch_haptics"
+- tapOn:
+    id: "chip_unit_imperial_in"
+- takeScreenshot: "maestro-artifacts/buttons/23_settings_craft_controls"
+- tapOn:
+    id: "chip_unit_metric_cm"
+
+# 2. Appearance (Dark, Dynamic Color, Light)
+- scrollUntilVisible:
+    element:
+      id: "switch_dynamic_color"
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: "chip_theme_dark"
+- tapOn:
+    id: "switch_dynamic_color"
+- takeScreenshot: "maestro-artifacts/buttons/24_settings_appearance_dark"
+- tapOn:
+    id: "chip_theme_light"
+- tapOn:
+    id: "switch_dynamic_color"
+
+# 3. Language Picker Dialog
+- scrollUntilVisible:
+    element:
+      id: "card_language_picker"
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: "card_language_picker"
 - extendedWaitUntil:
-    visible: "StitchTally Plans"
+    visible: "Choose Language"
     timeout: 10000
-- assertVisible: "Included in Free Forever"
-- scrollUntilVisible:
-    element: "Unlocked with StitchTally Pro"
-    direction: DOWN
-    timeout: 10000
+- assertVisible: "Español"
+- assertVisible: "العربية"
+- takeScreenshot: "maestro-artifacts/buttons/25_settings_language_picker"
+- tapOn:
+    id: "btn_cancel_language"
+
+# 4. Data & Privacy (Export JSON, Clear Cache, Privacy Policy, Terms)
 - scrollUntilVisible:
     element:
-      id: "btn_sub_privacy"
+      id: "btn_terms_of_service"
     direction: DOWN
     timeout: 10000
 - tapOn:
-    id: "btn_sub_privacy"
+    id: "btn_export_json"
+- back
+- extendedWaitUntil:
+    visible: "Exported JSON backup (1 projects)"
+    timeout: 10000
+- tapOn:
+    id: "btn_clear_cache"
+- extendedWaitUntil:
+    visible: "Clear Export Cache?"
+    timeout: 10000
+- tapOn:
+    id: "btn_confirm_clear_cache"
+- extendedWaitUntil:
+    visible: "Cleared 1 temporary export file(s)"
+    timeout: 10000
+- takeScreenshot: "maestro-artifacts/buttons/26_settings_cache_cleared"
+
+- tapOn:
+    id: "btn_privacy_policy"
 - extendedWaitUntil:
     visible:
       id: "btn_close_legal_dialog"
     timeout: 10000
 - assertVisible: "Privacy Policy"
+- takeScreenshot: "maestro-artifacts/buttons/27_settings_privacy_dialog"
 - tapOn:
     id: "btn_close_legal_dialog"
+
+- tapOn:
+    id: "btn_terms_of_service"
 - extendedWaitUntil:
-    notVisible:
-      id: "btn_close_legal_dialog"
-    timeout: 5000
-- takeScreenshot: "06-subscription-plans"
+    visible: "Terms of Service"
+    timeout: 10000
+- tapOn:
+    id: "btn_close_legal_dialog"
+
+# 5. About & Open-Source Licenses
 - scrollUntilVisible:
     element:
-      id: "btn_subscription_back"
+      id: "btn_open_licenses"
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: "btn_open_licenses"
+- extendedWaitUntil:
+    visible: "Open-Source Licenses"
+    timeout: 10000
+- takeScreenshot: "maestro-artifacts/buttons/28_settings_licenses_dialog"
+- tapOn:
+    id: "btn_close_legal_dialog"
+
+# 6. Developer & Tier Preview collapsible section + Pro Preview Switch
+- scrollUntilVisible:
+    element:
+      id: "section_developer_preview"
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: "section_developer_preview"
+- scrollUntilVisible:
+    element:
+      id: "pro_preview_switch"
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: "pro_preview_switch"
+- extendedWaitUntil:
+    visible: "StitchTally Pro unlocked"
+    timeout: 10000
+- takeScreenshot: "maestro-artifacts/buttons/29_settings_dev_pro_enabled"
+
+# 7. Open Subscription Screen -> Check Terms -> Downgrade back to Free
+- scrollUntilVisible:
+    element:
+      id: "btn_open_subscription"
+    direction: UP
+    timeout: 15000
+- tapOn:
+    id: "btn_open_subscription"
+- extendedWaitUntil:
+    visible: "StitchTally Plans"
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: "btn_subscription_downgrade"
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: "btn_subscription_downgrade"
+- scrollUntilVisible:
+    element: "StitchTally Free"
     direction: UP
     timeout: 10000
+- assertVisible: "FREE TIER"
+- takeScreenshot: "maestro-artifacts/buttons/30_subscription_downgraded_free"
 - tapOn:
     id: "btn_subscription_back"
 - extendedWaitUntil:

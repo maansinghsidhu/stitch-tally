@@ -3,6 +3,14 @@ package io.appfactory.stitchtally
 import android.content.Context
 import android.view.View
 import androidx.test.core.app.ApplicationProvider
+import io.appfactory.stitchtally.domain.ai.OfflinePatternAiHeuristic
+import io.appfactory.stitchtally.domain.ai.PatternAdviceRequest
+import io.appfactory.stitchtally.domain.ai.YarnSubAdviceRequest
+import io.appfactory.stitchtally.domain.engine.GaugeAdviceType
+import io.appfactory.stitchtally.domain.engine.ShapingMode
+import io.appfactory.stitchtally.domain.engine.WeightHintKey
+import io.appfactory.stitchtally.domain.model.CraftType
+import io.appfactory.stitchtally.domain.model.YarnWeightCategory
 import io.appfactory.stitchtally.platform.AppLocaleManager
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -59,11 +67,45 @@ class LocalizationTest {
             val settingsTitle = localized.getString(R.string.nav_settings)
             val langTitle = localized.getString(R.string.settings_language_title)
             val buySkeins = localized.getString(R.string.tools_buy_skeins_summary, 4, 880)
+            val errDec = localized.getString(R.string.spacing_err_excess_dec, 12, 20, 10)
+            val drapeExact = localized.getString(R.string.yarn_sub_drape_exact, 98)
+            val shapingAdvice =
+                OfflinePatternAiHeuristic.advisePatternShaping(
+                    PatternAdviceRequest(
+                        craftType = CraftType.KNITTING,
+                        currentStitches = 48,
+                        changeCount = 6,
+                        shapingMode = ShapingMode.DECREASE,
+                        patternQuestion = "raglan",
+                    ),
+                    context = localized,
+                )
+            val yarnAdvice =
+                OfflinePatternAiHeuristic.adviseYarnSubstitution(
+                    YarnSubAdviceRequest(
+                        patternWeight = YarnWeightCategory.DK,
+                        patternMetersPerSkein = 220,
+                        patternSkeinsRequired = 5.0,
+                        subWeight = YarnWeightCategory.WORSTED,
+                        subMetersPerSkein = 180,
+                    ),
+                    context = localized,
+                )
             assertFalse("Blank app_name for ${locale.languageTag}", appName.isBlank())
             assertFalse("Blank nav_settings for ${locale.languageTag}", settingsTitle.isBlank())
             assertFalse("Blank settings_language_title for ${locale.languageTag}", langTitle.isBlank())
             assertFalse("Blank tools_buy_skeins_summary for ${locale.languageTag}", buySkeins.isBlank())
+            assertFalse("Blank spacing_err_excess_dec for ${locale.languageTag}", errDec.isBlank())
+            assertFalse("Blank yarn_sub_drape_exact for ${locale.languageTag}", drapeExact.isBlank())
+            assertFalse("Blank shaping headline for ${locale.languageTag}", shapingAdvice.headline.isBlank())
+            assertFalse("Blank yarn sub plain for ${locale.languageTag}", yarnAdvice.plainInstructions.isBlank())
             assertNotEquals("Untranslated nav_settings for ${locale.languageTag}", enSettings, settingsTitle)
+            GaugeAdviceType.entries.forEach { advice ->
+                assertFalse(localized.getString(advice.resId).isBlank())
+            }
+            WeightHintKey.entries.forEach { hint ->
+                assertFalse(localized.getString(hint.resId).isBlank())
+            }
         }
     }
 }

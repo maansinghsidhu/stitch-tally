@@ -107,7 +107,7 @@
     <string name="counter_mode_manual">Manual</string>
     <string name="counter_linked_decrement_cd">Kurangi %1$s</string>
     <string name="counter_increment_cd">Tambah %1$s</string>
-    <string name="counter_reset_cd">Reset %1$s</string>
+    <string name="counter_reset_cd">Atur ulang %1$s</string>
     <string name="counter_toggle_link_cd">Ubah tautan untuk %1$s</string>
     <string name="counter_delete_cd">Hapus %1$s</string>
     <string name="counter_milestones_title">Catatan Baris Pola</string>
@@ -150,7 +150,7 @@
     <string name="tools_title">Kalkulator Atelier</string>
     <string name="tools_tab_spacing">Jarak</string>
     <string name="tools_tab_gauge">Gauge &amp; Ukuran</string>
-    <string name="tools_tab_ai_sub">AI &amp; Sub</string>
+    <string name="tools_tab_ai_sub">AI &amp; Pengganti</string>
     <string name="tools_spacing_title">Jarak Tambah / Kurangi Merata</string>
     <string name="tools_current_stitches">Tusukan Saat Ini</string>
     <string name="tools_stitches_delta">Tusukan +/-</string>
@@ -389,4 +389,59 @@
     <string name="legal_open_privacy_web">Kebijakan Privasi Online</string>
     <string name="dialog_delete_web_link">Penghapusan Akun Online</string>
     <string name="status_open_link_failed">Tidak dapat membuka tautan di peramban. Kunjungi %1$s</string>
+
+    <!-- Localized Domain, Calculator & AI Heuristic Strings -->
+    <string name="spacing_err_start_min">Masukkan minimal 1 tusukan awal.</string>
+    <string name="spacing_err_start_max">Jaga tusukan awal maksimal %1$d.</string>
+    <string name="spacing_err_change_min">Masukkan minimal 1 tusukan untuk diubah.</string>
+    <string name="spacing_err_change_max">Jaga perubahan tusukan maksimal %1$d.</string>
+    <string name="spacing_err_excess_dec">Tidak dapat mengurangi %1$d tusukan dari %2$d (maks %3$d).</string>
+    <string name="spacing_err_excess_inc">Untuk penambahan tunggal merata, jaga penambahan maksimal %1$d.</string>
+    <string name="gauge_advice_block">Blok dan keringkan contoh rajutan secara datar sebelum menentukan tusukan awal.</string>
+    <string name="gauge_advice_match" formatted="false">Gauge sesuai pola (dalam 2,5%). Siap mulai merajut!</string>
+    <string name="gauge_advice_tight">Tarikan Anda lebih ketat dari pola — naikkan ukuran jarum/hakpen 0,5 mm.</string>
+    <string name="gauge_advice_loose">Tarikan Anda lebih longgar dari pola — turunkan ukuran jarum/hakpen 0,5 mm.</string>
+    <string name="weight_hint_lace_fingering">Lace / Fingering</string>
+    <string name="weight_hint_fingering_sock">Fingering / Kaus Kaki</string>
+    <string name="weight_hint_sport_sock">Sport / Kaus Kaki</string>
+    <string name="weight_hint_sport_baby">Sport / Bayi</string>
+    <string name="weight_hint_sport_dk">Sport / DK</string>
+    <string name="weight_hint_dk">DK</string>
+    <string name="weight_hint_dk_worsted">DK / Worsted</string>
+    <string name="weight_hint_worsted">Worsted</string>
+    <string name="weight_hint_worsted_aran">Worsted / Aran</string>
+    <string name="weight_hint_aran_bulky">Aran / Tebal</string>
+    <string name="weight_hint_bulky">Tebal (Bulky)</string>
+    <string name="weight_hint_bulky_chunky">Tebal / Chunky</string>
+    <string name="weight_hint_super_bulky">Super Tebal</string>
+    <string name="weight_hint_jumbo_roving">Jumbo / Roving</string>
+    <string name="weight_hint_jumbo_arm">Jumbo / Rajut Lengan</string>
+    <string name="yarn_sub_error_invalid">Masukkan jumlah gulung dan panjang meter yang valid.</string>
+    <string name="yarn_sub_drape_exact">Ketebalan benang sangat cocok (%1$d%%). Hasil tusukan hampir identik.</string>
+    <string name="yarn_sub_drape_hold_double">Benang pengganti ~2x lebih tipis — rangkap dua helai (gandakan total meter) agar sesuai gauge.</string>
+    <string name="yarn_sub_drape_close">Perbedaan ketebalan sedang (%1$d%%). Buat contoh dan sesuaikan jarum 0,5 mm.</string>
+    <string name="yarn_sub_drape_mismatch">Selisih ketebalan besar antara %1$s dan %2$s. Hitung ulang gauge pakaian.</string>
+    <string name="ai_engine_foss">Mesin Heuristik Cerdas Offline (FOSS)</string>
+    <string name="ai_engine_play_gemini">Firebase AI Logic (Gemini 2.5 Flash)</string>
+    <string name="ai_engine_play_fallback">Pratinjau Gemini (Cadangan Lokal Offline)</string>
+    <string name="ai_shaping_invalid_headline">Sesuaikan angka pembentukan terlebih dahulu</string>
+    <string name="ai_shaping_invalid_tip1">Pastikan pengurangan tidak melebihi setengah jumlah tusukan saat ini.</string>
+    <string name="ai_shaping_invalid_tip2">Periksa kembali jumlah tusukan aktif sebelum memulai baris pembentukan.</string>
+    <string name="ai_shaping_tip_knit_inc">Gunakan M1L atau Kfb untuk penambahan tusukan yang rapi dan tak terlihat</string>
+    <string name="ai_shaping_tip_knit_dec">Gunakan K2tog untuk pengurangan miring kanan atau SSK untuk simetri kiri</string>
+    <string name="ai_shaping_tip_crochet_inc">Kerjakan 2 tusuk tunggal (inc) pada tusukan yang sama</string>
+    <string name="ai_shaping_tip_crochet_dec">Gunakan pengurangan tak terlihat (loop depan saja) agar tidak menggumpal</string>
+    <string name="ai_shaping_plain_row">Mulai dengan %1$d tusukan, kerjakan baris: %2$s. Anda akan selesai dengan %3$d tusukan.</string>
+    <string name="ai_shaping_tip_markers">Pasang penanda setiap 2 pengulangan agar salah hitung cepat terlihat.</string>
+    <string name="ai_shaping_tip_question">Catatan \"%1$s\": kerjakan pembentukan di sisi kanan bila memungkinkan.</string>
+    <string name="ai_shaping_headline">Penjelasan Baris %1$s (%2$d -&gt; %3$d tsk)</string>
+    <string name="ai_yarnsub_invalid_headline">Input panjang benang tidak valid</string>
+    <string name="ai_yarnsub_invalid_tip">Periksa label benang untuk panjang meter per gulung (dekat keterangan berat).</string>
+    <string name="ai_yarnsub_tip_plant">Serat tumbuhan (katun/linen) kurang elastis dibanding wol — jatuhnya lebih berat.</string>
+    <string name="ai_yarnsub_tip_alpaca">Alpaka &amp; mohair memanjang setelah diblok — uji contoh rajutan terlebih dahulu.</string>
+    <string name="ai_yarnsub_tip_ply">Samakan struktur pilinan (2-ply vs 4-ply) dan meter/100g agar tekstur tusukan terjaga.</string>
+    <string name="ai_yarnsub_tip_dyelot">Beli semua %1$d gulung dari lot celup yang sama, atau selang-seling tiap 2 baris.</string>
+    <string name="ai_yarnsub_tip_needle">Rentang ukuran jarum/hakpen awal yang disarankan: %1$s.</string>
+    <string name="ai_yarnsub_headline">%1$s — Beli %2$d Gulung</string>
+    <string name="ai_yarnsub_plain">Pola membutuhkan %1$d m %2$s. Dengan cadangan 10%% (%3$d m), ambil %4$d gulung %5$s (%6$d m/gulung). %7$s</string>
 </resources>

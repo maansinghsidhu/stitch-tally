@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -45,6 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.appfactory.stitchtally.R
@@ -328,7 +330,7 @@ private fun SubscriptionActionsSection(
         if (!isPro) {
             Button(
                 onClick = onActivatePreview,
-                modifier = Modifier.fillMaxWidth().height(50.dp).testTag("btn_subscription_upgrade"),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp).testTag("btn_subscription_upgrade"),
             ) {
                 val selectedTitle = stringResource(selectedPlan.titleRes)
                 val cta =
@@ -338,7 +340,7 @@ private fun SubscriptionActionsSection(
                         DistributionInfo.IS_FOSS -> stringResource(R.string.sub_cta_unlock_foss)
                         else -> stringResource(R.string.sub_cta_unlock_preview, selectedTitle)
                     }
-                Text(cta, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(cta, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
             }
             if (!isBillingLive && !DistributionInfo.IS_FOSS) {
                 Text(
@@ -350,9 +352,14 @@ private fun SubscriptionActionsSection(
         } else {
             OutlinedButton(
                 onClick = onSwitchToFree,
-                modifier = Modifier.fillMaxWidth().height(48.dp).testTag("btn_subscription_downgrade"),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("btn_subscription_downgrade"),
             ) {
-                Text(stringResource(R.string.sub_switch_free), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    stringResource(R.string.sub_switch_free),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
+                )
             }
         }
 

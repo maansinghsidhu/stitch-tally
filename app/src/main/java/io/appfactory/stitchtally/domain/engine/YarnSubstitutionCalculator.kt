@@ -44,6 +44,8 @@ data class YarnSubResult(
     val gristRatioPercent: Double = 100.0,
     val compatibility: CompatibilityRating = CompatibilityRating.EXACT_MATCH,
     val drapeGuidance: String = "",
+    val patternWeight: YarnWeightCategory = YarnWeightCategory.DK,
+    val subWeight: YarnWeightCategory = YarnWeightCategory.DK,
 )
 
 /**
@@ -95,6 +97,8 @@ object YarnSubstitutionCalculator {
             gristRatioPercent = gristPercent,
             compatibility = rating,
             drapeGuidance = guidance,
+            patternWeight = input.patternWeight,
+            subWeight = input.subWeight,
         )
     }
 

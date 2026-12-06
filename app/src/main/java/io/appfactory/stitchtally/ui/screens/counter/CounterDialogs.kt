@@ -1,5 +1,6 @@
 package io.appfactory.stitchtally.ui.screens.counter
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -33,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import io.appfactory.stitchtally.R
 import io.appfactory.stitchtally.domain.model.CraftType
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun NewProjectDialog(onDismiss: () -> Unit, onCreate: (NewProjectDraft) -> Unit) {
     var title by remember { mutableStateOf("") }
@@ -43,6 +45,7 @@ fun NewProjectDialog(onDismiss: () -> Unit, onCreate: (NewProjectDraft) -> Unit)
     var yarn by remember { mutableStateOf("Merino DK") }
 
     AlertDialog(
+        modifier = Modifier.semantics { testTagsAsResourceId = true },
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.dialog_new_project_title)) },
         text = {
@@ -82,7 +85,11 @@ fun NewProjectDialog(onDismiss: () -> Unit, onCreate: (NewProjectDraft) -> Unit)
                 Text(stringResource(R.string.action_create))
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+        dismissButton = {
+            TextButton(onClick = onDismiss, modifier = Modifier.testTag("btn_cancel_new_project")) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
     )
 }
 
@@ -112,12 +119,16 @@ private fun NewProjectFormFields(
             singleLine = true,
             modifier = Modifier.fillMaxWidth().testTag("input_project_title"),
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             CraftType.entries.forEach { option ->
                 FilterChip(
                     selected = craft == option,
                     onClick = { onCraft(option) },
                     label = { Text(stringResource(option.labelRes), maxLines = 1) },
+                    modifier = Modifier.testTag("chip_new_craft_${option.name.lowercase()}"),
                 )
             }
         }
@@ -192,6 +203,7 @@ fun AddLinkedCounterDialog(onDismiss: () -> Unit, onAdd: (String, Int, Boolean) 
                     Modifier
                         .fillMaxWidth()
                         .heightIn(min = 48.dp)
+                        .testTag("switch_auto_advance")
                         .toggleable(
                             value = linked,
                             role = Role.Switch,
@@ -217,10 +229,15 @@ fun AddLinkedCounterDialog(onDismiss: () -> Unit, onAdd: (String, Int, Boolean) 
                 Text(stringResource(R.string.action_add))
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+        dismissButton = {
+            TextButton(onClick = onDismiss, modifier = Modifier.testTag("btn_cancel_linked_counter")) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
     )
 }
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun AddMilestoneDialog(defaultRow: Int, onDismiss: () -> Unit, onAdd: (Int, String, String) -> Unit) {
     var triggerRow by remember { mutableStateOf((defaultRow + 4).toString()) }
@@ -228,6 +245,7 @@ fun AddMilestoneDialog(defaultRow: Int, onDismiss: () -> Unit, onAdd: (Int, Stri
     var instruction by remember { mutableStateOf("") }
 
     AlertDialog(
+        modifier = Modifier.semantics { testTagsAsResourceId = true },
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.dialog_add_milestone_title)) },
         text = {
@@ -255,7 +273,7 @@ fun AddMilestoneDialog(defaultRow: Int, onDismiss: () -> Unit, onAdd: (Int, Stri
                     onValueChange = { instruction = it },
                     label = { Text(stringResource(R.string.field_pattern_instruction)) },
                     maxLines = 3,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().testTag("input_milestone_instruction"),
                 )
             }
         },
@@ -271,6 +289,10 @@ fun AddMilestoneDialog(defaultRow: Int, onDismiss: () -> Unit, onAdd: (Int, Stri
                 Text(stringResource(R.string.action_save))
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+        dismissButton = {
+            TextButton(onClick = onDismiss, modifier = Modifier.testTag("btn_cancel_milestone")) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
     )
 }

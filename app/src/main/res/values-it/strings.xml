@@ -281,7 +281,7 @@
     <string name="sub_preview_note">La fatturazione Play si attiverà al lancio pubblico. Sblocca ora per provare Pro localmente.</string>
     <string name="sub_switch_free">Torna al piano Gratis</string>
     <string name="sub_manage_sub">Gestisci</string>
-    <string name="sub_privacy_policy">Privacy Policy</string>
+    <string name="sub_privacy_policy">Informativa sulla privacy</string>
     <string name="sub_terms_of_service">Termini di servizio</string>
 
     <!-- Settings Screen & Account Cards -->
@@ -389,4 +389,59 @@
     <string name="legal_open_privacy_web">Informativa sulla privacy online</string>
     <string name="dialog_delete_web_link">Eliminazione account online</string>
     <string name="status_open_link_failed">Impossibile aprire il link nel browser. Visita %1$s</string>
+
+    <!-- Localized Domain, Calculator & AI Heuristic Strings -->
+    <string name="spacing_err_start_min">Inserisci almeno 1 maglia iniziale.</string>
+    <string name="spacing_err_start_max">Mantieni le maglie iniziali a %1$d o meno.</string>
+    <string name="spacing_err_change_min">Inserisci almeno 1 maglia da modificare.</string>
+    <string name="spacing_err_change_max">Mantieni le modifiche di maglie a %1$d o meno.</string>
+    <string name="spacing_err_excess_dec">Impossibile diminuire %1$d maglie su %2$d (max %3$d).</string>
+    <string name="spacing_err_excess_inc">Per aumenti singoli uniformi, mantieni gli aumenti a %1$d o meno.</string>
+    <string name="gauge_advice_block">Blocca e asciuga in piano il campione prima di avviare le maglie.</string>
+    <string name="gauge_advice_match" formatted="false">La tensione corrisponde allo schema (entro 2,5%). Pronto per avviare!</string>
+    <string name="gauge_advice_tight">La tua tensione è più stretta: passa a un ferro/uncinetto da +0,5 mm.</string>
+    <string name="gauge_advice_loose">La tua tensione è più morbida: passa a un ferro/uncinetto da -0,5 mm.</string>
+    <string name="weight_hint_lace_fingering">Pizzo / Fingering</string>
+    <string name="weight_hint_fingering_sock">Fingering / Calze</string>
+    <string name="weight_hint_sport_sock">Sport / Calze</string>
+    <string name="weight_hint_sport_baby">Sport / Baby</string>
+    <string name="weight_hint_sport_dk">Sport / DK</string>
+    <string name="weight_hint_dk">DK</string>
+    <string name="weight_hint_dk_worsted">DK / Worsted</string>
+    <string name="weight_hint_worsted">Worsted</string>
+    <string name="weight_hint_worsted_aran">Worsted / Aran</string>
+    <string name="weight_hint_aran_bulky">Aran / Spessa</string>
+    <string name="weight_hint_bulky">Spessa (Bulky)</string>
+    <string name="weight_hint_bulky_chunky">Spessa / Chunky</string>
+    <string name="weight_hint_super_bulky">Super Spessa</string>
+    <string name="weight_hint_jumbo_roving">Jumbo / Stoppino</string>
+    <string name="weight_hint_jumbo_arm">Jumbo / Maglia a braccia</string>
+    <string name="yarn_sub_error_invalid">Inserisci valori positivi realistici per gomitoli e metraggio.</string>
+    <string name="yarn_sub_drape_exact">Titolo molto simile (%1$d%%). Definizione dei punti quasi identica.</string>
+    <string name="yarn_sub_drape_hold_double">Il filato sostitutivo è ~2x più fine: lavoralo a doppio filo (raddoppia il metraggio).</string>
+    <string name="yarn_sub_drape_close">Differenza moderata (%1$d%%). Fai un campione e regola i ferri di 0,5 mm.</string>
+    <string name="yarn_sub_drape_mismatch">Grande divario tra %1$s e %2$s. Ricalcola la tensione del capo.</string>
+    <string name="ai_engine_foss">Motore euristico intelligente offline (FOSS)</string>
+    <string name="ai_engine_play_gemini">Firebase AI Logic (Gemini 2.5 Flash)</string>
+    <string name="ai_engine_play_fallback">Anteprima Gemini (fallback locale offline)</string>
+    <string name="ai_shaping_invalid_headline">Regola prima i numeri di sagomatura</string>
+    <string name="ai_shaping_invalid_tip1">Assicurati che le diminuzioni non superino la metà delle maglie attuali.</string>
+    <string name="ai_shaping_invalid_tip2">Ricontrolla il numero attuale di maglie prima della riga di sagomatura.</string>
+    <string name="ai_shaping_tip_knit_inc">Usa M1L o Kfb per aumenti puliti e quasi invisibili</string>
+    <string name="ai_shaping_tip_knit_dec">2 m. insieme a diritto (K2tog) a destra o SSK per simmetria a sinistra</string>
+    <string name="ai_shaping_tip_crochet_inc">Lavora 2 maglie basse (aum) nella stessa maglia</string>
+    <string name="ai_shaping_tip_crochet_dec">Usa la diminuzione invisibile (solo filo anteriore) per evitare spessori</string>
+    <string name="ai_shaping_plain_row">Partendo da %1$d maglie, lavora la riga così: %2$s. Terminerai con %3$d maglie.</string>
+    <string name="ai_shaping_tip_markers">Inserisci marcapunti ogni 2 ripetizioni per notare subito eventuali errori.</string>
+    <string name="ai_shaping_tip_question">Nota su \"%1$s\": esegui le sagomature sui giri a diritto quando possibile.</string>
+    <string name="ai_shaping_headline">Traduzione riga %1$s (%2$d -&gt; %3$d m.)</string>
+    <string name="ai_yarnsub_invalid_headline">Valori di metraggio non validi</string>
+    <string name="ai_yarnsub_invalid_tip">Controlla la fascetta del gomitolo per i metri per gomitolo (vicino al peso).</string>
+    <string name="ai_yarnsub_tip_plant">Le fibre vegetali (cotone/lino) sono meno elastiche della lana: drappeggio più pesante.</string>
+    <string name="ai_yarnsub_tip_alpaca">Alpaca e mohair cedono in verticale dopo il blocco: testa il campione appeso.</string>
+    <string name="ai_yarnsub_tip_ply">Abbina la torsione (2 vs 4 capi) e m/100g per preservare la resa dei punti.</string>
+    <string name="ai_yarnsub_tip_dyelot">Acquista tutti i %1$d gomitoli dello stesso bagno o alterna ogni 2 righe.</string>
+    <string name="ai_yarnsub_tip_needle">Misura iniziale consigliata di ferri/uncinetto: %1$s.</string>
+    <string name="ai_yarnsub_headline">%1$s — Acquista %2$d gomitoli</string>
+    <string name="ai_yarnsub_plain">Il modello richiede %1$d m di %2$s. Con il 10%% di margine (%3$d m), prendi %4$d gomitoli di %5$s (%6$d m/gomitolo). %7$s</string>
 </resources>

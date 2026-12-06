@@ -56,6 +56,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -63,6 +64,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.appfactory.stitchtally.BuildConfig
@@ -323,6 +325,7 @@ private fun CraftControlsCard(state: AtelierSettingsUiState, onAction: (Settings
                         selected = state.preferences.preferredUnit == unit,
                         onClick = { onAction(SettingsPreferenceAction.SetUnit(unit)) },
                         label = { Text(stringResource(unit.labelRes), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        modifier = Modifier.testTag("chip_unit_${unit.name.lowercase()}"),
                     )
                 }
             }
@@ -416,6 +419,7 @@ private fun LanguageSectionCard(onOpenLanguagePicker: () -> Unit) {
     }
 }
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun LanguagePickerDialog(onDismiss: () -> Unit) {
     val context = LocalContext.current
@@ -425,17 +429,20 @@ private fun LanguagePickerDialog(onDismiss: () -> Unit) {
             AppLocaleManager.supportedLocales.map { it.languageTag to it.nativeName }
 
     AlertDialog(
+        modifier = Modifier.semantics { testTagsAsResourceId = true },
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.settings_language_dialog_title)) },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 for ((tag, label) in options) {
                     val selected = currentTag.equals(tag, ignoreCase = true)
+                    val itemTag = if (tag.isEmpty()) "lang_option_system" else "lang_option_$tag"
                     Row(
                         modifier =
                         Modifier
                             .fillMaxWidth()
                             .heightIn(min = 48.dp)
+                            .testTag(itemTag)
                             .selectable(
                                 selected = selected,
                                 role = Role.RadioButton,
@@ -456,7 +463,10 @@ private fun LanguagePickerDialog(onDismiss: () -> Unit) {
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.heightIn(min = 48.dp).testTag("btn_cancel_language"),
+            ) {
                 Text(stringResource(R.string.action_cancel))
             }
         },
@@ -488,12 +498,14 @@ private fun DataAndPrivacyCard(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(
                     onClick = onExportJson,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
                     modifier = Modifier.weight(1f).testTag("btn_export_json"),
                 ) {
                     Text(stringResource(R.string.settings_export_json), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 OutlinedButton(
                     onClick = onImportJson,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
                     modifier = Modifier.weight(1f).testTag("btn_import_json"),
                 ) {
                     Text(stringResource(R.string.settings_import_json), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -503,12 +515,14 @@ private fun DataAndPrivacyCard(
                 Button(
                     onClick = onExportPdf,
                     enabled = isPro,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
                     modifier = Modifier.weight(1f).testTag("btn_export_pdf_settings"),
                 ) {
                     Text(stringResource(R.string.settings_pdf_card_pro), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 OutlinedButton(
                     onClick = onRequestClearCache,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
                     modifier = Modifier.weight(1f).testTag("btn_clear_cache"),
                 ) {
                     Text(stringResource(R.string.settings_clear_cache), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -577,6 +591,7 @@ private fun AboutAndGrowthCard(context: Context, onOpenLicenses: () -> Unit) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 OutlinedButton(
                     onClick = { launchRateApp(context) },
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
                     modifier = Modifier.weight(1f).testTag("btn_rate_app"),
                 ) {
                     Icon(Icons.Rounded.StarRate, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -585,6 +600,7 @@ private fun AboutAndGrowthCard(context: Context, onOpenLicenses: () -> Unit) {
                 }
                 OutlinedButton(
                     onClick = { launchShareApp(context) },
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
                     modifier = Modifier.weight(1f).testTag("btn_share_app"),
                 ) {
                     Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -593,6 +609,7 @@ private fun AboutAndGrowthCard(context: Context, onOpenLicenses: () -> Unit) {
                 }
                 OutlinedButton(
                     onClick = { launchFeedback(context) },
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
                     modifier = Modifier.weight(1f).testTag("btn_send_feedback"),
                 ) {
                     Icon(Icons.Rounded.Feedback, contentDescription = null, modifier = Modifier.size(16.dp))
