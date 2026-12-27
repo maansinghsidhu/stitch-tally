@@ -318,14 +318,12 @@ private fun formatPlanCadence(
     priceText: String,
 ): String {
     val introPrice = offer?.introFormattedPrice
-    val introIso = offer?.introPeriodIso
     if (plan.isSubscription && !introPrice.isNullOrBlank()) {
         val cycleShort =
             stringResource(
                 if (plan == BillingPlanOption.MONTHLY) R.string.cycle_short_monthly else R.string.cycle_short_yearly,
             )
-        val periodLabel = introIso?.let { formatIsoPeriod(it) } ?: "7d"
-        return stringResource(R.string.plan_intro_then_cycle, introPrice, periodLabel, priceText, cycleShort)
+        return stringResource(R.string.plan_intro_then_cycle, introPrice, "$priceText$cycleShort")
     }
     return stringResource(plan.cadenceRes)
 }
@@ -434,22 +432,8 @@ private fun resolveUpgradeCtaLabel(
     val planTitle = stringResource(activePlan.titleRes)
     val priceText = selectedOffer?.formattedPrice ?: stringResource(activePlan.priceRes)
     return when {
-        isBillingLive && !isFossBuild && selectedOffer?.hasIntroOffer == true -> {
-            val cycleShort =
-                stringResource(
-                    if (activePlan == BillingPlanOption.MONTHLY) {
-                        R.string.cycle_short_monthly
-                    } else {
-                        R.string.cycle_short_yearly
-                    },
-                )
-            stringResource(
-                R.string.cta_start_intro_7d,
-                selectedOffer.introFormattedPrice.orEmpty(),
-                priceText,
-                cycleShort,
-            )
-        }
+        isBillingLive && !isFossBuild && selectedOffer?.hasIntroOffer == true ->
+            stringResource(R.string.cta_start_intro_7d, selectedOffer.introFormattedPrice.orEmpty())
         isBillingLive && !isFossBuild -> stringResource(R.string.sub_cta_upgrade_live, planTitle, priceText)
         isFossBuild -> stringResource(R.string.sub_cta_unlock_foss)
         else -> stringResource(R.string.sub_cta_unlock_preview, planTitle)
@@ -498,35 +482,31 @@ private fun PlanRenewalNotice(
             isFossBuild || !isBillingLive -> stringResource(R.string.sub_preview_note)
             !activePlan.isSubscription -> null
             selectedOffer?.hasIntroOffer == true -> {
-                val period = selectedOffer.introPeriodIso?.let { formatIsoPeriod(it) } ?: "7 days"
-                val price = selectedOffer.formattedPrice
-                stringResource(
-                    R.string.sub_disclosure_renewal,
-                    selectedOffer.introFormattedPrice.orEmpty(),
-                    period,
-                    price,
+                val cycleShort =
                     stringResource(
                         if (activePlan == BillingPlanOption.MONTHLY) {
                             R.string.cycle_short_monthly
                         } else {
                             R.string.cycle_short_yearly
                         },
-                    ),
+                    )
+                stringResource(
+                    R.string.sub_disclosure_renewal,
+                    selectedOffer.introFormattedPrice.orEmpty(),
+                    "${selectedOffer.formattedPrice}$cycleShort",
                 )
             }
             else -> {
                 val price = selectedOffer?.formattedPrice ?: stringResource(activePlan.priceRes)
-                stringResource(
-                    R.string.sub_disclosure_renewal_standard,
-                    price,
+                val cycleShort =
                     stringResource(
                         if (activePlan == BillingPlanOption.MONTHLY) {
                             R.string.cycle_short_monthly
                         } else {
                             R.string.cycle_short_yearly
                         },
-                    ),
-                )
+                    )
+                stringResource(R.string.sub_disclosure_renewal_standard, "$price$cycleShort")
             }
         }
     if (text != null) {
@@ -559,14 +539,6 @@ private fun SubscriptionLegalFooter(
         }
     }
 }
-
-private fun formatIsoPeriod(iso: String): String =
-    when (iso.uppercase()) {
-        "P7D", "P1W" -> "7 days"
-        "P1M" -> "1 month"
-        "P1Y" -> "1 year"
-        else -> iso
-    }
 
 private fun openPlaySubscriptionManagement(context: Context) {
     val deepLink =

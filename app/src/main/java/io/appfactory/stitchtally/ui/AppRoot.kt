@@ -174,54 +174,39 @@ private fun AppRootScaffold(
                 }
             },
         ) { innerPadding ->
-            when (modalRoute) {
-                AtelierModalRoute.NONE ->
-                    StitchDestinationHost(
-                        destination = currentDestination,
-                        counterState = counterState,
-                        toolsState = toolsState,
-                        settingsState = settingsState,
-                        counterVm = counterVm,
-                        toolsVm = toolsVm,
-                        settingsVm = settingsVm,
-                        onOpenAuth = {
-                            settingsVm.handleAuthAction(AuthAction.ClearAuthMessages)
-                            onSetModalRoute(AtelierModalRoute.AUTH)
-                        },
-                        onOpenSubscription = { onSetModalRoute(AtelierModalRoute.SUBSCRIPTION) },
-                        onOpenLegal = onSetLegalDoc,
-                        onShowStatus = settingsVm::updateStatusMessage,
-                        modifier =
-                        Modifier
-                            .fillMaxSize()
-                            .padding(innerPadding)
-                            .consumeWindowInsets(innerPadding)
-                            .imePadding(),
-                    )
-                AtelierModalRoute.AUTH ->
-                    AuthScreen(
-                        supportsCloudAuth = settingsState.supportsCloudAuth,
-                        authFlags = settingsState.authFlags,
-                        onAuthAction = settingsVm::handleAuthAction,
-                        onDismissOffline = { onSetModalRoute(AtelierModalRoute.NONE) },
-                    )
-                AtelierModalRoute.SUBSCRIPTION ->
-                    SubscriptionScreen(
-                        tier = settingsState.tier,
-                        isBillingLive = settingsState.isBillingLive,
-                        selectedPlan = settingsState.selectedPlan,
-                        billingCatalog = settingsState.billingCatalog,
-                        onSelectPlan = { settingsVm.onBillingAction(BillingUiAction.SelectPlan(it)) },
-                        onPurchasePlan = { plan, activity ->
-                            settingsVm.onBillingAction(BillingUiAction.PurchasePlan(plan, activity))
-                        },
-                        onTogglePro = { settingsVm.onBillingAction(BillingUiAction.ToggleProPreview(it)) },
-                        onRestorePurchases = settingsVm::restorePurchases,
-                        onOpenPrivacy = { onSetLegalDoc(LegalDocumentType.PRIVACY_POLICY) },
-                        onOpenTerms = { onSetLegalDoc(LegalDocumentType.TERMS_OF_SERVICE) },
-                        onBack = { onSetModalRoute(AtelierModalRoute.NONE) },
-                    )
-            }
+                when (modalRoute) {
+                    AtelierModalRoute.NONE ->
+                        StitchDestinationHost(
+                            destination = currentDestination,
+                            counterState = counterState,
+                            toolsState = toolsState,
+                            settingsState = settingsState,
+                            counterVm = counterVm,
+                            toolsVm = toolsVm,
+                            settingsVm = settingsVm,
+                            onOpenAuth = {
+                                settingsVm.handleAuthAction(AuthAction.ClearAuthMessages)
+                                onSetModalRoute(AtelierModalRoute.AUTH)
+                            },
+                            onOpenSubscription = { onSetModalRoute(AtelierModalRoute.SUBSCRIPTION) },
+                            onOpenLegal = onSetLegalDoc,
+                            onShowStatus = settingsVm::updateStatusMessage,
+                            modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .padding(innerPadding)
+                                .consumeWindowInsets(innerPadding)
+                                .imePadding(),
+                        )
+                    else ->
+                        AtelierModalOverlay(
+                            modalRoute = modalRoute,
+                            settingsState = settingsState,
+                            settingsVm = settingsVm,
+                            onSetModalRoute = onSetModalRoute,
+                            onSetLegalDoc = onSetLegalDoc,
+                        )
+                }
         }
         activeLegalDoc?.let { doc ->
             LegalDocumentDialog(
@@ -230,6 +215,42 @@ private fun AppRootScaffold(
                 onShowStatus = settingsVm::updateStatusMessage,
             )
         }
+    }
+}
+
+@Composable
+private fun AtelierModalOverlay(
+    modalRoute: AtelierModalRoute,
+    settingsState: AtelierSettingsUiState,
+    settingsVm: AtelierSettingsViewModel,
+    onSetModalRoute: (AtelierModalRoute) -> Unit,
+    onSetLegalDoc: (LegalDocumentType?) -> Unit,
+) {
+    when (modalRoute) {
+        AtelierModalRoute.NONE -> Unit
+        AtelierModalRoute.AUTH ->
+            AuthScreen(
+                supportsCloudAuth = settingsState.supportsCloudAuth,
+                authFlags = settingsState.authFlags,
+                onAuthAction = settingsVm::handleAuthAction,
+                onDismissOffline = { onSetModalRoute(AtelierModalRoute.NONE) },
+            )
+        AtelierModalRoute.SUBSCRIPTION ->
+            SubscriptionScreen(
+                tier = settingsState.tier,
+                isBillingLive = settingsState.isBillingLive,
+                selectedPlan = settingsState.selectedPlan,
+                billingCatalog = settingsState.billingCatalog,
+                onSelectPlan = { settingsVm.onBillingAction(BillingUiAction.SelectPlan(it)) },
+                onPurchasePlan = { plan, activity ->
+                    settingsVm.onBillingAction(BillingUiAction.PurchasePlan(plan, activity))
+                },
+                onTogglePro = { settingsVm.onBillingAction(BillingUiAction.ToggleProPreview(it)) },
+                onRestorePurchases = settingsVm::restorePurchases,
+                onOpenPrivacy = { onSetLegalDoc(LegalDocumentType.PRIVACY_POLICY) },
+                onOpenTerms = { onSetLegalDoc(LegalDocumentType.TERMS_OF_SERVICE) },
+                onBack = { onSetModalRoute(AtelierModalRoute.NONE) },
+            )
     }
 }
 

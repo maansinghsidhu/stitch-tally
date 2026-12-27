@@ -439,7 +439,11 @@ class PlatformEntitlementRepository(
         val introOffer =
             offers
                 .filter { it.pricingPhases.pricingPhaseList.size > 1 }
-                .minByOrNull { it.pricingPhases.pricingPhaseList.first().priceAmountMicros }
+                .minByOrNull {
+                    it.pricingPhases.pricingPhaseList
+                        .first()
+                        .priceAmountMicros
+                }
         return introOffer ?: offers.firstOrNull()
     }
 
