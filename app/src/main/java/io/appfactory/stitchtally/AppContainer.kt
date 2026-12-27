@@ -11,7 +11,6 @@ import io.appfactory.stitchtally.platform.CloudSyncRepository
 import io.appfactory.stitchtally.platform.EntitlementRepository
 import io.appfactory.stitchtally.platform.FlavorPlatformFactory
 import io.appfactory.stitchtally.platform.InAppReviewHelper
-import io.appfactory.stitchtally.platform.LocalPreviewEntitlementRepository
 
 /**
  * Lightweight manual dependency container for fast builds and zero annotation bloat.
@@ -39,7 +38,7 @@ class AppContainer(context: Context) {
         )
     }
     val entitlementRepository: EntitlementRepository by lazy {
-        LocalPreviewEntitlementRepository(appContext)
+        FlavorPlatformFactory.createEntitlementRepository(appContext)
     }
     val accountAuthRepository: AccountAuthRepository by lazy {
         FlavorPlatformFactory.createAccountAuthRepository(appContext)

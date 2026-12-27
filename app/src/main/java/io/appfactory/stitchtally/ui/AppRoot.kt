@@ -15,6 +15,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -30,6 +31,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.appfactory.stitchtally.domain.model.ThemePreference
@@ -87,6 +91,24 @@ fun AppRoot(
 
     BackHandler(enabled = modalRoute != AtelierModalRoute.NONE) {
         modalRoute = AtelierModalRoute.NONE
+    }
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, settingsVm) {
+        val observer =
+            LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_RESUME) {
+                    settingsVm.refreshEntitlements()
+                }
+            }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    LaunchedEffect(modalRoute) {
+        if (modalRoute == AtelierModalRoute.SUBSCRIPTION) {
+            settingsVm.refreshEntitlements()
+        }
     }
 
     AppRootSideEffects(
@@ -202,6 +224,10 @@ private fun AppRootScaffold(
                     SubscriptionScreen(
                         tier = settingsState.tier,
                         isBillingLive = settingsState.isBillingLive,
+                        selectedPlan = settingsState.selectedPlan,
+                        billingCatalog = settingsState.billingCatalog,
+                        onSelectPlan = settingsVm::selectBillingPlan,
+                        onPurchasePlan = settingsVm::purchaseOrPreviewPlan,
                         onTogglePro = settingsVm::setProPreviewEnabled,
                         onRestorePurchases = settingsVm::restorePurchases,
                         onOpenPrivacy = { onSetLegalDoc(LegalDocumentType.PRIVACY_POLICY) },

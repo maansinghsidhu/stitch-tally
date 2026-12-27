@@ -41,7 +41,10 @@
 }
 -keep class androidx.glance.** { *; }
 
-# Play flavor optional Firebase / Credentials safety
+# Play flavor optional Firebase / Credentials / Play Billing safety
 -dontwarn com.google.firebase.**
 -dontwarn com.google.android.gms.**
+-dontwarn com.android.billingclient.**
+-dontwarn com.google.errorprone.annotations.**
+-dontwarn javax.annotation.**
 -dontwarn kotlinx.coroutines.debug.**

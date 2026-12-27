@@ -27,6 +27,11 @@ object ProjectBackupSerializer {
         }
 
     private const val SUPPORTED_SCHEMA_VERSION = 1
+    private const val MAX_PROJECTS = 500
+    private const val MAX_COUNTERS = 2_000
+    private const val MAX_MILESTONES = 5_000
+    private const val MAX_YARN_SKEINS = 2_000
+    private const val MAX_LABEL_LEN = 240
 
     fun encodeBackup(payload: StitchTallyBackupPayload): String = json.encodeToString(payload)
 
@@ -41,15 +46,23 @@ object ProjectBackupSerializer {
             "Unsupported backup schema version: ${payload.schemaVersion}"
         }
         require(payload.exportedAtEpochMs >= 0L) { "Invalid backup timestamp" }
+        require(payload.projects.size <= MAX_PROJECTS) { "Too many projects in backup" }
+        require(payload.linkedCounters.size <= MAX_COUNTERS) { "Too many counters in backup" }
+        require(payload.milestones.size <= MAX_MILESTONES) { "Too many milestones in backup" }
+        require(payload.yarnStash.size <= MAX_YARN_SKEINS) { "Too many yarn skeins in backup" }
         payload.projects.forEach { project ->
-            require(project.title.isNotBlank()) { "Project title must not be blank" }
+            require(project.title.isNotBlank() && project.title.length <= MAX_LABEL_LEN) {
+                "Project title is invalid"
+            }
             require(project.currentRow >= 0 && project.targetRows >= 0 && project.currentStitches >= 0) {
                 "Project counts must be non-negative"
             }
             require(project.updatedAtEpochMs >= 0L) { "Project timestamp must be non-negative" }
         }
         payload.linkedCounters.forEach { counter ->
-            require(counter.name.isNotBlank()) { "Linked counter name must not be blank" }
+            require(counter.name.isNotBlank() && counter.name.length <= MAX_LABEL_LEN) {
+                "Linked counter name is invalid"
+            }
             require(counter.currentValue >= 0 && counter.completedRepeats >= 0) {
                 "Linked counter values must be non-negative"
             }
@@ -58,11 +71,15 @@ object ProjectBackupSerializer {
             }
         }
         payload.milestones.forEach { note ->
-            require(note.title.isNotBlank()) { "Milestone title must not be blank" }
+            require(note.title.isNotBlank() && note.title.length <= MAX_LABEL_LEN) {
+                "Milestone title is invalid"
+            }
             require(note.triggerRow >= 0) { "Milestone trigger row must be non-negative" }
         }
         payload.yarnStash.forEach { skein ->
-            require(skein.brandName.isNotBlank()) { "Yarn brand name must not be blank" }
+            require(skein.brandName.isNotBlank() && skein.brandName.length <= MAX_LABEL_LEN) {
+                "Yarn brand name is invalid"
+            }
             require(skein.totalSkeins.isFinite() && skein.totalSkeins >= 0.0) {
                 "Yarn total skeins must be non-negative"
             }

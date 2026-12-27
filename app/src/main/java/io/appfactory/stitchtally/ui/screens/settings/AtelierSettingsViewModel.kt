@@ -1,6 +1,7 @@
 package io.appfactory.stitchtally.ui.screens.settings
 
 import android.app.Activity
+import android.app.Activity
 import android.content.Context
 import android.net.Uri
 import androidx.annotation.StringRes
@@ -23,6 +24,8 @@ import io.appfactory.stitchtally.platform.AccountState
 import io.appfactory.stitchtally.platform.AppLocaleManager
 import io.appfactory.stitchtally.platform.AppTier
 import io.appfactory.stitchtally.platform.AuthMethod
+import io.appfactory.stitchtally.platform.BillingCatalogState
+import io.appfactory.stitchtally.platform.BillingPlanOption
 import io.appfactory.stitchtally.platform.CloudSyncRepository
 import io.appfactory.stitchtally.platform.CloudSyncStatus
 import io.appfactory.stitchtally.platform.EntitlementRepository
@@ -123,6 +126,8 @@ data class AtelierSettingsUiState(
     val preferences: StitchPreferences = StitchPreferences(),
     val tier: AppTier = AppTier.FREE,
     val entitlementSource: EntitlementSource = EntitlementSource.DEFAULT_FREE,
+    val selectedPlan: BillingPlanOption = BillingPlanOption.YEARLY,
+    val billingCatalog: BillingCatalogState = BillingCatalogState(),
     val isBillingLive: Boolean = false,
     val accountState: AccountState = AccountState.SignedOut,
     val syncStatus: CloudSyncStatus = CloudSyncStatus.Idle,
@@ -165,14 +170,30 @@ class AtelierSettingsViewModel(
             Triple(projects, stash, prefs)
         }
 
-    private val platformFlow =
+    private val entitlementSnapshotFlow =
         combine(
             entitlementRepository.tier,
             entitlementRepository.source,
+            entitlementRepository.selectedPlan,
+            entitlementRepository.billingCatalog,
+        ) { tier, source, selectedPlan, catalog ->
+            EntitlementSnapshot(tier, source, selectedPlan, catalog)
+        }
+
+    private val platformFlow =
+        combine(
+            entitlementSnapshotFlow,
             accountAuthRepository.accountState,
             cloudSyncRepository.syncStatus,
-        ) { tier, source, account, sync ->
-            PlatformSnapshot(tier, source, account, sync)
+        ) { entitlement, account, sync ->
+            PlatformSnapshot(
+                tier = entitlement.tier,
+                source = entitlement.source,
+                selectedPlan = entitlement.selectedPlan,
+                billingCatalog = entitlement.billingCatalog,
+                account = account,
+                sync = sync,
+            )
         }
 
     val uiState: StateFlow<AtelierSettingsUiState> =
@@ -183,6 +204,8 @@ class AtelierSettingsViewModel(
                 preferences = core.third,
                 tier = platform.tier,
                 entitlementSource = platform.source,
+                selectedPlan = platform.selectedPlan,
+                billingCatalog = platform.billingCatalog,
                 isBillingLive = entitlementRepository.isBillingLive,
                 accountState = platform.account,
                 syncStatus = platform.sync,
@@ -235,6 +258,36 @@ class AtelierSettingsViewModel(
         }
     }
 
+    fun selectBillingPlan(plan: BillingPlanOption) {
+        viewModelScope.launch {
+            entitlementRepository.selectPlan(plan)
+        }
+    }
+
+    fun purchaseOrPreviewPlan(
+        plan: BillingPlanOption,
+        activity: Activity? = null,
+    ) {
+        viewModelScope.launch {
+            entitlementRepository.selectPlan(plan)
+            val result = entitlementRepository.purchaseOrPreviewUpgrade(plan, activity)
+            val unlockedTier = result.getOrNull()
+            statusMessage.value =
+                when {
+                    result.isFailure -> result.exceptionOrNull()?.localizedMessage
+                    unlockedTier == AppTier.PRO ->
+                        localizedString(R.string.status_pro_unlocked) ?: "StitchTally Pro unlocked"
+                    else -> localizedString(R.string.sub_pending_notice)
+                }
+        }
+    }
+
+    fun refreshEntitlements() {
+        viewModelScope.launch {
+            entitlementRepository.refreshEntitlements()
+        }
+    }
+
     fun setProPreviewEnabled(enabled: Boolean) {
         viewModelScope.launch {
             entitlementRepository.setPreviewTier(if (enabled) AppTier.PRO else AppTier.FREE)
@@ -249,14 +302,15 @@ class AtelierSettingsViewModel(
 
     fun restorePurchases() {
         viewModelScope.launch {
-            entitlementRepository.refreshEntitlements()
-            val tier = entitlementRepository.tier.value
+            val result = entitlementRepository.restorePurchases()
+            val tier = result.getOrElse { entitlementRepository.tier.value }
             statusMessage.value =
-                if (tier == AppTier.PRO) {
-                    localizedString(R.string.status_pro_restored)
-                        ?: "StitchTally Pro access restored on this device."
-                } else {
-                    localizedString(R.string.status_no_active_sub) ?: "No active Play subscription found yet."
+                when {
+                    result.isFailure -> result.exceptionOrNull()?.localizedMessage
+                    tier == AppTier.PRO ->
+                        localizedString(R.string.status_pro_restored)
+                            ?: "StitchTally Pro access restored on this device."
+                    else -> localizedString(R.string.status_no_active_sub) ?: "No active Play subscription found yet."
                 }
         }
     }
@@ -300,9 +354,18 @@ class AtelierSettingsViewModel(
         appContext = context.applicationContext
     }
 
+    private data class EntitlementSnapshot(
+        val tier: AppTier,
+        val source: EntitlementSource,
+        val selectedPlan: BillingPlanOption,
+        val billingCatalog: BillingCatalogState,
+    )
+
     private data class PlatformSnapshot(
         val tier: AppTier,
         val source: EntitlementSource,
+        val selectedPlan: BillingPlanOption,
+        val billingCatalog: BillingCatalogState,
         val account: AccountState,
         val sync: CloudSyncStatus,
     )

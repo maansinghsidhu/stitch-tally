@@ -5,14 +5,25 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToKey
+import androidx.compose.ui.unit.Density
+import io.appfactory.stitchtally.domain.engine.ProjectBackupSerializer
+import io.appfactory.stitchtally.domain.model.CounterProject
+import io.appfactory.stitchtally.domain.model.ProjectBackupPayload
+import io.appfactory.stitchtally.domain.model.YarnSkein
 import io.appfactory.stitchtally.platform.AppTier
+import io.appfactory.stitchtally.platform.BillingCatalogState
+import io.appfactory.stitchtally.platform.BillingPlanOption
+import io.appfactory.stitchtally.platform.BillingProductOffer
 import io.appfactory.stitchtally.platform.DistributionInfo
 import io.appfactory.stitchtally.ui.screens.auth.AuthScreen
 import io.appfactory.stitchtally.ui.screens.settings.AtelierSettingsUiState
@@ -261,5 +272,61 @@ class AuthAndSubscriptionUiTest {
         val deleteIntent = shadowApp.nextStartedActivity
         assertNotNull(deleteIntent)
         assertEquals(StudioHubLinks.DELETE_ACCOUNT_URL, deleteIntent.dataString)
+    }
+
+    @Test
+    fun subscriptionScreenPlayBillingAndFontScale150RendersAndBoundsImport() {
+        var selectedPlan by mutableStateOf(BillingPlanOption.YEARLY)
+        var purchasedPlan: BillingPlanOption? = null
+        val catalog =
+            BillingCatalogState(
+                isConnected = true,
+                offers =
+                    mapOf(
+                        BillingPlanOption.MONTHLY to BillingProductOffer(BillingPlanOption.MONTHLY, "$2.99"),
+                        BillingPlanOption.YEARLY to
+                            BillingProductOffer(BillingPlanOption.YEARLY, "$19.99", "$0.00", "P7D"),
+                        BillingPlanOption.LIFETIME to BillingProductOffer(BillingPlanOption.LIFETIME, "$39.99"),
+                    ),
+            )
+        composeRule.setContent {
+            val baseDensity = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(baseDensity.density, fontScale = 1.5f)) {
+                StitchTallyTheme {
+                    SubscriptionScreen(
+                        tier = AppTier.FREE,
+                        isBillingLive = true,
+                        selectedPlan = selectedPlan,
+                        billingCatalog = catalog,
+                        isFossBuild = false,
+                        onSelectPlan = { selectedPlan = it },
+                        onPurchasePlan = { plan, _ -> purchasedPlan = plan },
+                        onTogglePro = {},
+                        onRestorePurchases = {},
+                        onOpenPrivacy = {},
+                        onOpenTerms = {},
+                        onBack = {},
+                    )
+                }
+            }
+        }
+        composeRule.onNodeWithTag("plan_option_monthly").performScrollTo().performClick()
+        assertEquals(BillingPlanOption.MONTHLY, selectedPlan)
+        composeRule.onNodeWithTag("btn_subscription_upgrade").performScrollTo().performClick()
+        assertEquals(BillingPlanOption.MONTHLY, purchasedPlan)
+        assertEquals(0, composeRule.onAllNodesWithTag("btn_manage_subscription").fetchSemanticsNodes().size)
+
+        val oversized =
+            ProjectBackupPayload(
+                version = 1,
+                projects =
+                    (1..505).map {
+                        CounterProject(id = it.toLong(), name = "P$it-" + "X".repeat(260), primaryCount = it)
+                    },
+                yarnStash = (1..2).map { YarnSkein(id = it.toLong(), yarnName = "Wool-$it") },
+            )
+        val restored = ProjectBackupSerializer.decode(ProjectBackupSerializer.encode(oversized))
+        assertEquals(500, restored.projects.size)
+        assertEquals(240, restored.projects.first().name.length)
     }
 }

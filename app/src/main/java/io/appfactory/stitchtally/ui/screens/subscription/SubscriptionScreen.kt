@@ -1,11 +1,16 @@
 package io.appfactory.stitchtally.ui.screens.subscription
 
+import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,6 +23,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -39,351 +45,407 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.appfactory.stitchtally.R
 import io.appfactory.stitchtally.platform.AppTier
+import io.appfactory.stitchtally.platform.BillingCatalogState
+import io.appfactory.stitchtally.platform.BillingPlanOption
+import io.appfactory.stitchtally.platform.BillingProductOffer
 import io.appfactory.stitchtally.platform.DistributionInfo
 import io.appfactory.stitchtally.ui.components.ProBadgePill
 import io.appfactory.stitchtally.ui.theme.TabularMetricStyle
 
-private enum class BillingPlanOption(
-    @StringRes val titleRes: Int,
-    val price: String,
-    @StringRes val cadenceRes: Int,
-    @StringRes val badgeRes: Int?,
-) {
-    MONTHLY(R.string.sub_plan_monthly_title, "$2.99", R.string.sub_plan_monthly_cadence, null),
-    YEARLY(R.string.sub_plan_yearly_title, "$19.99", R.string.sub_plan_yearly_cadence, R.string.sub_plan_yearly_badge),
-    LIFETIME(
-        R.string.sub_plan_lifetime_title,
-        "$39.99",
-        R.string.sub_plan_lifetime_cadence,
-        R.string.sub_plan_lifetime_badge,
-    ),
-}
+private const val PLAY_SUBS_BASE_URL = "https://play.google.com/store/account/subscriptions"
+private val FreeBenefits =
+    listOf(
+        R.string.sub_free_b1,
+        R.string.sub_free_b2,
+        R.string.sub_free_b3,
+        R.string.sub_free_b4,
+    )
+private val ProBenefits =
+    listOf(
+        R.string.sub_pro_b1,
+        R.string.sub_pro_b2,
+        R.string.sub_pro_b3,
+        R.string.sub_pro_b4,
+        R.string.sub_pro_b5,
+    )
 
+@Suppress("LongMethod")
 @Composable
 fun SubscriptionScreen(
     tier: AppTier,
     isBillingLive: Boolean,
+    selectedPlan: BillingPlanOption = BillingPlanOption.YEARLY,
+    billingCatalog: BillingCatalogState = BillingCatalogState(),
+    isFossBuild: Boolean = DistributionInfo.IS_FOSS,
+    onSelectPlan: (BillingPlanOption) -> Unit = {},
+    onPurchasePlan: (BillingPlanOption, Activity?) -> Unit = { _, _ -> },
     onTogglePro: (Boolean) -> Unit,
     onRestorePurchases: () -> Unit,
     onOpenPrivacy: () -> Unit,
     onOpenTerms: () -> Unit,
     onBack: () -> Unit,
-    modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    var selectedPlan by rememberSaveable { mutableStateOf(BillingPlanOption.YEARLY) }
-    val isPro = tier == AppTier.PRO
+    val activity = context as? Activity
+    var activePlan by remember(selectedPlan) { mutableStateOf(selectedPlan) }
+    val selectedOffer = billingCatalog.offers[activePlan]
 
-    Surface(color = MaterialTheme.colorScheme.background, modifier = modifier.fillMaxSize()) {
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
             modifier =
-            Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .navigationBarsPadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                Modifier
+                    .fillMaxSize()
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             SubscriptionTopBar(onBack = onBack)
-            CurrentPlanCard(isPro = isPro, isBillingLive = isBillingLive)
-            if (!DistributionInfo.IS_FOSS) {
-                PricingOptionsSection(
-                    selected = selectedPlan,
-                    onSelect = { selectedPlan = it },
+            SubscriptionStatusCard(tier = tier, isBillingLive = isBillingLive, isFossBuild = isFossBuild)
+
+            if (!isFossBuild) {
+                Text(
+                    text = stringResource(R.string.sub_choose_plan),
+                    style = MaterialTheme.typography.titleMedium,
                 )
+                BillingPlanOption.entries.forEach { plan ->
+                    val offer = billingCatalog.offers[plan]
+                    AtelierPlanCard(
+                        plan = plan,
+                        offer = offer,
+                        selected = activePlan == plan,
+                        onSelect = {
+                            activePlan = plan
+                            onSelectPlan(plan)
+                        },
+                    )
+                }
             }
-            FeatureComparisonCard()
-            SubscriptionActionsSection(
-                isPro = isPro,
+
+            PlanBenefitCard(
+                title = stringResource(R.string.sub_free_forever_title),
+                benefits = FreeBenefits,
+                isProCard = false,
+            )
+            PlanBenefitCard(
+                title = stringResource(R.string.sub_pro_unlocked_title),
+                benefits = ProBenefits,
+                isProCard = true,
+            )
+
+            SubscriptionActionSection(
+                tier = tier,
                 isBillingLive = isBillingLive,
-                selectedPlan = selectedPlan,
-                onActivatePreview = { onTogglePro(true) },
+                isFossBuild = isFossBuild,
+                activePlan = activePlan,
+                selectedOffer = selectedOffer,
+                hasPendingPurchase = billingCatalog.hasPendingPurchase,
+                onPrimaryClick = {
+                    if (isBillingLive && !isFossBuild) {
+                        onPurchasePlan(activePlan, activity)
+                    } else {
+                        onTogglePro(true)
+                    }
+                },
                 onSwitchToFree = { onTogglePro(false) },
                 onRestorePurchases = onRestorePurchases,
-                onManagePlaySub = {
-                    val intent =
-                        Intent(
-                            Intent.ACTION_VIEW,
-                            Uri.parse("https://play.google.com/store/account/subscriptions"),
-                        )
-                    runCatching { context.startActivity(intent) }
-                },
+                onManagePlaySub = { openPlaySubscriptionManagement(context) },
             )
-            LegalFooterLinks(onOpenPrivacy = onOpenPrivacy, onOpenTerms = onOpenTerms)
-            Spacer(modifier = Modifier.height(12.dp))
+            SubscriptionLegalFooter(onOpenPrivacy = onOpenPrivacy, onOpenTerms = onOpenTerms)
+            Spacer(modifier = Modifier.height(16.dp))
         }
     }
 }
 
 @Composable
 private fun SubscriptionTopBar(onBack: () -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        IconButton(onClick = onBack, modifier = Modifier.size(48.dp).testTag("btn_subscription_back")) {
-            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.auth_back_cd))
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        IconButton(onClick = onBack, modifier = Modifier.testTag("btn_subscription_back")) {
+            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.cd_back))
         }
         Text(
             text = stringResource(R.string.sub_top_title),
-            style = MaterialTheme.typography.headlineSmall,
-            maxLines = 1,
+            style = MaterialTheme.typography.headlineMedium,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
         )
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun CurrentPlanCard(isPro: Boolean, isBillingLive: Boolean) {
-    val container =
-        if (isPro) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow
-    val contentColor =
-        if (isPro) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface
+private fun SubscriptionStatusCard(
+    tier: AppTier,
+    isBillingLive: Boolean,
+    isFossBuild: Boolean,
+) {
+    val isPro = tier == AppTier.PRO
     Card(
-        colors = CardDefaults.cardColors(containerColor = container),
-        shape = MaterialTheme.shapes.large,
         modifier = Modifier.fillMaxWidth().testTag("card_current_plan"),
+        colors =
+            CardDefaults.cardColors(
+                containerColor =
+                    if (isPro) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer,
+            ),
     ) {
-        Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
                 Text(
                     text = stringResource(if (isPro) R.string.sub_pro_name else R.string.sub_free_name),
                     style = MaterialTheme.typography.titleLarge,
-                    color = contentColor,
                 )
                 ProBadgePill(
-                    stringResource(if (isPro) R.string.sub_badge_active else R.string.sub_badge_free_tier),
+                    label = stringResource(if (isPro) R.string.sub_badge_active else R.string.sub_badge_free_tier),
                 )
             }
             val subtitleRes =
                 when {
                     isPro && isBillingLive -> R.string.sub_subtitle_pro_live
                     isPro -> R.string.sub_subtitle_pro_preview
-                    DistributionInfo.IS_FOSS -> R.string.sub_subtitle_free_foss
+                    isFossBuild -> R.string.sub_subtitle_free_foss
                     else -> R.string.sub_subtitle_free_play
                 }
-            Text(text = stringResource(subtitleRes), style = MaterialTheme.typography.bodySmall, color = contentColor)
+            Text(
+                text = stringResource(subtitleRes),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun PricingOptionsSection(selected: BillingPlanOption, onSelect: (BillingPlanOption) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(R.string.sub_choose_plan), style = MaterialTheme.typography.titleMedium)
-        BillingPlanOption.entries.forEach { option ->
-            val isSelected = option == selected
-            Card(
-                onClick = { onSelect(option) },
-                colors =
-                CardDefaults.cardColors(
-                    containerColor =
-                    if (isSelected) {
-                        MaterialTheme.colorScheme.primaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.surfaceContainerLow
-                    },
-                ),
-                border =
-                if (isSelected) {
-                    BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
-                } else {
-                    BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                },
-                shape = MaterialTheme.shapes.medium,
-                modifier = Modifier.fillMaxWidth().testTag("plan_option_${option.name.lowercase()}"),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    val titleColor =
-                        if (isSelected) {
-                            MaterialTheme.colorScheme.onPrimaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.onSurface
-                        }
-                    val subtitleColor =
-                        if (isSelected) {
-                            MaterialTheme.colorScheme.onPrimaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        }
-                    val priceColor =
-                        if (isSelected) {
-                            MaterialTheme.colorScheme.onPrimaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.primary
-                        }
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Text(
-                                text = stringResource(option.titleRes),
-                                style = MaterialTheme.typography.titleMedium,
-                                color = titleColor,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            option.badgeRes?.let { ProBadgePill(stringResource(it)) }
-                        }
-                        Text(
-                            text = stringResource(option.cadenceRes),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = subtitleColor,
-                        )
-                    }
-                    Text(
-                        text = option.price,
-                        style = TabularMetricStyle,
-                        color = priceColor,
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun FeatureComparisonCard() {
+private fun AtelierPlanCard(
+    plan: BillingPlanOption,
+    offer: BillingProductOffer?,
+    selected: Boolean,
+    onSelect: () -> Unit,
+) {
+    val priceText = offer?.formattedPrice ?: stringResource(plan.priceRes)
+    val cadenceText = formatPlanCadence(plan = plan, offer = offer, priceText = priceText)
     Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        shape = MaterialTheme.shapes.large,
-        modifier = Modifier.fillMaxWidth(),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp)
+                .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
+                .testTag(plan.tag),
+        colors =
+            CardDefaults.cardColors(
+                containerColor =
+                    if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
+            ),
+        border =
+            if (selected) {
+                BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+            } else {
+                BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            },
     ) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(stringResource(R.string.sub_free_forever_title), style = MaterialTheme.typography.titleMedium)
-            FreeFeatureBullet(stringResource(R.string.sub_free_b1))
-            FreeFeatureBullet(stringResource(R.string.sub_free_b2))
-            FreeFeatureBullet(stringResource(R.string.sub_free_b3))
-            FreeFeatureBullet(stringResource(R.string.sub_free_b4))
-            HorizontalDivider()
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Icon(
-                    imageVector = Icons.Rounded.AutoAwesome,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.tertiary,
-                    modifier = Modifier.size(18.dp),
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(plan.titleRes),
+                        style = MaterialTheme.typography.titleMedium,
+                        color =
+                            if (selected) {
+                                MaterialTheme.colorScheme.onPrimaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.onSurface
+                            },
+                    )
+                    plan.badgeRes?.let { badgeRes ->
+                        ProBadgePill(label = stringResource(badgeRes))
+                    }
+                }
+                Text(
+                    text = priceText,
+                    style = TabularMetricStyle.copy(fontWeight = FontWeight.Bold),
+                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                 )
-                Text(stringResource(R.string.sub_pro_unlocked_title), style = MaterialTheme.typography.titleMedium)
             }
-            ProFeatureBullet(stringResource(R.string.sub_pro_b1))
-            ProFeatureBullet(stringResource(R.string.sub_pro_b2))
-            ProFeatureBullet(stringResource(R.string.sub_pro_b3))
-            ProFeatureBullet(stringResource(R.string.sub_pro_b4))
-            ProFeatureBullet(stringResource(R.string.sub_pro_b5))
+            Text(
+                text = cadenceText,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
 
 @Composable
-private fun FreeFeatureBullet(text: String) {
-    FeatureRow(text = text, tint = MaterialTheme.colorScheme.secondary)
+private fun formatPlanCadence(
+    plan: BillingPlanOption,
+    offer: BillingProductOffer?,
+    priceText: String,
+): String {
+    val introPrice = offer?.introFormattedPrice
+    val introIso = offer?.introPeriodIso
+    if (plan.isSubscription && !introPrice.isNullOrBlank()) {
+        val cycleShort =
+            stringResource(
+                if (plan == BillingPlanOption.MONTHLY) R.string.cycle_short_monthly else R.string.cycle_short_yearly,
+            )
+        val periodLabel = introIso?.let { formatIsoPeriod(it) } ?: "7d"
+        return stringResource(R.string.plan_intro_then_cycle, introPrice, periodLabel, priceText, cycleShort)
+    }
+    return stringResource(plan.cadenceRes)
 }
 
 @Composable
-private fun ProFeatureBullet(text: String) {
-    FeatureRow(text = text, tint = MaterialTheme.colorScheme.primary)
+private fun PlanBenefitCard(
+    title: String,
+    benefits: List<Int>,
+    isProCard: Boolean,
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ProBadgePill(label = stringResource(if (isProCard) R.string.sub_badge_pro else R.string.sub_badge_free))
+                Text(text = title, style = MaterialTheme.typography.titleMedium)
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            benefits.forEach { resId ->
+                BenefitBullet(textRes = resId)
+            }
+        }
+    }
 }
 
 @Composable
-private fun FeatureRow(text: String, tint: androidx.compose.ui.graphics.Color) {
-    Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+private fun BenefitBullet(
+    @StringRes textRes: Int,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
         Icon(
             imageVector = Icons.Rounded.CheckCircle,
             contentDescription = null,
-            tint = tint,
-            modifier = Modifier.padding(top = 2.dp).size(16.dp),
+            modifier = Modifier.padding(top = 2.dp).size(18.dp),
+            tint = MaterialTheme.colorScheme.secondary,
         )
-        Text(text = text, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+        Text(
+            text = stringResource(textRes),
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 
 @Composable
-private fun SubscriptionActionsSection(
-    isPro: Boolean,
+private fun SubscriptionActionSection(
+    tier: AppTier,
     isBillingLive: Boolean,
-    selectedPlan: BillingPlanOption,
-    onActivatePreview: () -> Unit,
+    isFossBuild: Boolean,
+    activePlan: BillingPlanOption,
+    selectedOffer: BillingProductOffer?,
+    hasPendingPurchase: Boolean,
+    onPrimaryClick: () -> Unit,
     onSwitchToFree: () -> Unit,
     onRestorePurchases: () -> Unit,
     onManagePlaySub: () -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (!isPro) {
-            Button(
-                onClick = onActivatePreview,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp).testTag("btn_subscription_upgrade"),
-            ) {
-                val selectedTitle = stringResource(selectedPlan.titleRes)
-                val cta =
-                    when {
-                        isBillingLive ->
-                            stringResource(R.string.sub_cta_upgrade_live, selectedTitle, selectedPlan.price)
-                        DistributionInfo.IS_FOSS -> stringResource(R.string.sub_cta_unlock_foss)
-                        else -> stringResource(R.string.sub_cta_unlock_preview, selectedTitle)
-                    }
-                Text(cta, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+    val planTitle = stringResource(activePlan.titleRes)
+    val priceText = selectedOffer?.formattedPrice ?: stringResource(activePlan.priceRes)
+    if (tier == AppTier.FREE) {
+        val ctaLabel =
+            when {
+                isBillingLive && !isFossBuild && selectedOffer?.hasIntroOffer == true ->
+                    stringResource(
+                        R.string.cta_start_intro_7d,
+                        selectedOffer.introFormattedPrice.orEmpty(),
+                        priceText,
+                        stringResource(
+                            if (activePlan == BillingPlanOption.MONTHLY) {
+                                R.string.cycle_short_monthly
+                            } else {
+                                R.string.cycle_short_yearly
+                            },
+                        ),
+                    )
+                isBillingLive && !isFossBuild ->
+                    stringResource(R.string.sub_cta_upgrade_live, planTitle, priceText)
+                isFossBuild -> stringResource(R.string.sub_cta_unlock_foss)
+                else -> stringResource(R.string.sub_cta_unlock_preview, planTitle)
             }
-            if (!isBillingLive && !DistributionInfo.IS_FOSS) {
-                Text(
-                    text = stringResource(R.string.sub_preview_note),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        } else {
-            OutlinedButton(
-                onClick = onSwitchToFree,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("btn_subscription_downgrade"),
-            ) {
-                Text(
-                    stringResource(R.string.sub_switch_free),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center,
-                )
-            }
+        Button(
+            onClick = onPrimaryClick,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("btn_subscription_upgrade"),
+        ) {
+            Icon(Icons.Rounded.AutoAwesome, contentDescription = null)
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(text = ctaLabel, textAlign = TextAlign.Center)
         }
+        PlanRenewalNotice(
+            isFossBuild = isFossBuild,
+            isBillingLive = isBillingLive,
+            activePlan = activePlan,
+            selectedOffer = selectedOffer,
+            hasPendingPurchase = hasPendingPurchase,
+        )
+    } else if (!isBillingLive || isFossBuild) {
+        OutlinedButton(
+            onClick = onSwitchToFree,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("btn_subscription_downgrade"),
+        ) {
+            Text(text = stringResource(R.string.sub_switch_free), textAlign = TextAlign.Center)
+        }
+    }
 
-        if (!DistributionInfo.IS_FOSS) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                OutlinedButton(
-                    onClick = onRestorePurchases,
-                    modifier = Modifier.weight(1f).testTag("btn_restore_purchases"),
-                ) {
-                    Icon(Icons.Rounded.Restore, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(stringResource(R.string.action_restore), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
+    if (!isFossBuild) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            OutlinedButton(
+                onClick = onRestorePurchases,
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("btn_restore_purchases"),
+            ) {
+                Icon(Icons.Rounded.Restore, contentDescription = null)
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(text = stringResource(R.string.btn_restore), textAlign = TextAlign.Center)
+            }
+            if (tier == AppTier.PRO) {
                 OutlinedButton(
                     onClick = onManagePlaySub,
-                    modifier = Modifier.weight(1f).testTag("btn_manage_subscription"),
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("btn_manage_subscription"),
                 ) {
-                    Icon(
-                        Icons.AutoMirrored.Rounded.OpenInNew,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                    )
+                    Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null)
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text(stringResource(R.string.sub_manage_sub), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(text = stringResource(R.string.sub_manage_sub), textAlign = TextAlign.Center)
                 }
             }
         }
@@ -391,18 +453,105 @@ private fun SubscriptionActionsSection(
 }
 
 @Composable
-private fun LegalFooterLinks(onOpenPrivacy: () -> Unit, onOpenTerms: () -> Unit) {
-    Row(
+private fun PlanRenewalNotice(
+    isFossBuild: Boolean,
+    isBillingLive: Boolean,
+    activePlan: BillingPlanOption,
+    selectedOffer: BillingProductOffer?,
+    hasPendingPurchase: Boolean,
+) {
+    val text =
+        when {
+            hasPendingPurchase -> stringResource(R.string.sub_pending_notice)
+            isFossBuild || !isBillingLive -> stringResource(R.string.sub_preview_note)
+            !activePlan.isSubscription -> null
+            selectedOffer?.hasIntroOffer == true -> {
+                val period = selectedOffer.introPeriodIso?.let { formatIsoPeriod(it) } ?: "7 days"
+                val price = selectedOffer.formattedPrice
+                stringResource(
+                    R.string.sub_disclosure_renewal,
+                    selectedOffer.introFormattedPrice.orEmpty(),
+                    period,
+                    price,
+                    stringResource(
+                        if (activePlan == BillingPlanOption.MONTHLY) {
+                            R.string.cycle_short_monthly
+                        } else {
+                            R.string.cycle_short_yearly
+                        },
+                    ),
+                )
+            }
+            else -> {
+                val price = selectedOffer?.formattedPrice ?: stringResource(activePlan.priceRes)
+                stringResource(
+                    R.string.sub_disclosure_renewal_standard,
+                    price,
+                    stringResource(
+                        if (activePlan == BillingPlanOption.MONTHLY) {
+                            R.string.cycle_short_monthly
+                        } else {
+                            R.string.cycle_short_yearly
+                        },
+                    ),
+                )
+            }
+        }
+    if (text != null) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SubscriptionLegalFooter(
+    onOpenPrivacy: () -> Unit,
+    onOpenTerms: () -> Unit,
+) {
+    FlowRow(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         TextButton(onClick = onOpenPrivacy, modifier = Modifier.testTag("btn_sub_privacy")) {
-            Text(stringResource(R.string.sub_privacy_policy), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(stringResource(R.string.sub_privacy_policy))
         }
-        Text("·", color = MaterialTheme.colorScheme.outline)
         TextButton(onClick = onOpenTerms, modifier = Modifier.testTag("btn_sub_terms")) {
-            Text(stringResource(R.string.sub_terms_of_service), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(stringResource(R.string.sub_terms_of_service))
+        }
+    }
+}
+
+private fun formatIsoPeriod(iso: String): String =
+    when (iso.uppercase()) {
+        "P7D", "P1W" -> "7 days"
+        "P1M" -> "1 month"
+        "P1Y" -> "1 year"
+        else -> iso
+    }
+
+private fun openPlaySubscriptionManagement(context: Context) {
+    val deepLink =
+        "$PLAY_SUBS_BASE_URL?sku=${BillingPlanOption.MONTHLY.id}&package=${context.packageName}"
+    val intent =
+        Intent(Intent.ACTION_VIEW, Uri.parse(deepLink)).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+    try {
+        context.startActivity(intent)
+    } catch (_: ActivityNotFoundException) {
+        runCatching {
+            context.startActivity(
+                Intent(Intent.ACTION_VIEW, Uri.parse(PLAY_SUBS_BASE_URL)).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                },
+            )
         }
     }
 }

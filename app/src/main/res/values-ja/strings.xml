@@ -444,4 +444,11 @@
     <string name="ai_yarnsub_tip_needle">推奨の針・かぎ針サイズ目安：%1$s。</string>
     <string name="ai_yarnsub_headline">%1$s — %2$d玉購入</string>
     <string name="ai_yarnsub_plain">編み図では %2$s が %1$d m 必要です。10%%の予備（%3$d m）を含め、%5$s（%6$d m/玉）を %4$d 玉ご用意ください。%7$s</string>
+    <string name="cta_start_intro_7d">7日間 %1$s で開始</string>
+    <string name="plan_intro_then_cycle">7日間 %1$s、その後 %2$s</string>
+    <string name="sub_disclosure_renewal">最初の7日間は %1$s、その後 %2$s。Google Play で解約しない限り自動更新されます。</string>
+    <string name="sub_disclosure_renewal_standard">料金は %1$s です。Google Play で解約しない限り自動更新されます。</string>
+    <string name="sub_pending_notice">Google Play の購入を確認中です。完了すると Pro が自動的に有効になります。</string>
+    <string name="cycle_short_monthly">/月</string>
+    <string name="cycle_short_yearly">/年</string>
 </resources>
