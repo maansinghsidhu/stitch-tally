@@ -212,14 +212,15 @@ private fun SubscriptionStatusCard(
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
-                itemVerticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     text = stringResource(if (isPro) R.string.sub_pro_name else R.string.sub_free_name),
                     style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.align(Alignment.CenterVertically),
                 )
                 ProBadgePill(
                     label = stringResource(if (isPro) R.string.sub_badge_active else R.string.sub_badge_free_tier),
+                    modifier = Modifier.align(Alignment.CenterVertically),
                 )
             }
             val subtitleRes =
@@ -280,7 +281,6 @@ private fun AtelierPlanCard(
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
-                    itemVerticalAlignment = Alignment.CenterVertically,
                 ) {
                     val titleColor =
                         if (selected) {
@@ -292,9 +292,13 @@ private fun AtelierPlanCard(
                         text = stringResource(plan.titleRes),
                         style = MaterialTheme.typography.titleMedium,
                         color = titleColor,
+                        modifier = Modifier.align(Alignment.CenterVertically),
                     )
                     plan.badgeRes?.let { badgeRes ->
-                        ProBadgePill(label = stringResource(badgeRes))
+                        ProBadgePill(
+                            label = stringResource(badgeRes),
+                            modifier = Modifier.align(Alignment.CenterVertically),
+                        )
                     }
                 }
                 Text(
