@@ -1,7 +1,6 @@
 package io.appfactory.stitchtally.ui.screens.settings
 
 import android.app.Activity
-import android.app.Activity
 import android.content.Context
 import android.net.Uri
 import androidx.annotation.StringRes
@@ -119,6 +118,13 @@ data class AuthUiFlags(
     val pendingReauthMethod: AuthMethod? = null,
     val authCompletedEvent: Int = 0,
 )
+
+sealed interface BillingUiAction {
+    data class SelectPlan(val plan: BillingPlanOption) : BillingUiAction
+    data class PurchasePlan(val plan: BillingPlanOption, val activity: Activity? = null) : BillingUiAction
+    data class ToggleProPreview(val enabled: Boolean) : BillingUiAction
+    data object RefreshEntitlements : BillingUiAction
+}
 
 data class AtelierSettingsUiState(
     val projects: List<CounterProject> = emptyList(),
@@ -258,45 +264,29 @@ class AtelierSettingsViewModel(
         }
     }
 
-    fun selectBillingPlan(plan: BillingPlanOption) {
+    fun onBillingAction(action: BillingUiAction) {
         viewModelScope.launch {
-            entitlementRepository.selectPlan(plan)
-        }
-    }
-
-    fun purchaseOrPreviewPlan(
-        plan: BillingPlanOption,
-        activity: Activity? = null,
-    ) {
-        viewModelScope.launch {
-            entitlementRepository.selectPlan(plan)
-            val result = entitlementRepository.purchaseOrPreviewUpgrade(plan, activity)
-            val unlockedTier = result.getOrNull()
-            statusMessage.value =
-                when {
-                    result.isFailure -> result.exceptionOrNull()?.localizedMessage
-                    unlockedTier == AppTier.PRO ->
-                        localizedString(R.string.status_pro_unlocked) ?: "StitchTally Pro unlocked"
-                    else -> localizedString(R.string.sub_pending_notice)
+            when (action) {
+                is BillingUiAction.SelectPlan -> entitlementRepository.selectPlan(action.plan)
+                is BillingUiAction.RefreshEntitlements -> entitlementRepository.refreshEntitlements()
+                is BillingUiAction.ToggleProPreview -> {
+                    entitlementRepository.setPreviewTier(if (action.enabled) AppTier.PRO else AppTier.FREE)
+                    val resId =
+                        if (action.enabled) R.string.status_pro_unlocked else R.string.status_switched_free
+                    statusMessage.value = localizedString(resId)
                 }
-        }
-    }
-
-    fun refreshEntitlements() {
-        viewModelScope.launch {
-            entitlementRepository.refreshEntitlements()
-        }
-    }
-
-    fun setProPreviewEnabled(enabled: Boolean) {
-        viewModelScope.launch {
-            entitlementRepository.setPreviewTier(if (enabled) AppTier.PRO else AppTier.FREE)
-            statusMessage.value =
-                if (enabled) {
-                    localizedString(R.string.status_pro_unlocked) ?: "StitchTally Pro unlocked"
-                } else {
-                    localizedString(R.string.status_switched_free) ?: "Switched to StitchTally Free"
+                is BillingUiAction.PurchasePlan -> {
+                    entitlementRepository.selectPlan(action.plan)
+                    val res = entitlementRepository.purchaseOrPreviewUpgrade(action.plan, action.activity)
+                    val tier = res.getOrNull()
+                    statusMessage.value =
+                        when {
+                            res.isFailure -> res.exceptionOrNull()?.localizedMessage
+                            tier == AppTier.PRO -> localizedString(R.string.status_pro_unlocked)
+                            else -> localizedString(R.string.sub_pending_notice)
+                        }
                 }
+            }
         }
     }
 

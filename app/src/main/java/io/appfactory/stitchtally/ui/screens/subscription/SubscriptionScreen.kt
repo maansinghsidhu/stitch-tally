@@ -176,7 +176,7 @@ fun SubscriptionScreen(
 private fun SubscriptionTopBar(onBack: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
         IconButton(onClick = onBack, modifier = Modifier.testTag("btn_subscription_back")) {
-            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.cd_back))
+            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.auth_back_cd))
         }
         Text(
             text = stringResource(R.string.sub_top_title),
@@ -201,7 +201,11 @@ private fun SubscriptionStatusCard(
         colors =
             CardDefaults.cardColors(
                 containerColor =
-                    if (isPro) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer,
+                    if (isPro) {
+                        MaterialTheme.colorScheme.secondaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainer
+                    },
             ),
     ) {
         Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -254,7 +258,11 @@ private fun AtelierPlanCard(
         colors =
             CardDefaults.cardColors(
                 containerColor =
-                    if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
+                    if (selected) {
+                        MaterialTheme.colorScheme.primaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainer
+                    },
             ),
         border =
             if (selected) {
@@ -381,29 +389,8 @@ private fun SubscriptionActionSection(
     onRestorePurchases: () -> Unit,
     onManagePlaySub: () -> Unit,
 ) {
-    val planTitle = stringResource(activePlan.titleRes)
-    val priceText = selectedOffer?.formattedPrice ?: stringResource(activePlan.priceRes)
     if (tier == AppTier.FREE) {
-        val ctaLabel =
-            when {
-                isBillingLive && !isFossBuild && selectedOffer?.hasIntroOffer == true ->
-                    stringResource(
-                        R.string.cta_start_intro_7d,
-                        selectedOffer.introFormattedPrice.orEmpty(),
-                        priceText,
-                        stringResource(
-                            if (activePlan == BillingPlanOption.MONTHLY) {
-                                R.string.cycle_short_monthly
-                            } else {
-                                R.string.cycle_short_yearly
-                            },
-                        ),
-                    )
-                isBillingLive && !isFossBuild ->
-                    stringResource(R.string.sub_cta_upgrade_live, planTitle, priceText)
-                isFossBuild -> stringResource(R.string.sub_cta_unlock_foss)
-                else -> stringResource(R.string.sub_cta_unlock_preview, planTitle)
-            }
+        val ctaLabel = resolveUpgradeCtaLabel(isBillingLive, isFossBuild, activePlan, selectedOffer)
         Button(
             onClick = onPrimaryClick,
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("btn_subscription_upgrade"),
@@ -429,24 +416,64 @@ private fun SubscriptionActionSection(
     }
 
     if (!isFossBuild) {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        SubscriptionPlayActionRow(
+            showManageSub = tier == AppTier.PRO,
+            onRestorePurchases = onRestorePurchases,
+            onManagePlaySub = onManagePlaySub,
+        )
+    }
+}
+
+@Composable
+private fun resolveUpgradeCtaLabel(
+    isBillingLive: Boolean,
+    isFossBuild: Boolean,
+    activePlan: BillingPlanOption,
+    selectedOffer: BillingProductOffer?,
+): String {
+    val planTitle = stringResource(activePlan.titleRes)
+    val priceText = selectedOffer?.formattedPrice ?: stringResource(activePlan.priceRes)
+    return when {
+        isBillingLive && !isFossBuild && selectedOffer?.hasIntroOffer == true -> {
+            val cycleShort =
+                stringResource(
+                    if (activePlan == BillingPlanOption.MONTHLY) {
+                        R.string.cycle_short_monthly
+                    } else {
+                        R.string.cycle_short_yearly
+                    },
+                )
+            stringResource(R.string.cta_start_intro_7d, selectedOffer.introFormattedPrice.orEmpty(), priceText, cycleShort)
+        }
+        isBillingLive && !isFossBuild -> stringResource(R.string.sub_cta_upgrade_live, planTitle, priceText)
+        isFossBuild -> stringResource(R.string.sub_cta_unlock_foss)
+        else -> stringResource(R.string.sub_cta_unlock_preview, planTitle)
+    }
+}
+
+@Composable
+private fun SubscriptionPlayActionRow(
+    showManageSub: Boolean,
+    onRestorePurchases: () -> Unit,
+    onManagePlaySub: () -> Unit,
+) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedButton(
+            onClick = onRestorePurchases,
+            modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("btn_restore_purchases"),
+        ) {
+            Icon(Icons.Rounded.Restore, contentDescription = null)
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(text = stringResource(R.string.action_restore), textAlign = TextAlign.Center)
+        }
+        if (showManageSub) {
             OutlinedButton(
-                onClick = onRestorePurchases,
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("btn_restore_purchases"),
+                onClick = onManagePlaySub,
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("btn_manage_subscription"),
             ) {
-                Icon(Icons.Rounded.Restore, contentDescription = null)
+                Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null)
                 Spacer(modifier = Modifier.width(6.dp))
-                Text(text = stringResource(R.string.btn_restore), textAlign = TextAlign.Center)
-            }
-            if (tier == AppTier.PRO) {
-                OutlinedButton(
-                    onClick = onManagePlaySub,
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("btn_manage_subscription"),
-                ) {
-                    Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null)
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(text = stringResource(R.string.sub_manage_sub), textAlign = TextAlign.Center)
-                }
+                Text(text = stringResource(R.string.sub_manage_sub), textAlign = TextAlign.Center)
             }
         }
     }

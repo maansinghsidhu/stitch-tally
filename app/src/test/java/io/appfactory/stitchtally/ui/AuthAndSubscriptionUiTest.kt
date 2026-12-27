@@ -17,8 +17,8 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.unit.Density
 import io.appfactory.stitchtally.domain.engine.ProjectBackupSerializer
+import io.appfactory.stitchtally.domain.engine.StitchTallyBackupPayload
 import io.appfactory.stitchtally.domain.model.CounterProject
-import io.appfactory.stitchtally.domain.model.ProjectBackupPayload
 import io.appfactory.stitchtally.domain.model.YarnSkein
 import io.appfactory.stitchtally.platform.AppTier
 import io.appfactory.stitchtally.platform.BillingCatalogState
@@ -316,17 +316,24 @@ class AuthAndSubscriptionUiTest {
         assertEquals(BillingPlanOption.MONTHLY, purchasedPlan)
         assertEquals(0, composeRule.onAllNodesWithTag("btn_manage_subscription").fetchSemanticsNodes().size)
 
-        val oversized =
-            ProjectBackupPayload(
-                version = 1,
-                projects =
-                    (1..505).map {
-                        CounterProject(id = it.toLong(), name = "P$it-" + "X".repeat(260), primaryCount = it)
-                    },
-                yarnStash = (1..2).map { YarnSkein(id = it.toLong(), yarnName = "Wool-$it") },
+        val oversizedProjects =
+            StitchTallyBackupPayload(
+                exportedAtEpochMs = 1L,
+                projects = (1..505).map { CounterProject(id = it.toLong(), title = "P$it") },
+                linkedCounters = emptyList(),
+                milestones = emptyList(),
+                yarnStash = emptyList(),
             )
-        val restored = ProjectBackupSerializer.decode(ProjectBackupSerializer.encode(oversized))
-        assertEquals(500, restored.projects.size)
-        assertEquals(240, restored.projects.first().name.length)
+        assertTrue(ProjectBackupSerializer.decodeBackup(ProjectBackupSerializer.encodeBackup(oversizedProjects)).isFailure)
+
+        val oversizedLabel =
+            StitchTallyBackupPayload(
+                exportedAtEpochMs = 1L,
+                projects = listOf(CounterProject(id = 1L, title = "X".repeat(260))),
+                linkedCounters = emptyList(),
+                milestones = emptyList(),
+                yarnStash = (1..2).map { YarnSkein(id = it.toLong(), brandName = "Wool-$it", colorway = "Natural") },
+            )
+        assertTrue(ProjectBackupSerializer.decodeBackup(ProjectBackupSerializer.encodeBackup(oversizedLabel)).isFailure)
     }
 }

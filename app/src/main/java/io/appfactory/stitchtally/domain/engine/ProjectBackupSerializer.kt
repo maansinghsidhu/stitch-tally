@@ -50,10 +50,13 @@ object ProjectBackupSerializer {
         require(payload.linkedCounters.size <= MAX_COUNTERS) { "Too many counters in backup" }
         require(payload.milestones.size <= MAX_MILESTONES) { "Too many milestones in backup" }
         require(payload.yarnStash.size <= MAX_YARN_SKEINS) { "Too many yarn skeins in backup" }
+        validateProjectsAndCounters(payload)
+        validateMilestonesAndYarn(payload)
+    }
+
+    private fun validateProjectsAndCounters(payload: StitchTallyBackupPayload) {
         payload.projects.forEach { project ->
-            require(project.title.isNotBlank() && project.title.length <= MAX_LABEL_LEN) {
-                "Project title is invalid"
-            }
+            require(project.title.isNotBlank() && project.title.length <= MAX_LABEL_LEN) { "Project title is invalid" }
             require(project.currentRow >= 0 && project.targetRows >= 0 && project.currentStitches >= 0) {
                 "Project counts must be non-negative"
             }
@@ -70,10 +73,11 @@ object ProjectBackupSerializer {
                 "Linked counter repeat length and step must be positive"
             }
         }
+    }
+
+    private fun validateMilestonesAndYarn(payload: StitchTallyBackupPayload) {
         payload.milestones.forEach { note ->
-            require(note.title.isNotBlank() && note.title.length <= MAX_LABEL_LEN) {
-                "Milestone title is invalid"
-            }
+            require(note.title.isNotBlank() && note.title.length <= MAX_LABEL_LEN) { "Milestone title is invalid" }
             require(note.triggerRow >= 0) { "Milestone trigger row must be non-negative" }
         }
         payload.yarnStash.forEach { skein ->

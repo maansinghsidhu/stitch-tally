@@ -45,6 +45,7 @@ import io.appfactory.stitchtally.ui.screens.counter.CounterViewModel
 import io.appfactory.stitchtally.ui.screens.settings.AtelierSettingsUiState
 import io.appfactory.stitchtally.ui.screens.settings.AtelierSettingsViewModel
 import io.appfactory.stitchtally.ui.screens.settings.AuthAction
+import io.appfactory.stitchtally.ui.screens.settings.BillingUiAction
 import io.appfactory.stitchtally.ui.screens.settings.DataExportAction
 import io.appfactory.stitchtally.ui.screens.settings.LegalDocumentDialog
 import io.appfactory.stitchtally.ui.screens.settings.LegalDocumentType
@@ -93,23 +94,7 @@ fun AppRoot(
         modalRoute = AtelierModalRoute.NONE
     }
 
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner, settingsVm) {
-        val observer =
-            LifecycleEventObserver { _, event ->
-                if (event == Lifecycle.Event.ON_RESUME) {
-                    settingsVm.refreshEntitlements()
-                }
-            }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
-
-    LaunchedEffect(modalRoute) {
-        if (modalRoute == AtelierModalRoute.SUBSCRIPTION) {
-            settingsVm.refreshEntitlements()
-        }
-    }
+    EntitlementRefreshEffect(modalRoute = modalRoute, settingsVm = settingsVm)
 
     AppRootSideEffects(
         requestedTab = requestedTab,
@@ -226,9 +211,11 @@ private fun AppRootScaffold(
                         isBillingLive = settingsState.isBillingLive,
                         selectedPlan = settingsState.selectedPlan,
                         billingCatalog = settingsState.billingCatalog,
-                        onSelectPlan = settingsVm::selectBillingPlan,
-                        onPurchasePlan = settingsVm::purchaseOrPreviewPlan,
-                        onTogglePro = settingsVm::setProPreviewEnabled,
+                        onSelectPlan = { settingsVm.onBillingAction(BillingUiAction.SelectPlan(it)) },
+                        onPurchasePlan = { plan, activity ->
+                            settingsVm.onBillingAction(BillingUiAction.PurchasePlan(plan, activity))
+                        },
+                        onTogglePro = { settingsVm.onBillingAction(BillingUiAction.ToggleProPreview(it)) },
                         onRestorePurchases = settingsVm::restorePurchases,
                         onOpenPrivacy = { onSetLegalDoc(LegalDocumentType.PRIVACY_POLICY) },
                         onOpenTerms = { onSetLegalDoc(LegalDocumentType.TERMS_OF_SERVICE) },
@@ -242,6 +229,29 @@ private fun AppRootScaffold(
                 onDismiss = { onSetLegalDoc(null) },
                 onShowStatus = settingsVm::updateStatusMessage,
             )
+        }
+    }
+}
+
+@Composable
+private fun EntitlementRefreshEffect(
+    modalRoute: AtelierModalRoute,
+    settingsVm: AtelierSettingsViewModel,
+) {
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, settingsVm) {
+        val observer =
+            LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_RESUME) {
+                    settingsVm.onBillingAction(BillingUiAction.RefreshEntitlements)
+                }
+            }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    LaunchedEffect(modalRoute) {
+        if (modalRoute == AtelierModalRoute.SUBSCRIPTION) {
+            settingsVm.onBillingAction(BillingUiAction.RefreshEntitlements)
         }
     }
 }
@@ -378,7 +388,7 @@ private fun StitchDestinationHost(
         StitchDestination.SETTINGS ->
             SettingsScreen(
                 state = settingsState,
-                onToggleProPreview = settingsVm::setProPreviewEnabled,
+                onToggleProPreview = { settingsVm.onBillingAction(BillingUiAction.ToggleProPreview(it)) },
                 onPreferenceAction = settingsVm::updatePreference,
                 onAuthAction = settingsVm::handleAuthAction,
                 onOpenAuth = onOpenAuth,
