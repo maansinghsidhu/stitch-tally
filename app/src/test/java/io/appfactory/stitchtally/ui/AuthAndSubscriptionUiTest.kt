@@ -324,7 +324,8 @@ class AuthAndSubscriptionUiTest {
                 milestones = emptyList(),
                 yarnStash = emptyList(),
             )
-        assertTrue(ProjectBackupSerializer.decodeBackup(ProjectBackupSerializer.encodeBackup(oversizedProjects)).isFailure)
+        val encodedOversizedProjects = ProjectBackupSerializer.encodeBackup(oversizedProjects)
+        assertTrue(ProjectBackupSerializer.decodeBackup(encodedOversizedProjects).isFailure)
 
         val oversizedLabel =
             StitchTallyBackupPayload(
@@ -334,6 +335,7 @@ class AuthAndSubscriptionUiTest {
                 milestones = emptyList(),
                 yarnStash = (1..2).map { YarnSkein(id = it.toLong(), brandName = "Wool-$it", colorway = "Natural") },
             )
-        assertTrue(ProjectBackupSerializer.decodeBackup(ProjectBackupSerializer.encodeBackup(oversizedLabel)).isFailure)
+        val encodedOversizedLabel = ProjectBackupSerializer.encodeBackup(oversizedLabel)
+        assertTrue(ProjectBackupSerializer.decodeBackup(encodedOversizedLabel).isFailure)
     }
 }

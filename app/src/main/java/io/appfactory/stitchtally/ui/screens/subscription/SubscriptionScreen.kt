@@ -443,7 +443,12 @@ private fun resolveUpgradeCtaLabel(
                         R.string.cycle_short_yearly
                     },
                 )
-            stringResource(R.string.cta_start_intro_7d, selectedOffer.introFormattedPrice.orEmpty(), priceText, cycleShort)
+            stringResource(
+                R.string.cta_start_intro_7d,
+                selectedOffer.introFormattedPrice.orEmpty(),
+                priceText,
+                cycleShort,
+            )
         }
         isBillingLive && !isFossBuild -> stringResource(R.string.sub_cta_upgrade_live, planTitle, priceText)
         isFossBuild -> stringResource(R.string.sub_cta_unlock_foss)
