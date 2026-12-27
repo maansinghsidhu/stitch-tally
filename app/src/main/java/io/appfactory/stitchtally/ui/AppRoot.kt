@@ -96,14 +96,16 @@ fun AppRoot(
 
     EntitlementRefreshEffect(modalRoute = modalRoute, settingsVm = settingsVm)
 
+    val volumeControlsActive =
+        settingsState.preferences.volumeKeyCounting &&
+            currentDestination == StitchDestination.COUNTER &&
+            modalRoute == AtelierModalRoute.NONE
+
     AppRootSideEffects(
         requestedTab = requestedTab,
         requestedTabEventId = requestedTabEventId,
         darkTheme = darkTheme,
-        volumeControlsActive =
-        settingsState.preferences.volumeKeyCounting &&
-            currentDestination == StitchDestination.COUNTER &&
-            modalRoute == AtelierModalRoute.NONE,
+        volumeControlsActive = volumeControlsActive,
         volumeEnabled = settingsState.preferences.volumeKeyCounting,
         counterState = counterState,
         settingsState = settingsState,
@@ -175,7 +177,13 @@ private fun AppRootScaffold(
             },
         ) { innerPadding ->
             when (modalRoute) {
-                AtelierModalRoute.NONE ->
+                AtelierModalRoute.NONE -> {
+                    val hostModifier =
+                        Modifier
+                            .fillMaxSize()
+                            .padding(innerPadding)
+                            .consumeWindowInsets(innerPadding)
+                            .imePadding()
                     StitchDestinationHost(
                         destination = currentDestination,
                         counterState = counterState,
@@ -191,13 +199,9 @@ private fun AppRootScaffold(
                         onOpenSubscription = { onSetModalRoute(AtelierModalRoute.SUBSCRIPTION) },
                         onOpenLegal = onSetLegalDoc,
                         onShowStatus = settingsVm::updateStatusMessage,
-                        modifier =
-                            Modifier
-                                .fillMaxSize()
-                                .padding(innerPadding)
-                                .consumeWindowInsets(innerPadding)
-                                .imePadding(),
+                        modifier = hostModifier,
                     )
+                }
                 AtelierModalRoute.AUTH, AtelierModalRoute.SUBSCRIPTION ->
                     AtelierModalOverlay(
                         modalRoute = modalRoute,

@@ -104,15 +104,17 @@ fun SubscriptionScreen(
     var activePlan by remember(selectedPlan) { mutableStateOf(selectedPlan) }
     val selectedOffer = billingCatalog.offers[activePlan]
 
+    val columnModifier =
+        Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 12.dp)
+
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .statusBarsPadding()
-                    .navigationBarsPadding()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp, vertical = 12.dp),
+            modifier = columnModifier,
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             SubscriptionTopBar(onBack = onBack)
@@ -196,17 +198,15 @@ private fun SubscriptionStatusCard(
     isFossBuild: Boolean,
 ) {
     val isPro = tier == AppTier.PRO
+    val containerColor =
+        if (isPro) {
+            MaterialTheme.colorScheme.secondaryContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceContainer
+        }
     Card(
         modifier = Modifier.fillMaxWidth().testTag("card_current_plan"),
-        colors =
-            CardDefaults.cardColors(
-                containerColor =
-                    if (isPro) {
-                        MaterialTheme.colorScheme.secondaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.surfaceContainer
-                    },
-            ),
+        colors = CardDefaults.cardColors(containerColor = containerColor),
     ) {
         Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             FlowRow(
@@ -248,28 +248,28 @@ private fun AtelierPlanCard(
 ) {
     val priceText = offer?.formattedPrice ?: stringResource(plan.priceRes)
     val cadenceText = formatPlanCadence(plan = plan, offer = offer, priceText = priceText)
+    val cardModifier =
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
+            .testTag(plan.tag)
+    val containerColor =
+        if (selected) {
+            MaterialTheme.colorScheme.primaryContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceContainer
+        }
+    val cardBorder =
+        if (selected) {
+            BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+        } else {
+            BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        }
     Card(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = 56.dp)
-                .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
-                .testTag(plan.tag),
-        colors =
-            CardDefaults.cardColors(
-                containerColor =
-                    if (selected) {
-                        MaterialTheme.colorScheme.primaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.surfaceContainer
-                    },
-            ),
-        border =
-            if (selected) {
-                BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
-            } else {
-                BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-            },
+        modifier = cardModifier,
+        colors = CardDefaults.cardColors(containerColor = containerColor),
+        border = cardBorder,
     ) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             FlowRow(
@@ -282,15 +282,16 @@ private fun AtelierPlanCard(
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                     itemVerticalAlignment = Alignment.CenterVertically,
                 ) {
+                    val titleColor =
+                        if (selected) {
+                            MaterialTheme.colorScheme.onPrimaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        }
                     Text(
                         text = stringResource(plan.titleRes),
                         style = MaterialTheme.typography.titleMedium,
-                        color =
-                            if (selected) {
-                                MaterialTheme.colorScheme.onPrimaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.onSurface
-                            },
+                        color = titleColor,
                     )
                     plan.badgeRes?.let { badgeRes ->
                         ProBadgePill(label = stringResource(badgeRes))
