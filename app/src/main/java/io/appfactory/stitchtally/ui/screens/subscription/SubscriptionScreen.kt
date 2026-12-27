@@ -67,14 +67,14 @@ import io.appfactory.stitchtally.ui.components.ProBadgePill
 import io.appfactory.stitchtally.ui.theme.TabularMetricStyle
 
 private const val PLAY_SUBS_BASE_URL = "https://play.google.com/store/account/subscriptions"
-private val FreeBenefits =
+private val freeBenefits =
     listOf(
         R.string.sub_free_b1,
         R.string.sub_free_b2,
         R.string.sub_free_b3,
         R.string.sub_free_b4,
     )
-private val ProBenefits =
+private val proBenefits =
     listOf(
         R.string.sub_pro_b1,
         R.string.sub_pro_b2,
@@ -139,12 +139,12 @@ fun SubscriptionScreen(
 
             PlanBenefitCard(
                 title = stringResource(R.string.sub_free_forever_title),
-                benefits = FreeBenefits,
+                benefits = freeBenefits,
                 isProCard = false,
             )
             PlanBenefitCard(
                 title = stringResource(R.string.sub_pro_unlocked_title),
-                benefits = ProBenefits,
+                benefits = proBenefits,
                 isProCard = true,
             )
 

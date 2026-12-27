@@ -278,14 +278,14 @@ class AuthAndSubscriptionUiTest {
     fun subscriptionScreenPlayBillingAndFontScale150RendersAndBoundsImport() {
         var selectedPlan by mutableStateOf(BillingPlanOption.YEARLY)
         var purchasedPlan: BillingPlanOption? = null
+        val yearlyOffer = BillingProductOffer(BillingPlanOption.YEARLY, "$19.99", "$0.00", "P7D")
         val catalog =
             BillingCatalogState(
                 isConnected = true,
                 offers =
                     mapOf(
                         BillingPlanOption.MONTHLY to BillingProductOffer(BillingPlanOption.MONTHLY, "$2.99"),
-                        BillingPlanOption.YEARLY to
-                            BillingProductOffer(BillingPlanOption.YEARLY, "$19.99", "$0.00", "P7D"),
+                        BillingPlanOption.YEARLY to yearlyOffer,
                         BillingPlanOption.LIFETIME to BillingProductOffer(BillingPlanOption.LIFETIME, "$39.99"),
                     ),
             )

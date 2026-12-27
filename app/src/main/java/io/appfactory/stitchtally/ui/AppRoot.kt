@@ -174,39 +174,39 @@ private fun AppRootScaffold(
                 }
             },
         ) { innerPadding ->
-                when (modalRoute) {
-                    AtelierModalRoute.NONE ->
-                        StitchDestinationHost(
-                            destination = currentDestination,
-                            counterState = counterState,
-                            toolsState = toolsState,
-                            settingsState = settingsState,
-                            counterVm = counterVm,
-                            toolsVm = toolsVm,
-                            settingsVm = settingsVm,
-                            onOpenAuth = {
-                                settingsVm.handleAuthAction(AuthAction.ClearAuthMessages)
-                                onSetModalRoute(AtelierModalRoute.AUTH)
-                            },
-                            onOpenSubscription = { onSetModalRoute(AtelierModalRoute.SUBSCRIPTION) },
-                            onOpenLegal = onSetLegalDoc,
-                            onShowStatus = settingsVm::updateStatusMessage,
-                            modifier =
+            when (modalRoute) {
+                AtelierModalRoute.NONE ->
+                    StitchDestinationHost(
+                        destination = currentDestination,
+                        counterState = counterState,
+                        toolsState = toolsState,
+                        settingsState = settingsState,
+                        counterVm = counterVm,
+                        toolsVm = toolsVm,
+                        settingsVm = settingsVm,
+                        onOpenAuth = {
+                            settingsVm.handleAuthAction(AuthAction.ClearAuthMessages)
+                            onSetModalRoute(AtelierModalRoute.AUTH)
+                        },
+                        onOpenSubscription = { onSetModalRoute(AtelierModalRoute.SUBSCRIPTION) },
+                        onOpenLegal = onSetLegalDoc,
+                        onShowStatus = settingsVm::updateStatusMessage,
+                        modifier =
                             Modifier
                                 .fillMaxSize()
                                 .padding(innerPadding)
                                 .consumeWindowInsets(innerPadding)
                                 .imePadding(),
-                        )
-                    else ->
-                        AtelierModalOverlay(
-                            modalRoute = modalRoute,
-                            settingsState = settingsState,
-                            settingsVm = settingsVm,
-                            onSetModalRoute = onSetModalRoute,
-                            onSetLegalDoc = onSetLegalDoc,
-                        )
-                }
+                    )
+                AtelierModalRoute.AUTH, AtelierModalRoute.SUBSCRIPTION ->
+                    AtelierModalOverlay(
+                        modalRoute = modalRoute,
+                        settingsState = settingsState,
+                        settingsVm = settingsVm,
+                        onSetModalRoute = onSetModalRoute,
+                        onSetLegalDoc = onSetLegalDoc,
+                    )
+            }
         }
         activeLegalDoc?.let { doc ->
             LegalDocumentDialog(
